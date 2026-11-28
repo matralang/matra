@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { runLiterate } from "@matra/core/experimental/literate"
+import { getMorphionBases, getMorphionCoefficient, getMorphionTerms } from "@matra/math"
 import {
   buildMathLiterate,
   evaluate,
@@ -227,6 +228,7 @@ $$x^2 + 1$$
         ],
       },
     })
+
     assert.deepEqual(morphionize(["Add", ["Sin", "x"], ["Cos", "x"]]), {
       head: "MorphionForm",
       attributes: {
@@ -240,6 +242,17 @@ $$x^2 + 1$$
         ],
       },
     })
+  })
+
+  it("exposes generated Morphion bases, terms, and coefficients through Matra Math", () => {
+    const form = morphionize(["Multiply", ["Add", "x", 1], ["Add", "x", 2]])
+    assert.deepEqual(getMorphionBases(form), ["x"])
+    assert.deepEqual(
+      getMorphionTerms(form).map(term => term.key),
+      [[2], [1], [0]],
+    )
+    assert.equal(getMorphionCoefficient(form, [1]), 3)
+    assert.throws(() => getMorphionCoefficient(form, [3]), RangeError)
   })
 
   it("orders bases deterministically by their JSON representation", () => {

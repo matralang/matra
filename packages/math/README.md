@@ -43,6 +43,12 @@ expansion; use Core's `astToMorphion()` and `morphionToAST()` for document nodes
 See the [Morphion value contract](../../spec/morphion-values.md) for future value
 APIs for both forms; it does not imply that all of those APIs are implemented.
 
+`@matra/math` provides `getMorphionBases(form)`, `getMorphionTerms(form)`, and
+`getMorphionCoefficient(form, key)`. They validate the expression MorphionForm
+and return copies without mutating inputs. `key` is an exponent vector in basis
+order. A missing term throws `RangeError`; invalid forms and vectors throw
+`TypeError`. A missing term is not treated as a zero coefficient.
+
 The Math Notebook's Morphion view generalizes the legacy single-base form to a
 multivariate form. It normalizes an expression to a finite sum:
 

@@ -93,18 +93,23 @@ Represent each document node as finite terms with an exponent and coefficient
 and string key denotes props[key].
 
 ```ts
-import { astToMorphion, morphionToAST } from "@matra/core"
+import { astToMorphion, getMorphionValue, morphionToAST, replaceMorphionValue } from "@matra/core"
 
 const terms = astToMorphion({ tag: "p", props: { class: "lead" }, children: ["Hello"] })
 // [{ exponent: 0, val: "p" }, { exponent: 1, val: "Hello" },
 //  { exponent: "class", val: "lead" }]
 const ast = morphionToAST(terms)
+getMorphionValue(terms, "class") // "lead"
+const updated = replaceMorphionValue(terms, 1, "World")
 ```
 
 Both conversions copy values and omit node positions. Zero coefficients remain
 part of the document. This is a node-local correspondence with nested nodes
 retained as document ASTs. See the
 [Data Model](../../spec/data-model.md#morphion-correspondence) for the contract.
+Retrieval and replacement also copy values without mutating inputs. Replacement
+only accepts an existing exponent; a missing exponent throws `RangeError` and an
+invalid value throws `TypeError`.
 It is distinct from the expression-expansion `MorphionForm` in
 `@matra/math-compute-engine`.
 

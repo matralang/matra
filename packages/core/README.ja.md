@@ -87,15 +87,19 @@ Coreの回帰testはesbuildでminifyしたCoreのみの例を計測し、applica
 指数0はtag、正整数nはchildren[n - 1]、文字列keyはprops[key]です。
 
 ```ts
-import { astToMorphion, morphionToAST } from "@matra/core"
+import { astToMorphion, getMorphionValue, morphionToAST, replaceMorphionValue } from "@matra/core"
 
 const terms = astToMorphion({ tag: "p", props: { class: "lead" }, children: ["Hello"] })
 // [{ exponent: 0, val: "p" }, { exponent: 1, val: "Hello" },
 //  { exponent: "class", val: "lead" }]
 const ast = morphionToAST(terms)
+getMorphionValue(terms, "class") // "lead"
+const updated = replaceMorphionValue(terms, 1, "World")
 ```
 
 両方向でcopyし、nodeのpositionを除外します。係数0も文書の値として保持します。
+取得と置換も入力を変更せず、値をcopyします。置換は既存の指数のみを対象にし、
+存在しない指数には`RangeError`、不正な値には`TypeError`を返します。
 係数内の子nodeは文書ASTで保持するnode単位の対応です。
 [Data Model](../../spec/data-model.ja.md#モーフィオンとの対応)が契約を定めます。
 数式展開用の`@matra/math-compute-engine`の`MorphionForm`とは区別します。

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import core, { astToMatraJSON, astToMorphion, morphionToAST } from "../dist/index.js"
+import core, {
+  astToMatraJSON,
+  astToMorphion,
+  getMorphionValue,
+  morphionToAST,
+  replaceMorphionValue,
+} from "../dist/index.js"
 
 describe("文書nodeとモーフィオンの対応", () => {
   it("指数0にtag、1からchildren、文字列にpropsを対応させる", () => {
@@ -104,5 +110,41 @@ describe("文書nodeとモーフィオンの対応", () => {
         TypeError,
       )
     }
+  })
+
+  it("指数で係数を取得・置換し、空値と数値・文字列の指数を区別する", () => {
+    const terms = astToMorphion({
+      tag: "p",
+      props: { 0: null, active: false },
+      children: [0, { tag: "b", props: {}, children: ["text"] }],
+    })
+    assert.equal(getMorphionValue(terms, 0), "p")
+    assert.equal(getMorphionValue(terms, "0"), null)
+    assert.equal(getMorphionValue(terms, 1), 0)
+    assert.equal(getMorphionValue(terms, "active"), false)
+
+    const child = getMorphionValue(terms, 2)
+    child.children[0] = "changed"
+    const replacement = { tag: "i", props: {}, children: ["new"] }
+    const updated = replaceMorphionValue([...terms].reverse(), 2, replacement)
+    replacement.children[0] = "changed"
+    assert.deepEqual(getMorphionValue(terms, 2).children, ["text"])
+    assert.deepEqual(getMorphionValue(updated, 2).children, ["new"])
+    assert.deepEqual(
+      updated.map(term => term.exponent),
+      [0, 1, 2, "0", "active"],
+    )
+    assert.equal(core.getMorphionValue, getMorphionValue)
+    assert.equal(core.replaceMorphionValue, replaceMorphionValue)
+  })
+
+  it("存在しない指数、不正な入力、tagの不正な置換を拒否する", () => {
+    const terms = astToMorphion({ tag: "p", props: {}, children: [0] })
+    assert.throws(() => getMorphionValue(terms, 2), RangeError)
+    assert.throws(() => replaceMorphionValue(terms, "missing", 1), RangeError)
+    assert.throws(() => getMorphionValue(terms, -1), TypeError)
+    assert.throws(() => replaceMorphionValue(terms, 0, 1), TypeError)
+    assert.throws(() => getMorphionValue([...terms, terms[0]], 1), TypeError)
+    assert.throws(() => replaceMorphionValue(terms, 1, Infinity), TypeError)
   })
 })

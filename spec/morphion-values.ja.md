@@ -101,8 +101,15 @@ scalarの種類と値、配列の要素と順序、指数vector、係数が一�
 ## 実装境界
 
 現行の`astToMorphion()`と`morphionToAST()`は文書nodeの変換を提供します。
-現行の`morphionize()`はMathJSONから数式MorphionFormを生成します。汎用の値検証、
-上記の等価性、損失のない交換、構造操作は、この文書だけでは利用可能になりません。
+`getMorphionValue()`と`replaceMorphionValue()`は既存の指数の係数を取得・置換します。
+存在しない指数は`RangeError`、不正な値は`TypeError`です。置換結果は指数`0`、
+childの整数昇順、property keyのUTF-16 code unit昇順です。
+
+現行の`morphionize()`はMathJSONから数式MorphionFormを生成します。
+`getMorphionBases()`、`getMorphionTerms()`、`getMorphionCoefficient()`は値を検証し、
+基底・項・指数vectorに対応する係数をcopyして取得します。存在しない項は`RangeError`、
+不正な値やvectorは`TypeError`です。これらの操作は入力を変更しません。
+汎用の値検証API、上記の等価性、損失のない交換は提供していません。
 
 現在のMarkdown数式連携はMathJSONの評価・簡約・数値化を提供し、
 MorphionFormを受け取る契約ではありません。対応する場合は別途入出力とdiagnosticを

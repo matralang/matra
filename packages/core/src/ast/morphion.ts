@@ -33,12 +33,7 @@ export function morphionToAST(terms: MatraMorphion): MatraAST {
   for (const term of terms) {
     if (term === null || typeof term !== "object") throw new TypeError("Invalid Morphion term")
     const { exponent, val } = term
-    if (
-      typeof exponent !== "string" &&
-      !(typeof exponent === "number" && Number.isSafeInteger(exponent) && exponent >= 0)
-    ) {
-      throw new TypeError("Morphion exponent must be a string or a non-negative safe integer")
-    }
+    validateExponent(exponent)
     if (seen.has(exponent)) throw new TypeError("Duplicate Morphion exponent")
     seen.add(exponent)
     if (exponent === 0) {
@@ -62,6 +57,41 @@ export function morphionToAST(terms: MatraMorphion): MatraAST {
       { length: children.size },
       (_, index) => children.get(index + 1) as MatraASTChild,
     ),
+  }
+}
+
+/** 指数に対応する係数をcopyして取得する。 */
+export function getMorphionValue(terms: MatraMorphion, exponent: number | string): MatraASTChild {
+  validateExponent(exponent)
+  const normalized = astToMorphion(morphionToAST(terms))
+  const term = normalized.find(item => item.exponent === exponent)
+  if (!term) throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
+  return term.val
+}
+
+/** 既存の指数の係数を置換し、正規順の新しい項列を返す。 */
+export function replaceMorphionValue(
+  terms: MatraMorphion,
+  exponent: number | string,
+  value: MatraASTChild,
+): MatraMorphion {
+  validateExponent(exponent)
+  const normalized = astToMorphion(morphionToAST(terms))
+  if (!normalized.some(item => item.exponent === exponent)) {
+    throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
+  }
+  const replaced = normalized.map(item =>
+    item.exponent === exponent ? { exponent, val: value } : item,
+  )
+  return astToMorphion(morphionToAST(replaced))
+}
+
+function validateExponent(exponent: unknown): asserts exponent is number | string {
+  if (
+    typeof exponent !== "string" &&
+    !(typeof exponent === "number" && Number.isSafeInteger(exponent) && exponent >= 0)
+  ) {
+    throw new TypeError("Morphion exponent must be a string or a non-negative safe integer")
   }
 }
 

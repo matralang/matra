@@ -36,6 +36,11 @@ adapterを分けることで、`@matra/math`は特定のsymbolic computation imp
 両形式の将来の値APIに対する契約は[Morphion値の契約](../../spec/morphion-values.ja.md)を
 参照してください。そこに記載されたAPIがすべて実装済みであることは意味しません。
 
+`@matra/math`の`getMorphionBases(form)`、`getMorphionTerms(form)`、
+`getMorphionCoefficient(form, key)`は数式MorphionFormを検証し、結果をcopyして返します。
+`key`は基底順の指数vectorです。存在しない項には`RangeError`、不正な形式やvectorには
+`TypeError`を返し、存在しない項を零係数とみなしません。入力は変更しません。
+
 Math NotebookのMorphion表示は、legacy Morphionの単一base形式を一般化した多変数形式です。
 式を次の有限和へ正規化します。
 

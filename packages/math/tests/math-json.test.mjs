@@ -1,6 +1,120 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { astToMathJson, mathJsonToAST, parseMath } from "../dist/index.js"
+import {
+  astToMathJson,
+  getMorphionBases,
+  getMorphionCoefficient,
+  getMorphionTerms,
+  mathJsonToAST,
+  parseMath,
+} from "../dist/index.js"
+
+describe("数式Morphionの項操作", () => {
+  const form = {
+    head: "MorphionForm",
+    attributes: {
+      bases: [["Sin", "x"], "y"],
+      terms: [
+        { key: [1, -1], coeff: ["Rational", 1, 2] },
+        { key: [0, 0], coeff: 0 },
+      ],
+    },
+  }
+
+  it("基底・項・係数をcopyして取得し、指数と零係数を保持する", () => {
+    const bases = getMorphionBases(form)
+    const terms = getMorphionTerms(form)
+    const coefficient = getMorphionCoefficient(form, [1, -1])
+    assert.deepEqual(bases, [["Sin", "x"], "y"])
+    assert.deepEqual(terms, form.attributes.terms)
+    assert.deepEqual(coefficient, ["Rational", 1, 2])
+    assert.equal(getMorphionCoefficient(form, [0, 0]), 0)
+    bases[0][1] = "changed"
+    terms[0].key[0] = 5
+    terms[0].coeff[1] = 9
+    coefficient[1] = 7
+    assert.deepEqual(form.attributes.bases, [["Sin", "x"], "y"])
+    assert.deepEqual(form.attributes.terms[0], { key: [1, -1], coeff: ["Rational", 1, 2] })
+  })
+
+  it("存在しない項、不正なvectorと不正な値を拒否する", () => {
+    assert.throws(() => getMorphionCoefficient(form, [1, 0]), RangeError)
+    assert.throws(() => getMorphionCoefficient(form, [1]), TypeError)
+    assert.throws(() => getMorphionCoefficient(form, [1, 0.5]), TypeError)
+    assert.throws(
+      () => getMorphionBases({ ...form, attributes: { ...form.attributes, bases: ["x", "x"] } }),
+      TypeError,
+    )
+    assert.throws(
+      () =>
+        getMorphionTerms({
+          ...form,
+          attributes: {
+            ...form.attributes,
+            terms: [form.attributes.terms[0], form.attributes.terms[0]],
+          },
+        }),
+      TypeError,
+    )
+    assert.throws(
+      () =>
+        getMorphionTerms({
+          ...form,
+          attributes: { ...form.attributes, terms: [{ key: [1], coeff: 1 }] },
+        }),
+      TypeError,
+    )
+    assert.throws(
+      () =>
+        getMorphionBases({
+          ...form,
+          attributes: { ...form.attributes, bases: [Infinity] },
+        }),
+      TypeError,
+    )
+    assert.throws(() => getMorphionTerms(Object.assign(new Date(), form)), TypeError)
+    assert.throws(
+      () =>
+        getMorphionTerms({
+          ...form,
+          attributes: { ...form.attributes, terms: [{ key: [0, -0], coeff: NaN }] },
+        }),
+      TypeError,
+    )
+    const cyclic = ["Sin"]
+    cyclic.push(cyclic)
+    assert.throws(
+      () =>
+        getMorphionCoefficient(
+          {
+            ...form,
+            attributes: { ...form.attributes, bases: [cyclic], terms: [] },
+          },
+          [0],
+        ),
+      TypeError,
+    )
+  })
+
+  it("基底がない定数項と空の項列を扱う", () => {
+    const constant = {
+      head: "MorphionForm",
+      attributes: { bases: [], terms: [{ key: [], coeff: 3 }] },
+    }
+    assert.equal(getMorphionCoefficient(constant, []), 3)
+    assert.throws(
+      () =>
+        getMorphionCoefficient(
+          {
+            head: "MorphionForm",
+            attributes: { bases: [], terms: [] },
+          },
+          [],
+        ),
+      RangeError,
+    )
+  })
+})
 
 describe("Matra MathJSON bridge", () => {
   it("parses Matra functions through @matra/core", () => {

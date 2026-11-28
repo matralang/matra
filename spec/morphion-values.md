@@ -115,9 +115,18 @@ not a size limit on arbitrary MorphionForm values.
 ## Implementation boundary
 
 The current `astToMorphion()` and `morphionToAST()` convert document nodes.
+`getMorphionValue()` and `replaceMorphionValue()` retrieve or replace the
+coefficient of an existing exponent. A missing exponent throws `RangeError`;
+an invalid value throws `TypeError`. Replacement returns exponent `0`, children
+in ascending integer order, then property keys in UTF-16 code unit order.
+
 The current `morphionize()` generates expression MorphionForm from MathJSON.
-This document alone does not make general value validation, the equality defined
-above, lossless interchange, or structural manipulation available.
+`getMorphionBases()`, `getMorphionTerms()`, and `getMorphionCoefficient()`
+validate the value and return copies of bases, terms, or the coefficient at an
+exponent vector. A missing term throws `RangeError`; invalid values and vectors
+throw `TypeError`. These operations do not mutate inputs. A general value
+validation API, the equality defined above, and lossless interchange are not
+provided.
 
 The current Markdown math integration evaluates, simplifies, and numerically
 approximates MathJSON; it does not have a contract for accepting MorphionForm.
