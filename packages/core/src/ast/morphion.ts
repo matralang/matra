@@ -1,5 +1,5 @@
 import { isMatraAST } from "./convert.js"
-import { cloneCoefficient } from "./node-value.mjs"
+import { cloneCoefficient, getDocumentMorphionPartReference } from "./node-value.mjs"
 import type { MatraAST, MatraASTChild } from "./types.js"
 
 export { getDocumentMorphionPart } from "./node-value.mjs"
@@ -92,6 +92,62 @@ export function replaceMorphionValue(
     item.exponent === exponent ? { exponent, val: value } : item,
   )
   return astToMorphion(morphionToAST(replaced))
+}
+
+/** rootから指数pathをたどり、パートのcopyを返す。 */
+export function getDocumentMorphionPartAtPath(
+  node: MatraAST,
+  path: readonly (number | string)[],
+): MatraASTChild {
+  validatePath(path)
+  let value: MatraASTChild = copyDocumentNode(node)
+  for (const exponent of path) {
+    if (!isMatraAST(value)) throw new TypeError("Morphion path requires a document node")
+    value = getDocumentMorphionPartReference(value, exponent)
+  }
+  return value
+}
+
+/** rootから指数pathをたどり、既存のパートを置換した新しいrootを返す。 */
+export function replaceDocumentMorphionPartAtPath(
+  node: MatraAST,
+  path: readonly (number | string)[],
+  value: MatraASTChild,
+): MatraAST {
+  validatePath(path)
+  const root = copyDocumentNode(node)
+  if (path.length === 0) return copyDocumentNode(value)
+
+  let parent: MatraASTChild = root
+  for (let index = 0; index < path.length - 1; index++) {
+    if (!isMatraAST(parent)) throw new TypeError("Morphion path requires a document node")
+    parent = getDocumentMorphionPartReference(parent, path[index])
+  }
+  if (!isMatraAST(parent)) throw new TypeError("Morphion path requires a document node")
+  const exponent = path[path.length - 1]
+  getDocumentMorphionPartReference(parent, exponent)
+  if (exponent === 0) {
+    if (typeof value !== "string")
+      throw new TypeError("Morphion exponent 0 must contain a tag string")
+    parent.tag = value
+  } else if (typeof exponent === "number") {
+    parent.children[exponent - 1] = cloneCoefficient(value)
+  } else {
+    parent.props[exponent] = cloneCoefficient(value)
+  }
+  return root
+}
+
+function copyDocumentNode(value: unknown): MatraAST {
+  if (!isMatraAST(value)) throw new TypeError("Morphion path requires a document node")
+  const copy = cloneCoefficient(value)
+  if (!isMatraAST(copy)) throw new TypeError("Morphion path requires a document node")
+  return copy
+}
+
+function validatePath(path: readonly (number | string)[]): void {
+  if (!Array.isArray(path)) throw new TypeError("Morphion path must be an array")
+  for (const exponent of path) validateExponent(exponent)
 }
 
 /** 文書Morphionのnodeを深さ優先で検索する。 */

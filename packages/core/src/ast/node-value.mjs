@@ -67,20 +67,34 @@ function enter(value, active) {
  */
 export function getDocumentMorphionPart(node, exponent) {
   if (!isNodeShape(node)) throw new TypeError("Morphion part requires a document node")
+  validateExponent(exponent)
+  return getDocumentMorphionPartReference(cloneCoefficient(node), exponent)
+}
+
+/**
+ * @param {import("./types.js").MatraAST} node
+ * @param {number | string} exponent
+ * @returns {import("./types.js").MatraASTChild}
+ */
+export function getDocumentMorphionPartReference(node, exponent) {
+  if (!isNodeShape(node)) throw new TypeError("Morphion part requires a document node")
+  validateExponent(exponent)
+  if (exponent === 0) return node.tag
+  if (typeof exponent === "number") {
+    if (exponent <= node.children.length) return node.children[exponent - 1]
+  } else if (Object.hasOwn(node.props, exponent)) {
+    return node.props[exponent]
+  }
+  throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
+}
+
+function validateExponent(exponent) {
   if (
     typeof exponent !== "string" &&
     !(typeof exponent === "number" && Number.isSafeInteger(exponent) && exponent >= 0)
   ) {
     throw new TypeError("Morphion exponent must be a string or a non-negative safe integer")
   }
-  const copy = cloneCoefficient(node)
-  if (exponent === 0) return copy.tag
-  if (typeof exponent === "number") {
-    if (exponent <= copy.children.length) return copy.children[exponent - 1]
-  } else if (Object.hasOwn(copy.props, exponent)) {
-    return copy.props[exponent]
-  }
-  throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
 }
 
 /** @param {unknown} target @param {string} name */

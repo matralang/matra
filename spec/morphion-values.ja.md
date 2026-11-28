@@ -114,6 +114,24 @@ childの整数昇順、property keyのUTF-16 code unit昇順です。
 不正な値やvectorは`TypeError`です。これらの操作は入力を変更しません。
 汎用の値検証API、上記の等価性、損失のない交換は提供していません。
 
+## 文書パートのpath操作
+
+CoreのJavaScript / TypeScript APIは文書nodeを受け取ります。
+`getDocumentMorphionPartAtPath(node, path)`はパートのcopyを返し、
+`replaceDocumentMorphionPartAtPath(node, path, value)`は既存パートを置換した
+新しいroot nodeを返します。Matraのグローバル名や文法は追加しません。
+
+`path`はrootからの指数の配列で、`findDocumentMorphionNodes()`のpathをそのまま
+使用できます。数値の`0`はtag、正整数は1始まりのchild、文字列はproperty keyです。
+空配列はrootを指定し、取得はrootのcopyを返し、置換値は文書nodeでなければなりません。
+空でないpathでは各段階の対象がnodeである必要があり、配列や通常mapの内部は
+たどりません。node形状のobjectは既存の文書変換と同様にnodeとみなします。
+
+置換は既存のパートのみを対象とし、tagの置換値は文字列でなければなりません。
+入力・置換値・結果は互いに可変データを共有せず、nodeのsource positionはcopyに
+含めません。存在しない指数には`RangeError`、不正なpath、node、指数、途中の
+非node値、置換値には`TypeError`を送出します。
+
 ## 検索API
 
 次のJavaScript / TypeScript APIは、Wolfram言語の同名関数の互換実装ではなく、

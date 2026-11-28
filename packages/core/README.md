@@ -133,6 +133,21 @@ const matches = findDocumentMorphionNodes(terms, node => node.tag === "p")
 // [{ node: { tag: "p", props: { class: "lead" }, children: ["Hello"] }, path: [] }]
 ```
 
+Paths from searches can also retrieve or replace parts of a document node:
+
+```ts
+import { getDocumentMorphionPartAtPath, replaceDocumentMorphionPartAtPath } from "@matra/core"
+
+getDocumentMorphionPartAtPath(ast, ["class"]) // "lead"
+const changed = replaceDocumentMorphionPartAtPath(ast, [1], "World")
+```
+
+An empty path identifies the root; replacing it requires a new document node.
+The path does not traverse arrays or maps. Missing parts throw `RangeError`,
+and invalid paths or replacement values throw `TypeError`. Results do not share
+mutable data with inputs or replacement values. See the
+[value contract](../../spec/morphion-values.md#document-part-path-operations) for details.
+
 ## Two document tree representations
 
 `staticValueToAST()` converts a document value into the object-shaped AST used by

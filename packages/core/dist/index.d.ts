@@ -3,7 +3,7 @@ export { astToMatraJSON, isMatraAST, isMatraJSON, matraJSONToAST, } from "./ast/
 export type { PropExpressionEvaluator } from "./ast/evaluate.js";
 export { evaluatePropExpressions } from "./ast/evaluate.js";
 export type { DocumentMorphionNodeMatch, MatraMorphion, MatraMorphionTerm, } from "./ast/morphion.js";
-export { astToMorphion, findDocumentMorphionNodes, getDocumentMorphionPart, getMorphionValue, morphionToAST, replaceMorphionValue, } from "./ast/morphion.js";
+export { astToMorphion, findDocumentMorphionNodes, getDocumentMorphionPart, getDocumentMorphionPartAtPath, getMorphionValue, morphionToAST, replaceDocumentMorphionPartAtPath, replaceMorphionValue, } from "./ast/morphion.js";
 export { transform, visit } from "./ast/transform.js";
 export type * from "./ast/types.js";
 export { CORE_VERSION, SPEC_VERSION } from "./ast/types.js";
@@ -22,7 +22,7 @@ export type { StandardEvaluationOptions, StandardFunction } from "./standard.js"
 export { evaluateStandard, evaluateStandardProps, mapValues as Map, Range, } from "./standard.js";
 import { astToMatraJSON, matraJSONToAST } from "./ast/convert.js";
 import { evaluatePropExpressions } from "./ast/evaluate.js";
-import { astToMorphion, findDocumentMorphionNodes, getDocumentMorphionPart, getMorphionValue, morphionToAST, replaceMorphionValue } from "./ast/morphion.js";
+import { astToMorphion, findDocumentMorphionNodes, getDocumentMorphionPart, getDocumentMorphionPartAtPath, getMorphionValue, morphionToAST, replaceDocumentMorphionPartAtPath, replaceMorphionValue } from "./ast/morphion.js";
 import { transform, visit } from "./ast/transform.js";
 import { loadMatra, normalizeMatra } from "./jsonmatra.js";
 import { extractMarkdownFences, extractMatraMarkdown } from "./markdown.js";
@@ -38,8 +38,10 @@ declare const _default: {
     astToMorphion: typeof astToMorphion;
     findDocumentMorphionNodes: typeof findDocumentMorphionNodes;
     getDocumentMorphionPart: typeof getDocumentMorphionPart;
+    getDocumentMorphionPartAtPath: typeof getDocumentMorphionPartAtPath;
     getMorphionValue: typeof getMorphionValue;
     morphionToAST: typeof morphionToAST;
+    replaceDocumentMorphionPartAtPath: typeof replaceDocumentMorphionPartAtPath;
     replaceMorphionValue: typeof replaceMorphionValue;
     printJSON: typeof printJSON;
     extractMarkdownFences: typeof extractMarkdownFences;

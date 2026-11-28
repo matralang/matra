@@ -5,8 +5,10 @@ import core, {
   astToMorphion,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
+  getDocumentMorphionPartAtPath,
   getMorphionValue,
   morphionToAST,
+  replaceDocumentMorphionPartAtPath,
   replaceMorphionValue,
 } from "../dist/index.js"
 
@@ -166,6 +168,104 @@ describe("文書nodeとモーフィオンの対応", () => {
     assert.throws(() => getDocumentMorphionPart(node, "missing"), RangeError)
     assert.throws(() => getDocumentMorphionPart(node, -1), TypeError)
     assert.throws(() => getDocumentMorphionPart({}, 0), TypeError)
+  })
+
+  it("検索結果のpathを含む指数列でパートを取得し、値を共有しない", () => {
+    const node = {
+      tag: "root",
+      props: { 0: null, section: { tag: "section", props: { title: "Hi" }, children: ["text"] } },
+      children: [{ tag: "p", props: { title: "Hello" }, children: ["child"] }],
+      position: {
+        start: { offset: 0, line: 1, column: 1 },
+        end: { offset: 1, line: 1, column: 2 },
+      },
+    }
+    const matches = findDocumentMorphionNodes(astToMorphion(node), () => true)
+    for (const match of matches) {
+      assert.deepEqual(getDocumentMorphionPartAtPath(node, match.path), match.node)
+    }
+    assert.equal(getDocumentMorphionPartAtPath(node, [0]), "root")
+    assert.equal(getDocumentMorphionPartAtPath(node, ["0"]), null)
+    assert.equal(getDocumentMorphionPartAtPath(node, [1, "title"]), "Hello")
+    assert.equal(getDocumentMorphionPartAtPath(node, ["section", 1]), "text")
+    const copy = getDocumentMorphionPartAtPath(node, [])
+    const child = getDocumentMorphionPartAtPath(node, [1])
+    assert.equal(copy.position, undefined)
+    copy.children[0].children[0] = "changed"
+    child.children[0] = "changed"
+    assert.equal(node.children[0].children[0], "child")
+    assert.equal(core.getDocumentMorphionPartAtPath, getDocumentMorphionPartAtPath)
+  })
+
+  it("既存パートとrootを置換し、入力・置換値・結果を共有しない", () => {
+    const node = {
+      tag: "root",
+      props: Object.fromEntries([["__proto__", { tag: "b", props: {}, children: ["old"] }]]),
+      children: [{ tag: "p", props: { title: "old" }, children: ["child"] }],
+    }
+    const value = { tag: "i", props: { label: "new" }, children: ["value"] }
+    const updated = replaceDocumentMorphionPartAtPath(node, [1, "title"], value)
+    const special = replaceDocumentMorphionPartAtPath(node, ["__proto__", 0], "strong")
+    const replacedRoot = replaceDocumentMorphionPartAtPath(node, [], value)
+    const replacedChild = replaceDocumentMorphionPartAtPath(node, [1, 1], false)
+    value.children[0] = "modified"
+    updated.children[0].props.title.children[0] = "updated"
+    assert.equal(node.children[0].props.title, "old")
+    assert.equal(replacedRoot.children[0], "value")
+    assert.equal(replacedChild.children[0].children[0], false)
+    assert.equal(node.children[0].children[0], "child")
+    assert.equal(Object.getOwnPropertyDescriptor(special.props, "__proto__").value.tag, "strong")
+    assert.equal(Object.getOwnPropertyDescriptor(node.props, "__proto__").value.tag, "b")
+    assert.equal(Object.getPrototypeOf(special.props), Object.prototype)
+    assert.equal(core.replaceDocumentMorphionPartAtPath, replaceDocumentMorphionPartAtPath)
+  })
+
+  it("不正なpath・中間値・置換値と存在しないパートを拒否する", () => {
+    const node = {
+      tag: "root",
+      props: { list: [{ tag: "p", props: {}, children: [] }], map: { nested: "value" } },
+      children: [null, { tag: "p", props: {}, children: [] }],
+    }
+    const sparsePath = []
+    sparsePath.length = 1
+    for (const path of [
+      null,
+      "1",
+      [-1],
+      [1.5],
+      [Number.MAX_SAFE_INTEGER + 1],
+      [null],
+      sparsePath,
+    ]) {
+      assert.throws(() => getDocumentMorphionPartAtPath(node, path), TypeError)
+      assert.throws(() => replaceDocumentMorphionPartAtPath(node, path, "value"), TypeError)
+    }
+    for (const path of [[3], ["missing"], [2, "missing"]]) {
+      assert.throws(() => getDocumentMorphionPartAtPath(node, path), RangeError)
+      assert.throws(() => replaceDocumentMorphionPartAtPath(node, path, "value"), RangeError)
+    }
+    for (const path of [
+      [1, 0],
+      [0, 0],
+      ["list", 0],
+      ["map", "nested"],
+    ]) {
+      assert.throws(() => getDocumentMorphionPartAtPath(node, path), TypeError)
+      assert.throws(() => replaceDocumentMorphionPartAtPath(node, path, "value"), TypeError)
+    }
+    assert.throws(() => getDocumentMorphionPartAtPath({}, []), TypeError)
+    assert.throws(() => replaceDocumentMorphionPartAtPath({}, [], node), TypeError)
+    assert.throws(() => replaceDocumentMorphionPartAtPath(node, [], null), TypeError)
+    assert.throws(() => replaceDocumentMorphionPartAtPath(node, [2, 0], 42), TypeError)
+    assert.throws(() => replaceDocumentMorphionPartAtPath(node, [1], Infinity), TypeError)
+    const cycle = {}
+    cycle.self = cycle
+    assert.throws(() => replaceDocumentMorphionPartAtPath(node, [1], cycle), TypeError)
+    assert.throws(
+      () => getDocumentMorphionPartAtPath({ tag: "p", props: { cycle }, children: [] }, []),
+      TypeError,
+    )
+    assert.deepEqual(node.children[0], null)
   })
 
   it("root・children・propsのnodeを指数pathと深さ優先順で検索する", () => {

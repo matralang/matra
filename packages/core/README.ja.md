@@ -122,6 +122,19 @@ const matches = findDocumentMorphionNodes(terms, node => node.tag === "p")
 // [{ node: { tag: "p", props: { class: "lead" }, children: ["Hello"] }, path: [] }]
 ```
 
+検索結果のpathは文書nodeからの取得・置換にも使えます。
+
+```ts
+import { getDocumentMorphionPartAtPath, replaceDocumentMorphionPartAtPath } from "@matra/core"
+
+getDocumentMorphionPartAtPath(ast, ["class"]) // "lead"
+const changed = replaceDocumentMorphionPartAtPath(ast, [1], "World")
+```
+
+空pathはrootを指し、置換時は新しい文書nodeを指定します。途中の配列・mapはたどらず、
+存在しないパートには`RangeError`、不正なpathや置換値には`TypeError`を送出します。
+結果は入力・置換値と共有しません。詳細は[値の契約](../../spec/morphion-values.ja.md#文書パートのpath操作)を参照してください。
+
 ## 2つの文書ツリー表現
 
 評価結果の文書値を`staticValueToAST()`で変換すると、Visitor、Transformer、Renderer用の

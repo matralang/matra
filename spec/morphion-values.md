@@ -132,6 +132,27 @@ throw `TypeError`. These operations do not mutate inputs. A general value
 validation API, the equality defined above, and lossless interchange are not
 provided.
 
+## Document part path operations
+
+Core's JavaScript / TypeScript APIs accept document nodes.
+`getDocumentMorphionPartAtPath(node, path)` returns a copy of the part;
+`replaceDocumentMorphionPartAtPath(node, path, value)` returns a new root node
+with an existing part replaced. They add no Matra global names or grammar.
+
+`path` is an array of exponents from the root, and paths returned by
+`findDocumentMorphionNodes()` can be used directly. Numeric `0` denotes a tag,
+positive integers denote one-based children, and strings denote property keys.
+An empty path identifies the root: retrieval returns a copy of the root, and
+replacement requires a document node. For a nonempty path, the target at each
+step must be a node; arrays and ordinary maps are not traversed. Node-shaped
+objects are recognized as nodes as in the existing document conversions.
+
+Replacement only targets existing parts, and a tag replacement must be a
+string. Inputs, replacement values, and results do not share mutable data;
+node source positions are omitted from copies. Missing exponents throw
+`RangeError`. Invalid paths, nodes, exponents, intermediate non-node values,
+and replacements throw `TypeError`.
+
 ## Search APIs
 
 The following JavaScript / TypeScript APIs do not claim compatibility with

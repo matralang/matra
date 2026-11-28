@@ -17,8 +17,10 @@ export {
   astToMorphion,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
+  getDocumentMorphionPartAtPath,
   getMorphionValue,
   morphionToAST,
+  replaceDocumentMorphionPartAtPath,
   replaceMorphionValue,
 } from "./ast/morphion.js"
 export { transform, visit } from "./ast/transform.js"
@@ -70,8 +72,10 @@ import {
   astToMorphion,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
+  getDocumentMorphionPartAtPath,
   getMorphionValue,
   morphionToAST,
+  replaceDocumentMorphionPartAtPath,
   replaceMorphionValue,
 } from "./ast/morphion.js"
 import { transform, visit } from "./ast/transform.js"
@@ -92,8 +96,10 @@ export default {
   astToMorphion,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
+  getDocumentMorphionPartAtPath,
   getMorphionValue,
   morphionToAST,
+  replaceDocumentMorphionPartAtPath,
   replaceMorphionValue,
   printJSON,
   extractMarkdownFences,
