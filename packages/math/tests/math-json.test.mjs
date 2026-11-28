@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import {
   astToMathJson,
+  equalMathMorphionForms,
   getMorphionBases,
   getMorphionCoefficient,
   getMorphionTerms,
@@ -114,6 +115,103 @@ describe("数式Morphionの項操作", () => {
         ),
       RangeError,
     )
+  })
+
+  it("数式MorphionFormの基底・指数・係数を順序を含めて比較する", () => {
+    const left = {
+      head: "MorphionForm",
+      attributes: {
+        bases: [["Sin", ["Add", "x", -0]], "y"],
+        terms: [
+          { key: [1, -1], coeff: ["Rational", 1, 2] },
+          { key: [-0, 0], coeff: -0 },
+        ],
+      },
+    }
+    const right = {
+      head: "MorphionForm",
+      attributes: {
+        bases: [["Sin", ["Add", "x", 0]], "y"],
+        terms: [
+          { key: [1, -1], coeff: ["Rational", 1, 2] },
+          { key: [0, -0], coeff: 0 },
+        ],
+      },
+    }
+    const original = structuredClone([left, right])
+    assert.equal(equalMathMorphionForms(left, right), true)
+    assert.deepEqual([left, right], original)
+    const empty = { head: "MorphionForm", attributes: { bases: [], terms: [] } }
+    const constant = {
+      head: "MorphionForm",
+      attributes: { bases: [], terms: [{ key: [], coeff: 0 }] },
+    }
+    assert.equal(equalMathMorphionForms(empty, empty), true)
+    assert.equal(equalMathMorphionForms(constant, structuredClone(constant)), true)
+    assert.equal(equalMathMorphionForms(empty, constant), false)
+  })
+
+  it("並べ替え、指数、係数やMathJSONの構造の違いを数学的に同一視しない", () => {
+    const changed = attributes => ({ head: "MorphionForm", attributes })
+    for (const other of [
+      changed({ bases: [...form.attributes.bases].reverse(), terms: form.attributes.terms }),
+      changed({ bases: form.attributes.bases, terms: [...form.attributes.terms].reverse() }),
+      changed({ bases: [["Sin", "z"], "y"], terms: form.attributes.terms }),
+      changed({
+        bases: form.attributes.bases,
+        terms: [{ key: [1, 1], coeff: ["Rational", 1, 2] }, form.attributes.terms[1]],
+      }),
+      changed({
+        bases: form.attributes.bases,
+        terms: [{ key: [1, -1], coeff: 0.5 }, form.attributes.terms[1]],
+      }),
+      changed({
+        bases: form.attributes.bases,
+        terms: [{ key: [1, -1], coeff: ["Rational", 2, 1] }, form.attributes.terms[1]],
+      }),
+      changed({
+        bases: form.attributes.bases,
+        terms: [{ key: [1, -1], coeff: ["Rational", "1", 2] }, form.attributes.terms[1]],
+      }),
+    ]) {
+      assert.equal(equalMathMorphionForms(form, other), false)
+      assert.equal(equalMathMorphionForms(other, form), false)
+    }
+  })
+
+  it("両方の入力を検証し、値の項数に展開時の上限を適用しない", () => {
+    const cyclic = ["Sin"]
+    cyclic.push(cyclic)
+    const invalid = [
+      null,
+      { head: "MorphionForm", attributes: { bases: ["x", "x"], terms: [] } },
+      { head: "MorphionForm", attributes: { bases: ["x"], terms: [{ key: [], coeff: 0 }] } },
+      {
+        head: "MorphionForm",
+        attributes: {
+          bases: ["x"],
+          terms: [
+            { key: [0], coeff: 1 },
+            { key: [-0], coeff: 2 },
+          ],
+        },
+      },
+      { head: "MorphionForm", attributes: { bases: [], terms: [{ key: [], coeff: Infinity }] } },
+      { head: "MorphionForm", attributes: { bases: [cyclic], terms: [] } },
+    ]
+    for (const value of invalid) {
+      assert.throws(() => equalMathMorphionForms(value, form), TypeError)
+      assert.throws(() => equalMathMorphionForms(form, value), TypeError)
+      assert.throws(() => equalMathMorphionForms(value, value), TypeError)
+    }
+    const large = {
+      head: "MorphionForm",
+      attributes: {
+        bases: ["x"],
+        terms: Array.from({ length: 257 }, (_, exponent) => ({ key: [exponent], coeff: 1 })),
+      },
+    }
+    assert.equal(equalMathMorphionForms(large, structuredClone(large)), true)
   })
 
   it("条件に合う項を元の順序で選び、入力やpredicateと共有しない", () => {

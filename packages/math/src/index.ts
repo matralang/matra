@@ -7,6 +7,7 @@ export {
 } from "./content-mathml.js"
 export { astToMathJson, mathJsonToAST, parseMath } from "./math-json.js"
 export {
+  equalMathMorphionForms,
   getMorphionBases,
   getMorphionCoefficient,
   getMorphionTerms,

@@ -42,13 +42,17 @@ adapterを分けることで、`@matra/math`は特定のsymbolic computation imp
 `TypeError`を返し、存在しない項を零係数とみなしません。入力は変更しません。
 `selectMathMorphionTerms(form, predicate)`は条件に合う項を元の順序でcopyして返します。
 predicateには項のcopyを渡し、boolean以外の戻り値は`TypeError`になります。
+`equalMathMorphionForms(left, right)`は両方を検証し、基底・項の順序を含む
+構造的等価性を判定します。不正な入力は`TypeError`で拒否します。項の並べ替えや
+数式の簡約による数学的同値性は判定せず、入力も変更しません。
 
 ```ts
-import { selectMathMorphionTerms } from "@matra/math"
+import { equalMathMorphionForms, selectMathMorphionTerms } from "@matra/math"
 import { morphionize } from "@matra/math-compute-engine"
 
 const form = morphionize(["Add", "x", 1])
 const selected = selectMathMorphionTerms(form, term => term.key[0] > 0)
+equalMathMorphionForms(form, form) // true
 ```
 
 Math NotebookのMorphion表示は、legacy Morphionの単一base形式を一般化した多変数形式です。

@@ -19,6 +19,36 @@ export function getMorphionCoefficient(form: MorphionForm, key: readonly number[
   return term.coeff
 }
 
+/** 数式MorphionFormを検証し、基底と項の順序を含めて構造的に比較する。 */
+export function equalMathMorphionForms(left: MorphionForm, right: MorphionForm): boolean {
+  const leftAttributes = copyForm(left).attributes
+  const rightAttributes = copyForm(right).attributes
+  return (
+    leftAttributes.bases.length === rightAttributes.bases.length &&
+    leftAttributes.terms.length === rightAttributes.terms.length &&
+    leftAttributes.bases.every((base, index) =>
+      equalMathJson(base, rightAttributes.bases[index]),
+    ) &&
+    leftAttributes.terms.every((term, index) => {
+      const other = rightAttributes.terms[index]
+      return (
+        term.key.every((exponent, keyIndex) => exponent === other.key[keyIndex]) &&
+        equalMathJson(term.coeff, other.coeff)
+      )
+    })
+  )
+}
+
+function equalMathJson(left: MathJson, right: MathJson): boolean {
+  if (left === right) return true
+  return (
+    Array.isArray(left) &&
+    Array.isArray(right) &&
+    left.length === right.length &&
+    left.every((value, index) => equalMathJson(value, right[index]))
+  )
+}
+
 /** 数式Morphionの項を元の順序で選択する。 */
 export function selectMathMorphionTerms(
   form: MorphionForm,

@@ -138,9 +138,11 @@ The current `morphionize()` generates expression MorphionForm from MathJSON.
 `getMorphionBases()`, `getMorphionTerms()`, and `getMorphionCoefficient()`
 validate the value and return copies of bases, terms, or the coefficient at an
 exponent vector. A missing term throws `RangeError`; invalid values and vectors
-throw `TypeError`. These operations do not mutate inputs. A general value
-validation API, expression MorphionForm structural equality, and lossless
-interchange are not provided.
+throw `TypeError`. `equalMathMorphionForms(left, right)` validates both expression
+MorphionForms and returns a boolean according to the structural equality above.
+Invalid inputs throw `TypeError`; it does not infer mathematical equivalence.
+These operations do not mutate inputs or add Matra global names. A general value
+validation API and lossless interchange are not provided.
 
 ## Document part path operations
 

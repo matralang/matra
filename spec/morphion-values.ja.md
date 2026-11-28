@@ -119,8 +119,10 @@ childの整数昇順、property keyのUTF-16 code unit昇順です。
 現行の`morphionize()`はMathJSONから数式MorphionFormを生成します。
 `getMorphionBases()`、`getMorphionTerms()`、`getMorphionCoefficient()`は値を検証し、
 基底・項・指数vectorに対応する係数をcopyして取得します。存在しない項は`RangeError`、
-不正な値やvectorは`TypeError`です。これらの操作は入力を変更しません。
-汎用の値検証API、数式MorphionFormの上記の等価性、損失のない交換は提供していません。
+不正な値やvectorは`TypeError`です。`equalMathMorphionForms(left, right)`は両方の
+数式MorphionFormを検証し、上記の構造的等価性に従ってbooleanを返します。不正な入力は
+`TypeError`で拒否し、数学的同値性は推論しません。これらの操作は入力を変更せず、
+Matraのグローバル名を追加しません。汎用の値検証APIと損失のない交換は提供していません。
 
 ## 文書パートのpath操作
 

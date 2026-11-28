@@ -51,13 +51,18 @@ order. A missing term throws `RangeError`; invalid forms and vectors throw
 `selectMathMorphionTerms(form, predicate)` returns copies of matching terms in
 their original order. The predicate receives a copy of each term and must return
 a boolean; other return values throw `TypeError`.
+`equalMathMorphionForms(left, right)` validates both inputs and compares their
+structure, including the order of bases and terms. Invalid inputs throw
+`TypeError`. It does not infer mathematical equivalence from rearrangement or
+simplification, and does not mutate its inputs.
 
 ```ts
-import { selectMathMorphionTerms } from "@matra/math"
+import { equalMathMorphionForms, selectMathMorphionTerms } from "@matra/math"
 import { morphionize } from "@matra/math-compute-engine"
 
 const form = morphionize(["Add", "x", 1])
 const selected = selectMathMorphionTerms(form, term => term.key[0] > 0)
+equalMathMorphionForms(form, form) // true
 ```
 
 The Math Notebook's Morphion view generalizes the legacy single-base form to a
