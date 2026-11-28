@@ -17,6 +17,8 @@ import { morphionize } from "./morphion.js"
 import { listStandardMathCommands } from "./standard-library.js"
 
 export type MathScope = Readonly<Record<string, MathJson>>
+export type { MathLiterateBuildOptions } from "./literate.js"
+export { buildMathLiterate } from "./literate.js"
 export type { MathCommandInfo } from "./standard-library.js"
 export type { MorphionForm }
 export { listStandardMathCommands, morphionize }

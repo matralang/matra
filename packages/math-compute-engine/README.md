@@ -45,6 +45,32 @@ evaluateContentMathML('<math xmlns="http://www.w3.org/1998/Math/MathML"><apply><
 Computation for unknown Content Dictionary symbols is unsupported; they are
 never silently replaced with another symbol.
 
+## TeX math in Markdown
+
+`buildMathLiterate()` validates TeX math in Markdown and adds equality declarations
+as MathJSON values or function values that Matra can use.
+
+```ts
+import { buildMathLiterate } from "@matra/math-compute-engine"
+import { runLiterate } from "@matra/core/experimental/literate"
+
+const bundle = await buildMathLiterate(markdown)
+const result = await runLiterate(bundle)
+```
+
+`$x = \frac{1}{2}$` exposes a value named `x`; `$f(x) = x^2$` exposes a function
+callable from Matra as `f(3)`. Free symbols on the right-hand side must be among
+the declared parameters. Non-equation math is validated as MathJSON but is not
+exposed as a value, and the original Markdown remains unchanged.
+
+Results are MathJSON and preserve symbolic expressions. Numeric approximation
+and simplification use explicit APIs such as `numericEvaluate()` and `simplify()`.
+Supported TeX is the subset accepted without diagnostics by the Compute Engine
+parser. Unsupported syntax, undeclared free symbols, and indeterminate results
+such as `ComplexInfinity` or `NaN` fail at build time. See the
+[literate modules specification](../../spec/literate-modules.md#tex-math-in-markdown)
+for scanning and declaration rules.
+
 ## Mathematical representation policy
 
 Both packages will follow this shared implementation policy:

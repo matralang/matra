@@ -149,6 +149,40 @@ the total `60`. Run regressions with `node --test crates/matra-seed/tests/litera
   Object/function/arrow expressions, newlines, and JavaScript comments are accepted.
   Import/export declarations, multiple statements, and trailing semicolons are rejected without fallback.
 
+## TeX math in Markdown
+
+`buildMathLiterate(markdown, options)` from `@matra/math-compute-engine` is an adapter that adds
+Markdown math values to the existing `@matra/core/experimental/literate` bundle.
+The ordinary `buildLiterate()` API remains unchanged and does not parse TeX delimiters.
+Matra Program grammar, compiler, ABI, and ordinary Core entrypoints are unchanged.
+Run the resulting bundle with the existing `runLiterate()`.
+
+Single-dollar `$...$` math must remain on one line; double-dollar `$$...$$` math may span lines.
+Unclosed delimiters are not recognized as math. Scanning skips front matter, fenced code blocks, indented code
+lines beginning with at least four spaces or a tab, inline code spans, and dollar signs escaped by
+a backslash. `\\(...\\)`, `\\[...\\]`, and runs of three or more dollar signs are unsupported.
+Math source remains unchanged and is validated at build time by the Compute Engine TeX parser.
+Parser errors, empty expressions, and expressions that cannot become MathJSON produce a
+`LiterateError` with the original document and line.
+
+An equality whose left side is an ASCII identifier exposes its right side as a named MathJSON value.
+`$x = \\frac{1}{2}$` exposes `x` as `["Rational", 1, 2]`.
+Function declarations use `$f(x, y) = x + y$`; the public name is `f`, with parameters in their
+declared order. Calling `f(3, 4)` from Matra returns `["Add", 3, 4]`.
+Each parameter must be one TeX symbol accepted by the Compute Engine parser; parameters cannot be
+duplicated. Free symbols in a function's right side must be declared parameters. A value declaration
+cannot contain free symbols or implicitly reference another declaration. Duplicate public names and
+collisions with existing Matra bindings or literate values are rejected. Function arity and
+MathJSON argument shapes are checked at runtime.
+
+Non-declaration math (for example `$$x^2 + 1$$`) is parsed and validated as MathJSON but is not
+exposed to Matra; the original Markdown remains unchanged. Only the TeX subset accepted by the
+Compute Engine parser without diagnostics is supported. Results are MathJSON and preserve symbolic
+expressions; numeric approximation and simplification require explicit APIs such as
+`numericEvaluate()` and `simplify()`. Indeterminate domain results such as `ComplexInfinity` and
+`NaN`, unsupported TeX, and undeclared symbols fail the build. Core generated-value injection uses `.js.part` blocks and the ordinary
+name-collision and syntax checks; the final bundle retains the existing `matra-literate-1` format.
+
 ### Registration, build, and execution
 
 Registration validates names, collisions, and selection. Build syntax-checks selected `.js.part`

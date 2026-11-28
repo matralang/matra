@@ -16,6 +16,14 @@ export { LiterateError } from "./literate/runtime.mjs"
 export interface LiterateBuildOptions {
   document?: string
   moduleRoot?: string
+  /** Additional generated `.js.part` values used by format adapters. */
+  generatedValues?: LiterateGeneratedValue[]
+}
+
+export interface LiterateGeneratedValue {
+  path: string
+  source: string
+  line: number
 }
 
 export interface LiterateBlock {

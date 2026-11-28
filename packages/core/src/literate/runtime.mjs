@@ -449,6 +449,27 @@ export function registerLiterate(markdown, options = {}) {
       "Configure entry and values in YAML front matter",
     )
   }
+  const generatedValues = options.generatedValues === undefined ? [] : options.generatedValues
+  if (
+    !Array.isArray(generatedValues) ||
+    generatedValues.some(
+      value =>
+        !value ||
+        typeof value !== "object" ||
+        Object.keys(value).some(key => !["path", "source", "line"].includes(key)) ||
+        typeof value.path !== "string" ||
+        !value.path.endsWith(".js.part") ||
+        typeof value.source !== "string" ||
+        !Number.isSafeInteger(value.line) ||
+        value.line < 1,
+    )
+  ) {
+    fail(
+      "INVALID_OPTIONS",
+      { document, path: "<options>", line: 1 },
+      "generatedValues must contain .js.part paths, source, and positive line numbers",
+    )
+  }
   const { entry, values, javascriptPackages, pythonPackages, bodyLine } = frontMatterConfig(
     markdown,
     document,
@@ -469,10 +490,18 @@ export function registerLiterate(markdown, options = {}) {
     block.source = lines.slice(start, index).join("\n")
     collected.push(block)
   }
+  collected.push(
+    ...generatedValues.map(value => ({
+      document,
+      path: value.path,
+      source: value.source,
+      line: value.line,
+    })),
+  )
   return selectBlocks(collected, {
     document,
     entry,
-    values,
+    values: [...values, ...generatedValues.map(value => value.path)],
     javascriptPackages,
     pythonPackages,
   })

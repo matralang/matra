@@ -41,6 +41,22 @@ evaluateContentMathML('<math xmlns="http://www.w3.org/1998/Math/MathML"><apply><
 
 未知CD symbolの計算対応は未定義であり、暗黙の別symbolへの置換は行いません。
 
+## Markdown内のTeX数式
+
+`buildMathLiterate()`はMarkdown内のTeX数式を検証し、等式形式の宣言をMatraから使えるMathJSON値・関数値としてbundleへ追加します。
+
+```ts
+import { buildMathLiterate } from "@matra/math-compute-engine"
+import { runLiterate } from "@matra/core/experimental/literate"
+
+const bundle = await buildMathLiterate(markdown)
+const result = await runLiterate(bundle)
+```
+
+`$x = \frac{1}{2}$`は`x`という値を公開し、`$f(x) = x^2$`はMatraから`f(3)`のように呼び出せる関数を公開します。関数の右辺に現れる自由記号は、左辺で宣言した引数に限ります。等式でない数式はMathJSONとして検証しますが、値として公開せず、元のMarkdown表示を保ちます。
+
+戻り値はMathJSONで、記号式を保ちます。数値化や簡約は`numericEvaluate()`、`simplify()`などの明示APIで行います。対応範囲はCompute EngineのTeX parserが診断なく解釈できる数式です。未知構文、未宣言の自由記号、`ComplexInfinity`や`NaN`などの不定結果はbuild時にエラーになります。走査範囲や宣言規則は[literate modules仕様](../../spec/literate-modules.ja.md#markdown内のtex数式)を参照してください。
+
 ## 数式表現の設計方針
 
 両パッケージは、次の共通方針で実装を進めます。

@@ -122,6 +122,34 @@ test("public literate API preserves bundles and creates fresh contexts", async (
   assert.deepEqual(await runLiterate(bundle), expected)
 })
 
+test("generated literate values are selected and checked like source fences", async () => {
+  const source = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { answer }
+\`\`\`
+`
+  const bundle = await buildLiterate(source, {
+    generatedValues: [{ path: "answer.js.part", source: "42", line: 8 }],
+  })
+  assert.deepEqual(await runLiterate(bundle), { tag: "p", props: {}, children: [42] })
+
+  await assert.rejects(
+    buildLiterate(source, {
+      generatedValues: [{ path: "answer.js", source: "42", line: 8 }],
+    }),
+    { code: "INVALID_OPTIONS" },
+  )
+  await assert.rejects(
+    buildLiterate(source, {
+      generatedValues: [{ path: "answer.js.part", source: "42", line: 0 }],
+    }),
+    { code: "INVALID_OPTIONS" },
+  )
+})
+
 test("runLiterate injects copied plain-data globals without colliding with value modules", async () => {
   const source = `---
 matra:

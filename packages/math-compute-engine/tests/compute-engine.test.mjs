@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
+import { runLiterate } from "@matra/core/experimental/literate"
 import {
+  buildMathLiterate,
   evaluate,
   evaluateContentMathML,
   evaluateMatra,
@@ -14,6 +16,97 @@ import {
 const call = (tag, ...children) => ({ tag, props: {}, children })
 
 describe("Cortex Compute Engine adapter", () => {
+  it("parses inline TeX declarations into MathJSON values", async () => {
+    const markdown = `---
+matra:
+  entry: main.matra
+description: "$ignored = 99$"
+---
+\`\`\`main.matra
+p { x }
+\`\`\`
+
+The value is $x = \\frac12$.
+`
+    const bundle = await buildMathLiterate(markdown, { document: "example.md" })
+    assert.deepEqual(await runLiterate(bundle), {
+      tag: "p",
+      props: {},
+      children: [["Rational", 1, 2]],
+    })
+    assert.deepEqual(
+      bundle.values.map(value => value.path),
+      ["x.js.part"],
+    )
+  })
+
+  it("exposes display-math functions and ignores code examples", async () => {
+    const markdown = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { f(3, 4) }
+\`\`\`
+
+\`$ignored = 99$\`
+
+\`\`\`tex
+$alsoIgnored = 100$
+\`\`\`
+
+$$
+f(x, y) = x + y
+$$
+`
+    const bundle = await buildMathLiterate(markdown)
+    assert.deepEqual(await runLiterate(bundle), {
+      tag: "p",
+      props: {},
+      children: [["Add", 3, 4]],
+    })
+
+    const invalidCall = await buildMathLiterate(markdown.replace("f(3, 4)", "f({})"))
+    await assert.rejects(runLiterate(invalidCall), { code: "JS_CALL" })
+  })
+
+  it("keeps non-declaration math display-only and diagnoses invalid declarations", async () => {
+    const markdown = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { "ok" }
+\`\`\`
+
+$$x^2 + 1$$
+`
+    const bundle = await buildMathLiterate(markdown)
+    assert.deepEqual(bundle.values, [])
+    assert.deepEqual(await runLiterate(bundle), { tag: "p", props: {}, children: ["ok"] })
+
+    await assert.rejects(
+      buildMathLiterate(markdown.replace("$$x^2 + 1$$", "$f(x) = x + y$"), {
+        document: "invalid.md",
+      }),
+      error =>
+        error.code === "TEX_UNDECLARED_SYMBOL" &&
+        error.document === "invalid.md" &&
+        error.line === 9,
+    )
+    await assert.rejects(
+      buildMathLiterate(markdown.replace("$$x^2 + 1$$", "$x = \\unknowncommand{y}$")),
+      { code: "TEX_PARSE" },
+    )
+    await assert.rejects(buildMathLiterate(markdown.replace("$$x^2 + 1$$", "$x = \\frac{1}{0}$")), {
+      code: "TEX_DOMAIN",
+    })
+    await assert.rejects(
+      buildMathLiterate(markdown.replace("$$x^2 + 1$$", "$x = 1$ and $x = 2$")),
+      { code: "TEX_DUPLICATE_DECLARATION" },
+    )
+  })
+
   it("lists callable symbols from the installed Compute Engine standard library", () => {
     const commands = new Map(listStandardMathCommands().map(command => [command.name, command]))
     assert.equal(commands.get("Sin").kind, "function")

@@ -140,6 +140,37 @@ JSONをstdoutへ1行で出力する。関数などJSONで表せない文書結�
   object式、関数式、arrow、改行とJavaScript commentを受理する。
   import/export宣言、複数文、末尾semicolonを拒否する。別形式へのfallbackはない。
 
+## Markdown内のTeX数式
+
+`@matra/math-compute-engine`の`buildMathLiterate(markdown, options)`は、既存の
+`@matra/core/experimental/literate` bundleへMarkdown数式の値を追加するadapterです。
+通常の`buildLiterate()`は従来どおりで、TeX区切りを解析しません。
+Matra Program文法、compiler、ABI、通常のCore entrypointは変更しません。
+生成bundleは既存の`runLiterate()`で実行します。
+
+単独の`$...$`は同じ行内、`$$...$$`は複数行のTeX数式として認識します。
+閉じていないdelimiterは数式として扱いません。fenced code block、4個以上のspaceまたはtabで始まる
+indented code行、inline code span、backslashでescapeされた`$`内は走査しません。
+`\\(...\\)`、`\\[...\\]`、3個以上連続する`$`は対象外です。数式のsourceは変更せず、
+FrontMatter内は走査せず、build時にCompute EngineのTeX parserで検証します。parser error、空式、MathJSONにできない式は
+元文書と行を示す`LiterateError`になります。
+
+等式の左辺がASCII identifierなら、右辺を名前付きMathJSON値として公開します。
+`$x = \\frac{1}{2}$`は`x`を`["Rational", 1, 2]`として公開します。
+関数宣言は`$f(x, y) = x + y$`の形で、公開名は`f`、引数の順は左辺の宣言順です。
+Matraから`f(3, 4)`を呼ぶと`["Add", 3, 4]`を返します。
+引数はCompute Engineが解釈する単一のTeX symbolで、重複できません。
+関数右辺に残る自由symbolは宣言済み引数に限ります。値宣言の右辺に自由symbolがある場合、
+他の宣言を暗黙に参照せずdiagnosticにします。同じ公開名の重複、既存Matra bindingやliterate値との
+衝突も拒否します。関数呼び出しの引数個数とMathJSON形式は実行時に検証します。
+
+代入宣言ではない数式（例: `$$x^2 + 1$$`）もMathJSONとしてparse・検証しますが、
+Matra値として公開しません。元のMarkdownは変換しません。Compute Engineが診断なくparseできる
+TeX subsetだけを受理し、MathJSONを返します。記号式を保持し、数値化・簡約は
+`numericEvaluate()`や`simplify()`等の明示APIで行います。parse時の不定domain値（`ComplexInfinity`、`NaN`）、
+未対応TeX、未宣言symbolはbuild errorです。Coreのgenerated value injectionは`.js.part`として
+通常の名前衝突・syntax validationを通し、最終bundleは従来の`matra-literate-1`形式を使います。
+
 ### 登録・build・実行
 
 登録は名前・衝突・選択対象を検証し、buildは選択した`.js.part`式と`.js` module/dependencyの構文・
