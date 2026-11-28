@@ -177,6 +177,37 @@ p { page.title }
   })
 })
 
+test("runLiterate exposes synchronous host functions with copied data boundaries", async () => {
+  const source = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { add(20, 22) }
+\`\`\`
+`
+  const bundle = await buildLiterate(source)
+  assert.deepEqual(
+    await runLiterate(bundle, { hostFunctions: { add: (left, right) => left + right } }),
+    {
+      tag: "p",
+      props: {},
+      children: [42],
+    },
+  )
+  await assert.rejects(runLiterate(bundle, { hostFunctions: { add: async () => 42 } }), {
+    code: "UNSUPPORTED_VALUE",
+  })
+
+  const withValue = await buildLiterate(
+    source.replace("entry: main.matra", "entry: main.matra\n  values: [add.js.part]") +
+      "```add.js.part\n42\n```\n",
+  )
+  await assert.rejects(runLiterate(withValue, { hostFunctions: { add: () => 1 } }), {
+    code: "HOST_FUNCTION_COLLISION",
+  })
+})
+
 test("YAML metadata is not scanned as executable code fences", async () => {
   const metadata = `---
 description: |

@@ -88,7 +88,8 @@ advanced to a contract for `$...$` / `$$...$$` math and equality declarations th
 `buildMathLiterate()` from `@matra/math-compute-engine`, documented in the
 [literate modules specification](./literate-modules.md#tex-math-in-markdown).
 It leaves Matra Program grammar and compiler ABI unchanged, uses MathJSON at the value
-boundary, and keeps evaluation behind explicit APIs.
+boundary, and applies evaluation through explicit `Evaluate(expr)`, `Simplify(expr)`, or
+`NumericEvaluate(expr)` calls in Matra source.
 
 ## Philosophy and completion criteria
 

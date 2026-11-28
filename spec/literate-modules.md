@@ -31,7 +31,10 @@ builds a `matra-component-1` bundle from pure Matra source.
 The source contains exactly one top-level function with two parameters; its name is the public name.
 Register component bundles through `runLiterate(bundle, { components: [...] })` to call them synchronously by name.
 Component bundles support JSON round trips and use the existing `matra-value-1` ABI.
-The `globals` option still accepts only plain data, not injected functions.
+The `globals` option still accepts only plain data. A separate `hostFunctions` option can inject
+named synchronous functions. Arguments and results are copied and validated as plain data;
+asynchronous work and function results are rejected. This is not a sandbox, so use it only with
+trusted documents.
 Arguments, results, isolated scopes, and cycle diagnostics follow the
 [site component contract](./site-generation.md).
 Existing bundles and API calls remain unchanged; neither grammar nor compiler source changes.
@@ -155,7 +158,14 @@ the total `60`. Run regressions with `node --test crates/matra-seed/tests/litera
 Markdown math values to the existing `@matra/core/experimental/literate` bundle.
 The ordinary `buildLiterate()` API remains unchanged and does not parse TeX delimiters.
 Matra Program grammar, compiler, ABI, and ordinary Core entrypoints are unchanged.
-Run the resulting bundle with the existing `runLiterate()`.
+Run the resulting bundle with the existing `runLiterate()` or the adapter's `runMathLiterate()`.
+`runMathLiterate(bundle)` preserves symbolic expressions by default.
+`runMathLiterate()` provides `Evaluate(expr)`, `Simplify(expr)`, and `NumericEvaluate(expr)` as
+Matra functions. For `f(a, b) = a + b`, `x = 1/2`, and `y = 3/4`, the explicit call
+`Evaluate(f(x, y))` returns `["Rational", 5, 4]` without floating-point approximation.
+Evaluation applies only to explicitly called expressions; ordinary `runLiterate()` does not
+inject these functions. Invalid arguments produce a `MATH_ARGUMENT` `LiterateError`, and
+indeterminate domain results produce `MATH_DOMAIN`.
 
 Single-dollar `$...$` math must remain on one line; double-dollar `$$...$$` math may span lines.
 Unclosed delimiters are not recognized as math. Scanning skips front matter, fenced code blocks, indented code
@@ -179,8 +189,9 @@ Non-declaration math (for example `$$x^2 + 1$$`) is parsed and validated as Math
 exposed to Matra; the original Markdown remains unchanged. Only the TeX subset accepted by the
 Compute Engine parser without diagnostics is supported. Results are MathJSON and preserve symbolic
 expressions; numeric approximation and simplification require explicit APIs such as
-`numericEvaluate()` and `simplify()`. Indeterminate domain results such as `ComplexInfinity` and
-`NaN`, unsupported TeX, and undeclared symbols fail the build. Core generated-value injection uses `.js.part` blocks and the ordinary
+`numericEvaluate()` and `simplify()`. Non-finite or indeterminate domain results such as
+`ComplexInfinity`, `NegativeInfinity`, and `NaN`, unsupported TeX, and undeclared symbols fail
+the build. Core generated-value injection uses `.js.part` blocks and the ordinary
 name-collision and syntax checks; the final bundle retains the existing `matra-literate-1` format.
 
 ### Registration, build, and execution
@@ -287,7 +298,7 @@ approach, not to ordinary Core APIs.
 | API | Input | Successful result | Does not perform |
 | --- | --- | --- | --- |
 | `buildLiterate(markdown, options?)` | Markdown string; optional `options.document` name and `moduleRoot` | Promise of an executable bundle | Execution of document JavaScript/Python code or Matra programs; network package resolution; HTML generation |
-| `runLiterate(bundle, options?)` | Executable bundle with a supported format and ABI; optional `globals` and `moduleRoot` | Promise of a value in the document data subset | Recompilation; network access; HTML generation or file output |
+| `runLiterate(bundle, options?)` | Executable bundle with a supported format and ABI; optional `globals`, `hostFunctions`, and `moduleRoot` | Promise of a value in the document data subset | Recompilation; network access; HTML generation or file output |
 
 `options.document` is a diagnostic name, defaulting to `<markdown>`, not an
 instruction to read a file. FrontMatter is the source of truth for entry and

@@ -51,9 +51,12 @@ export interface LiterateBundle {
 
 export interface LiterateRunOptions {
   globals?: Record<string, StaticValue>
+  hostFunctions?: Record<string, LiterateHostFunction>
   moduleRoot?: string
   components?: MatraComponentBundle[]
 }
+
+export type LiterateHostFunction = (...args: StaticValue[]) => StaticValue
 
 export interface MatraComponentBundle {
   format: "matra-component-1"

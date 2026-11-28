@@ -1140,10 +1140,16 @@ export async function runLiterate(bundle, options = {}) {
     options === null ||
     typeof options !== "object" ||
     Array.isArray(options) ||
-    Object.keys(options).some(key => !["globals", "moduleRoot", "components"].includes(key)) ||
+    Object.keys(options).some(
+      key => !["globals", "hostFunctions", "moduleRoot", "components"].includes(key),
+    ) ||
     (options.moduleRoot !== undefined &&
       (typeof options.moduleRoot !== "string" || options.moduleRoot.length === 0)) ||
     (options.components !== undefined && !Array.isArray(options.components)) ||
+    (options.hostFunctions !== undefined &&
+      (options.hostFunctions === null ||
+        typeof options.hostFunctions !== "object" ||
+        Array.isArray(options.hostFunctions))) ||
     (options.globals !== undefined &&
       (options.globals === null ||
         typeof options.globals !== "object" ||
@@ -1152,7 +1158,7 @@ export async function runLiterate(bundle, options = {}) {
     fail(
       "INVALID_OPTIONS",
       bundle.entry,
-      "Expected plain-data globals, component bundles, and a module root",
+      "Expected plain-data globals, host functions, component bundles, and a module root",
     )
   }
   const module = await loadWasm(bundle.wasm, bundle.entry)
@@ -1256,6 +1262,30 @@ export async function runLiterate(bundle, options = {}) {
       }
       if (Object.hasOwn(globals, name)) {
         fail("GLOBAL_COLLISION", bundle.entry, `Host global conflicts with a value module: ${name}`)
+      }
+      globals[name] = value
+    }
+    const hostFunctionBlock = {
+      document: bundle.entry.document,
+      path: "<host-functions>",
+      line: 1,
+    }
+    const hostFunctions = copyValue(options.hostFunctions ?? {}, {
+      block: hostFunctionBlock,
+      prototypes,
+      functions: true,
+      functionResults: false,
+    })
+    for (const [name, value] of Object.entries(hostFunctions)) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(name) || typeof value !== "function") {
+        fail("INVALID_HOST_FUNCTIONS", hostFunctionBlock, `Invalid host function: ${name}`)
+      }
+      if (Object.hasOwn(globals, name)) {
+        fail(
+          "HOST_FUNCTION_COLLISION",
+          hostFunctionBlock,
+          `Host function conflicts with a value: ${name}`,
+        )
       }
       globals[name] = value
     }

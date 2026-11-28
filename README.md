@@ -100,7 +100,8 @@ viewing needs no network. Unknown output files are not deleted, and symlink outp
 are rejected. Build only trusted documents: selected JavaScript and Python execute during the build,
 without an OS sandbox or timeout.
 The existing literate API behavior, `matra-literate` CLI, and language grammar are unchanged.
-`runLiterate()` also accepts an additive `globals` option for validated host data.
+`runLiterate()` also accepts `globals` for validated host data and `hostFunctions` for explicitly
+provided synchronous host callbacks. These options do not sandbox documents; run trusted documents only.
 Execution uses the bundled compiler Wasm and manifest without Rust, pnpm, or a network;
 preparing and packing the development tools still requires Rust and pnpm.
 

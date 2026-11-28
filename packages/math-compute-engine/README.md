@@ -51,11 +51,10 @@ never silently replaced with another symbol.
 as MathJSON values or function values that Matra can use.
 
 ```ts
-import { buildMathLiterate } from "@matra/math-compute-engine"
-import { runLiterate } from "@matra/core/experimental/literate"
+import { buildMathLiterate, runMathLiterate } from "@matra/math-compute-engine"
 
 const bundle = await buildMathLiterate(markdown)
-const result = await runLiterate(bundle)
+const result = await runMathLiterate(bundle)
 ```
 
 `$x = \frac{1}{2}$` exposes a value named `x`; `$f(x) = x^2$` exposes a function
@@ -63,11 +62,15 @@ callable from Matra as `f(3)`. Free symbols on the right-hand side must be among
 the declared parameters. Non-equation math is validated as MathJSON but is not
 exposed as a value, and the original Markdown remains unchanged.
 
-Results are MathJSON and preserve symbolic expressions. Numeric approximation
-and simplification use explicit APIs such as `numericEvaluate()` and `simplify()`.
+Write `Evaluate(expr)`, `Simplify(expr)`, or `NumericEvaluate(expr)` in Matra source
+to apply the corresponding operation to that expression explicitly. For
+`f(a, b) = a + b`, `x = 1/2`, and `y = 3/4`, `Evaluate(f(x, y))` returns
+`["Rational", 5, 4]`, without floating-point approximation. `runLiterate()` does
+not inject these functions. Invalid arguments and domain errors produce a `LiterateError`.
+
 Supported TeX is the subset accepted without diagnostics by the Compute Engine
-parser. Unsupported syntax, undeclared free symbols, and indeterminate results
-such as `ComplexInfinity` or `NaN` fail at build time. See the
+parser. Unsupported syntax, undeclared free symbols, and non-finite or indeterminate
+results such as `ComplexInfinity`, `NegativeInfinity`, or `NaN` fail at build time. See the
 [literate modules specification](../../spec/literate-modules.md#tex-math-in-markdown)
 for scanning and declaration rules.
 

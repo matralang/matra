@@ -10,6 +10,7 @@ import {
   morphionize,
   numericEvaluateMatra,
   numericEvaluateProps,
+  runMathLiterate,
   simplifyMatra,
 } from "../dist/index.js"
 
@@ -68,6 +69,100 @@ $$
 
     const invalidCall = await buildMathLiterate(markdown.replace("f(3, 4)", "f({})"))
     await assert.rejects(runLiterate(invalidCall), { code: "JS_CALL" })
+  })
+
+  it("evaluates math expressions only through explicit Matra function calls", async () => {
+    const markdown = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { f(x, y) }
+\`\`\`
+
+$x = \\frac{1}{2}$
+
+$y = \\frac{3}{4}$
+
+$$
+f(a, b) = a + b
+$$
+`
+    const bundle = await buildMathLiterate(markdown)
+    assert.deepEqual(await runMathLiterate(bundle), {
+      tag: "p",
+      props: {},
+      children: [["Add", ["Rational", 1, 2], ["Rational", 3, 4]]],
+    })
+    const evaluatedBundle = await buildMathLiterate(
+      markdown.replace("f(x, y)", "Evaluate(f(x, y))"),
+    )
+    assert.deepEqual(await runMathLiterate(evaluatedBundle), {
+      tag: "p",
+      props: {},
+      children: [["Rational", 5, 4]],
+    })
+    await assert.rejects(runLiterate(evaluatedBundle), { code: "MATRA_RUNTIME" })
+  })
+
+  it("provides explicit simplify and numeric-evaluation calls", async () => {
+    const simplifyBundle = await buildMathLiterate(`---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { Simplify(["Add", "x", "x"]) }
+\`\`\`
+`)
+    assert.deepEqual(await runMathLiterate(simplifyBundle), {
+      tag: "p",
+      props: {},
+      children: [["Multiply", 2, "x"]],
+    })
+
+    const numericBundle = await buildMathLiterate(`---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { NumericEvaluate(["Divide", 1, 2]) }
+\`\`\`
+`)
+    assert.deepEqual(await runMathLiterate(numericBundle), {
+      tag: "p",
+      props: {},
+      children: [0.5],
+    })
+  })
+
+  it("reports domain and argument errors from explicit math functions", async () => {
+    const markdown = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+p { Evaluate(f(x)) }
+\`\`\`
+$x = 0$
+$f(a) = \\frac{1}{a}$
+`
+    const bundle = await buildMathLiterate(markdown)
+    await assert.rejects(runMathLiterate(bundle), {
+      code: "MATH_DOMAIN",
+    })
+
+    const infiniteResult = await buildMathLiterate(
+      markdown.replace("Evaluate(f(x))", 'Evaluate(["Negate", "Infinity"])'),
+    )
+    await assert.rejects(runMathLiterate(infiniteResult), { code: "MATH_DOMAIN" })
+
+    const invalidArgument = await buildMathLiterate(
+      markdown.replace("Evaluate(f(x))", "Evaluate({})"),
+    )
+    await assert.rejects(runMathLiterate(invalidArgument), { code: "MATH_ARGUMENT" })
+
+    const invalidArity = await buildMathLiterate(markdown.replace("Evaluate(f(x))", "Evaluate()"))
+    await assert.rejects(runMathLiterate(invalidArity), { code: "MATH_ARGUMENT" })
   })
 
   it("keeps non-declaration math display-only and diagnoses invalid declarations", async () => {

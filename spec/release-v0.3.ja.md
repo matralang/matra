@@ -77,7 +77,8 @@ Matra Program・compiler sourceの文法、compiler ABIは変更しません。
 v0.3 release条件外の後続機能です。初期案から進み、`@matra/math-compute-engine`の
 `buildMathLiterate()`でMarkdownの`$...$` / `$$...$$`と等式宣言を扱う契約を
 [literate modules仕様](./literate-modules.ja.md#markdown内のtex数式)に定めました。
-Matra Program文法・compiler ABIは変更せず、MathJSONを値境界とし、評価は明示APIに分けます。
+Matra Program文法・compiler ABIは変更せず、MathJSONを値境界とし、評価はMatra source内の
+明示的な`Evaluate(expr)`・`Simplify(expr)`・`NumericEvaluate(expr)`呼び出しで行います。
 
 ## 思想と完成の判断基準
 

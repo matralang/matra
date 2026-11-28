@@ -1,13 +1,23 @@
-import { ComputeEngine } from "@cortex-js/compute-engine"
+import {
+  ComputeEngine,
+  evaluate as computeEvaluate,
+  N as computeNumericEvaluate,
+  simplify as computeSimplify,
+} from "@cortex-js/compute-engine"
+import type { StaticValue } from "@matra/core"
 import {
   buildLiterate,
   type LiterateBuildOptions,
   type LiterateBundle,
   LiterateError,
+  type LiterateRunOptions,
+  runLiterate,
 } from "@matra/core/experimental/literate"
 import type { MathJson } from "@matra/math"
 
 export type MathLiterateBuildOptions = Pick<LiterateBuildOptions, "document" | "moduleRoot">
+
+export type MathLiterateRunOptions = Omit<LiterateRunOptions, "hostFunctions">
 
 interface MathFragment {
   source: string
@@ -32,6 +42,77 @@ export async function buildMathLiterate(
     line: declaration.line,
   }))
   return buildLiterate(markdown, { ...options, generatedValues })
+}
+
+export async function runMathLiterate(
+  bundle: LiterateBundle,
+  options: MathLiterateRunOptions = {},
+): Promise<Awaited<ReturnType<typeof runLiterate>>> {
+  if (options === null || typeof options !== "object" || Array.isArray(options)) {
+    throw new TypeError("Expected literate run options")
+  }
+  if (Object.hasOwn(options, "hostFunctions")) {
+    throw new TypeError("Math host functions are managed by runMathLiterate")
+  }
+  return runLiterate(bundle, {
+    ...options,
+    hostFunctions: mathHostFunctions(bundle.entry),
+  })
+}
+
+function mathHostFunctions(
+  block: LiterateBundle["entry"],
+): Record<string, (...args: StaticValue[]) => StaticValue> {
+  return {
+    Evaluate: (...args) => applyMathOperation("Evaluate", args, computeEvaluate, block),
+    Simplify: (...args) => applyMathOperation("Simplify", args, computeSimplify, block),
+    NumericEvaluate: (...args) =>
+      applyMathOperation("NumericEvaluate", args, computeNumericEvaluate, block),
+  }
+}
+
+function applyMathOperation(
+  name: string,
+  args: StaticValue[],
+  operation: (expression: MathJson) => { toMathJson(): unknown },
+  block: LiterateBundle["entry"],
+): MathJson {
+  if (args.length !== 1) {
+    failMath(
+      block.document,
+      block.line,
+      "MATH_ARGUMENT",
+      `${name} expects exactly one MathJSON value`,
+    )
+  }
+  const [expression] = args
+  if (!isMathJson(expression)) {
+    failMath(block.document, block.line, "MATH_ARGUMENT", `${name} expects a MathJSON value`)
+  }
+  try {
+    const result: unknown = operation(expression).toMathJson()
+    if (!isMathJson(result)) {
+      failMath(block.document, block.line, "MATH_EVALUATION", `${name} returned invalid MathJSON`)
+    }
+    if (containsNonFiniteValue(result)) {
+      failMath(
+        block.document,
+        block.line,
+        "MATH_DOMAIN",
+        `${name} produced a non-finite or indeterminate result`,
+      )
+    }
+    return result
+  } catch (error) {
+    if (error instanceof LiterateError) throw error
+    failMath(
+      block.document,
+      block.line,
+      "MATH_EVALUATION",
+      error instanceof Error ? error.message : String(error),
+      error,
+    )
+  }
 }
 
 function declarations(markdown: string, document: string): MathDeclaration[] {
@@ -189,7 +270,7 @@ function isMathJson(value: unknown): value is MathJson {
 
 function containsNonFiniteValue(value: MathJson): boolean {
   if (typeof value === "string") {
-    return ["ComplexInfinity", "NaN"].includes(value)
+    return ["ComplexInfinity", "NaN", "NegativeInfinity"].includes(value)
   }
   return Array.isArray(value) && value.some(containsNonFiniteValue)
 }

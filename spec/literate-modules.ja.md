@@ -29,7 +29,9 @@ plain-data globalsと部品を渡して実行します。中間Markdownは生成
 ソースは引数2つのトップレベル関数1つだけとし、関数名を公開名にします。
 `runLiterate(bundle, { components: [...] })`で部品bundleを登録すると、その名前で同期呼び出しできます。
 部品bundleもJSON保存・復元可能で、既存の`matra-value-1` ABIを使います。
-`globals`は引き続きplain dataだけを受け付け、関数の注入は許可しません。
+`globals`は引き続きplain dataだけを受け付けます。別の`hostFunctions` optionでは、
+同期関数を名前付きで注入できます。引数・戻り値はplain dataとして複製・検証され、
+非同期処理や関数戻り値は拒否されます。これはsandboxではないため、信頼した文書だけで使います。
 部品の引数・戻り値・独立scope・循環診断は[サイト生成の部品契約](./site-generation.ja.md)に従います。
 既存bundleとAPI呼び出しは変更せず、文法とcompiler sourceの変更はありません。
 
@@ -146,7 +148,14 @@ JSONをstdoutへ1行で出力する。関数などJSONで表せない文書結�
 `@matra/core/experimental/literate` bundleへMarkdown数式の値を追加するadapterです。
 通常の`buildLiterate()`は従来どおりで、TeX区切りを解析しません。
 Matra Program文法、compiler、ABI、通常のCore entrypointは変更しません。
-生成bundleは既存の`runLiterate()`で実行します。
+生成bundleは既存の`runLiterate()`またはadapterの`runMathLiterate()`で実行します。
+`runMathLiterate(bundle)`の既定動作は記号式を維持します。
+`runMathLiterate()`はMatra source内で明示的に呼び出す`Evaluate(expr)`、`Simplify(expr)`、
+`NumericEvaluate(expr)`を提供します。たとえば`f(a,b)=a+b`に`x=1/2`、`y=3/4`を渡す
+`Evaluate(f(x,y))`は`["Rational", 5, 4]`になります。`Evaluate`は浮動小数へ近似せず、
+近似が必要な場合は`NumericEvaluate`を使います。評価は明示した式にだけ適用され、
+通常の`runLiterate()`にはこれらの関数を注入しません。不正引数は`MATH_ARGUMENT`、
+不定domain結果は`MATH_DOMAIN`の`LiterateError`になります。
 
 単独の`$...$`は同じ行内、`$$...$$`は複数行のTeX数式として認識します。
 閉じていないdelimiterは数式として扱いません。fenced code block、4個以上のspaceまたはtabで始まる
@@ -167,7 +176,8 @@ Matraから`f(3, 4)`を呼ぶと`["Add", 3, 4]`を返します。
 代入宣言ではない数式（例: `$$x^2 + 1$$`）もMathJSONとしてparse・検証しますが、
 Matra値として公開しません。元のMarkdownは変換しません。Compute Engineが診断なくparseできる
 TeX subsetだけを受理し、MathJSONを返します。記号式を保持し、数値化・簡約は
-`numericEvaluate()`や`simplify()`等の明示APIで行います。parse時の不定domain値（`ComplexInfinity`、`NaN`）、
+`numericEvaluate()`や`simplify()`等の明示APIで行います。parse時の非有限・不定domain値
+（`ComplexInfinity`、`NegativeInfinity`、`NaN`）、
 未対応TeX、未宣言symbolはbuild errorです。Coreのgenerated value injectionは`.js.part`として
 通常の名前衝突・syntax validationを通し、最終bundleは従来の`matra-literate-1`形式を使います。
 
@@ -271,7 +281,7 @@ Markdown内の標準JavaScript ESM fence、同文書内の相対import、事前i
 | API | 入力 | 成功時の結果 | 実行しないこと |
 | --- | --- | --- | --- |
 | `buildLiterate(markdown, options?)` | Markdown文字列、省略可能な`options.document`と`moduleRoot` | 実行用bundleを返すPromise | 文書中のJavaScript/Python codeとMatra programの実行、networkでのpackage解決、HTML生成 |
-| `runLiterate(bundle, options?)` | 対応する形式・ABIのbundle、省略可能な`globals`と`moduleRoot` | 文書data subsetの値を返すPromise | 再コンパイル、network access、HTML生成、ファイルへの出力 |
+| `runLiterate(bundle, options?)` | 対応する形式・ABIのbundle、省略可能な`globals`、`hostFunctions`、`moduleRoot` | 文書data subsetの値を返すPromise | 再コンパイル、network access、HTML生成、ファイルへの出力 |
 
 `options.document`は診断用の名前で、省略時は`<markdown>`とする。ファイルを自動で読み込む指定ではない。
 entryとvaluesはFrontMatterを正本とし、呼び出し側からの上書きは拒否する。
