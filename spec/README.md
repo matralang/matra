@@ -27,6 +27,9 @@ Historical proposal (not the current specification): [Matra Program for syntax](
 
 ## Design policy and roadmap
 
+- [Character and document layout algebra](./document-algebra.md) — an unimplemented
+  proposal for finite-support layout values, addition, subtraction, and translation,
+  distinct from document AST Morphion.
 - [Matra Language White Paper v0.3](./whitepaper-v0.3.md) — a current, non-normative overview
   of design, document Morphion, JavaScript integration, self-hosting, application routes,
   limitations, and differences from historical documents.

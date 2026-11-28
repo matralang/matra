@@ -52,6 +52,10 @@ data inside arrays and maps is not reinterpreted as a node.
 A term containing `0`, `false`, `null`, or an empty string is distinct from an
 absent term. Addition and multiplication of document terms, combination of like
 terms, and zero-term elimination are not defined.
+This does not prohibit algebraic operations on documents. The
+[character and document layout algebra](./document-algebra.md) proposes
+addition and subtraction of positioned content as a separate value.
+Conversion from a document AST and round trips are unspecified.
 
 Interchange MUST distinguish a document node coefficient from an ordinary map or
 array. Source positions need not be preserved. JSON-encoding the existing term

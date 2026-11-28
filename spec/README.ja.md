@@ -26,6 +26,8 @@ Matraはルート付きツリーを記述する、ドメイン非依存の記法
 
 ## 設計方針とロードマップ
 
+- [文字・文書の配置代数](./document-algebra.ja.md) — 有限台の配置値と加減算・移動の
+  未実装の設計案。文書ASTのMorphionとは別のモデル。
 - [Matra Language White Paper v0.3](./whitepaper-v0.3.ja.md) — 設計思想、文書Morphion、
   JavaScript連携、自己ホスト、応用経路と制限をまとめた現行の非規範的な白書。旧資料との違いも説明。
 - [v0.3の完成範囲案とrelease条件](./release-v0.3.ja.md) — package優先度、
