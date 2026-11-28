@@ -128,6 +128,30 @@ throw `TypeError`. These operations do not mutate inputs. A general value
 validation API, the equality defined above, and lossless interchange are not
 provided.
 
+## Search APIs
+
+The following JavaScript / TypeScript APIs do not claim compatibility with
+similarly named Wolfram Language functions and add no Matra global names or
+reserved words.
+
+- Core's `findDocumentMorphionNodes(terms, predicate)` searches depth-first,
+  including the document Morphion root, and returns matching `{ node, path }`
+  entries. `path` is an exponent sequence from the root: `[]` for the root,
+  one-based integers for children, and string keys for properties. At each
+  node it visits children in order, then props in ascending UTF-16 code unit
+  order. It follows only nodes directly at child or property positions, not
+  values inside arrays or maps.
+- Math's `selectMathMorphionTerms(form, predicate)` returns matching expression
+  terms in their original order. It does not numerically evaluate coefficients
+  or decide mathematical equivalence.
+
+The predicate receives a copy of the candidate and MUST return a boolean.
+The document node predicate also receives a copy of the exponent path. No
+matches produce an empty array. Returned nodes, paths, and terms do not share
+mutable data with inputs or other independent results. Invalid inputs,
+non-function predicates, and non-boolean predicate results throw `TypeError`;
+errors thrown by the predicate propagate unchanged.
+
 The current Markdown math integration evaluates, simplifies, and numerically
 approximates MathJSON; it does not have a contract for accepting MorphionForm.
 Any such integration needs separately specified inputs, outputs, and diagnostics.

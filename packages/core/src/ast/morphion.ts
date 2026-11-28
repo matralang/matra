@@ -10,6 +10,11 @@ export interface MatraMorphionTerm {
 /** node単位の有限項表現。係数内の子nodeは既存の文書ASTで保持する。 */
 export type MatraMorphion = readonly MatraMorphionTerm[]
 
+export interface DocumentMorphionNodeMatch {
+  node: MatraAST
+  path: (number | string)[]
+}
+
 /** 文書ASTを0、1…n、文字列keyの順でMorphion項へ写す。 */
 export function astToMorphion(ast: MatraAST): MatraMorphion {
   if (!isMatraAST(ast)) throw new TypeError("Morphion conversion requires a document AST")
@@ -84,6 +89,34 @@ export function replaceMorphionValue(
     item.exponent === exponent ? { exponent, val: value } : item,
   )
   return astToMorphion(morphionToAST(replaced))
+}
+
+/** 文書Morphionのnodeを深さ優先で検索する。 */
+export function findDocumentMorphionNodes(
+  terms: MatraMorphion,
+  predicate: (node: MatraAST, path: readonly (number | string)[]) => boolean,
+): DocumentMorphionNodeMatch[] {
+  if (typeof predicate !== "function") throw new TypeError("Expected a node predicate")
+  const root = morphionToAST(terms)
+  const matches: DocumentMorphionNodeMatch[] = []
+
+  function walk(node: MatraAST, path: (number | string)[]): void {
+    const candidate = morphionToAST(astToMorphion(node))
+    const selected = predicate(candidate, [...path])
+    if (typeof selected !== "boolean") throw new TypeError("Node predicate must return a boolean")
+    if (selected) matches.push({ node: morphionToAST(astToMorphion(node)), path: [...path] })
+
+    node.children.forEach((child, index) => {
+      if (isMatraAST(child)) walk(child, [...path, index + 1])
+    })
+    for (const key of Object.keys(node.props).sort()) {
+      const value = node.props[key]
+      if (isMatraAST(value)) walk(value, [...path, key])
+    }
+  }
+
+  walk(root, [])
+  return matches
 }
 
 function validateExponent(exponent: unknown): asserts exponent is number | string {

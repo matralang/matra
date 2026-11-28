@@ -1,7 +1,12 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { runLiterate } from "@matra/core/experimental/literate"
-import { getMorphionBases, getMorphionCoefficient, getMorphionTerms } from "@matra/math"
+import {
+  getMorphionBases,
+  getMorphionCoefficient,
+  getMorphionTerms,
+  selectMathMorphionTerms,
+} from "@matra/math"
 import {
   buildMathLiterate,
   evaluate,
@@ -253,6 +258,13 @@ $$x^2 + 1$$
     )
     assert.equal(getMorphionCoefficient(form, [1]), 3)
     assert.throws(() => getMorphionCoefficient(form, [3]), RangeError)
+    assert.deepEqual(
+      selectMathMorphionTerms(form, term => term.key[0] > 0),
+      [
+        { key: [2], coeff: 1 },
+        { key: [1], coeff: 3 },
+      ],
+    )
   })
 
   it("orders bases deterministically by their JSON representation", () => {

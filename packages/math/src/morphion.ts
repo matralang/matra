@@ -19,6 +19,23 @@ export function getMorphionCoefficient(form: MorphionForm, key: readonly number[
   return term.coeff
 }
 
+/** 数式Morphionの項を元の順序で選択する。 */
+export function selectMathMorphionTerms(
+  form: MorphionForm,
+  predicate: (term: MorphionTerm) => boolean,
+): MorphionTerm[] {
+  if (typeof predicate !== "function") throw new TypeError("Expected a term predicate")
+  const terms = copyForm(form).attributes.terms
+  const selected: MorphionTerm[] = []
+  for (const term of terms) {
+    const candidate = { key: [...term.key], coeff: copyMathJson(term.coeff) }
+    const matches = predicate(candidate)
+    if (typeof matches !== "boolean") throw new TypeError("Term predicate must return a boolean")
+    if (matches) selected.push(term)
+  }
+  return selected
+}
+
 function copyForm(value: unknown): MorphionForm {
   if (
     !isRecord(value) ||

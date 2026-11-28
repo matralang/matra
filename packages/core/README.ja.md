@@ -104,6 +104,18 @@ const updated = replaceMorphionValue(terms, 1, "World")
 [Data Model](../../spec/data-model.ja.md#モーフィオンとの対応)が契約を定めます。
 数式展開用の`@matra/math-compute-engine`の`MorphionForm`とは区別します。
 
+`findDocumentMorphionNodes(terms, predicate)`は条件に合う文書nodeを検索し、
+`{ node, path }`の配列を返します。pathはrootからの指数列です。rootを含めて深さ優先で
+children、次にpropsを走査しますが、配列・map内部はたどりません。predicateと結果はcopyを
+受け取り、入力は変更しません。predicateはbooleanを返す必要があります。
+
+```ts
+import { findDocumentMorphionNodes } from "@matra/core"
+
+const matches = findDocumentMorphionNodes(terms, node => node.tag === "p")
+// [{ node: { tag: "p", props: { class: "lead" }, children: ["Hello"] }, path: [] }]
+```
+
 ## 2つの文書ツリー表現
 
 評価結果の文書値を`staticValueToAST()`で変換すると、Visitor、Transformer、Renderer用の

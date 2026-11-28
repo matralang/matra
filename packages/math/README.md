@@ -48,6 +48,17 @@ APIs for both forms; it does not imply that all of those APIs are implemented.
 and return copies without mutating inputs. `key` is an exponent vector in basis
 order. A missing term throws `RangeError`; invalid forms and vectors throw
 `TypeError`. A missing term is not treated as a zero coefficient.
+`selectMathMorphionTerms(form, predicate)` returns copies of matching terms in
+their original order. The predicate receives a copy of each term and must return
+a boolean; other return values throw `TypeError`.
+
+```ts
+import { selectMathMorphionTerms } from "@matra/math"
+import { morphionize } from "@matra/math-compute-engine"
+
+const form = morphionize(["Add", "x", 1])
+const selected = selectMathMorphionTerms(form, term => term.key[0] > 0)
+```
 
 The Math Notebook's Morphion view generalizes the legacy single-base form to a
 multivariate form. It normalizes an expression to a finite sum:

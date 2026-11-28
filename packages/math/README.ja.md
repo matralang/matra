@@ -40,6 +40,16 @@ adapterを分けることで、`@matra/math`は特定のsymbolic computation imp
 `getMorphionCoefficient(form, key)`は数式MorphionFormを検証し、結果をcopyして返します。
 `key`は基底順の指数vectorです。存在しない項には`RangeError`、不正な形式やvectorには
 `TypeError`を返し、存在しない項を零係数とみなしません。入力は変更しません。
+`selectMathMorphionTerms(form, predicate)`は条件に合う項を元の順序でcopyして返します。
+predicateには項のcopyを渡し、boolean以外の戻り値は`TypeError`になります。
+
+```ts
+import { selectMathMorphionTerms } from "@matra/math"
+import { morphionize } from "@matra/math-compute-engine"
+
+const form = morphionize(["Add", "x", 1])
+const selected = selectMathMorphionTerms(form, term => term.key[0] > 0)
+```
 
 Math NotebookのMorphion表示は、legacy Morphionの単一base形式を一般化した多変数形式です。
 式を次の有限和へ正規化します。

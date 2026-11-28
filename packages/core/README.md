@@ -113,6 +113,19 @@ invalid value throws `TypeError`.
 It is distinct from the expression-expansion `MorphionForm` in
 `@matra/math-compute-engine`.
 
+`findDocumentMorphionNodes(terms, predicate)` returns matching document nodes as
+`{ node, path }` entries, with paths made of exponents from the root. It visits
+the root depth-first, children before props, without descending into arrays or
+maps. Predicate inputs and results are copies; the input is not modified. The
+predicate must return a boolean.
+
+```ts
+import { findDocumentMorphionNodes } from "@matra/core"
+
+const matches = findDocumentMorphionNodes(terms, node => node.tag === "p")
+// [{ node: { tag: "p", props: { class: "lead" }, children: ["Hello"] }, path: [] }]
+```
+
 ## Two document tree representations
 
 `staticValueToAST()` converts a document value into the object-shaped AST used by

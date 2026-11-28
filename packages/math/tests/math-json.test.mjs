@@ -7,6 +7,7 @@ import {
   getMorphionTerms,
   mathJsonToAST,
   parseMath,
+  selectMathMorphionTerms,
 } from "../dist/index.js"
 
 describe("数式Morphionの項操作", () => {
@@ -112,6 +113,47 @@ describe("数式Morphionの項操作", () => {
           [],
         ),
       RangeError,
+    )
+  })
+
+  it("条件に合う項を元の順序で選び、入力やpredicateと共有しない", () => {
+    const selected = selectMathMorphionTerms(form, term => {
+      const matches = term.key[0] === 1
+      term.key[0] = 9
+      if (Array.isArray(term.coeff)) term.coeff[1] = 9
+      return matches
+    })
+    assert.deepEqual(selected, [{ key: [1, -1], coeff: ["Rational", 1, 2] }])
+    selected[0].coeff[1] = 8
+    assert.deepEqual(form.attributes.terms[0], { key: [1, -1], coeff: ["Rational", 1, 2] })
+    assert.deepEqual(
+      selectMathMorphionTerms(form, () => false),
+      [],
+    )
+    assert.deepEqual(
+      selectMathMorphionTerms(form, () => true),
+      form.attributes.terms,
+    )
+    assert.deepEqual(
+      selectMathMorphionTerms(form, term => term.coeff === 0),
+      [{ key: [0, 0], coeff: 0 }],
+    )
+  })
+
+  it("不正な検索入力やpredicateを拒否し、predicateのerrorを伝える", () => {
+    const error = new Error("predicate error")
+    assert.throws(
+      () => selectMathMorphionTerms({ ...form, attributes: null }, () => true),
+      TypeError,
+    )
+    assert.throws(() => selectMathMorphionTerms(form, null), TypeError)
+    assert.throws(() => selectMathMorphionTerms(form, () => "yes"), TypeError)
+    assert.throws(
+      () =>
+        selectMathMorphionTerms(form, () => {
+          throw error
+        }),
+      caught => caught === error,
     )
   })
 })

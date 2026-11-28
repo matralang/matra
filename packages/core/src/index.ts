@@ -8,9 +8,14 @@ export {
 } from "./ast/convert.js"
 export type { PropExpressionEvaluator } from "./ast/evaluate.js"
 export { evaluatePropExpressions } from "./ast/evaluate.js"
-export type { MatraMorphion, MatraMorphionTerm } from "./ast/morphion.js"
+export type {
+  DocumentMorphionNodeMatch,
+  MatraMorphion,
+  MatraMorphionTerm,
+} from "./ast/morphion.js"
 export {
   astToMorphion,
+  findDocumentMorphionNodes,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,
@@ -62,6 +67,7 @@ import { astToMatraJSON, matraJSONToAST } from "./ast/convert.js"
 import { evaluatePropExpressions } from "./ast/evaluate.js"
 import {
   astToMorphion,
+  findDocumentMorphionNodes,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,
@@ -82,6 +88,7 @@ export default {
   astToMatraJSON,
   matraJSONToAST,
   astToMorphion,
+  findDocumentMorphionNodes,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,

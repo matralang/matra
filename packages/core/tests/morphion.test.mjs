@@ -3,6 +3,7 @@ import { describe, it } from "node:test"
 import core, {
   astToMatraJSON,
   astToMorphion,
+  findDocumentMorphionNodes,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,
@@ -146,5 +147,76 @@ describe("文書nodeとモーフィオンの対応", () => {
     assert.throws(() => replaceMorphionValue(terms, 0, 1), TypeError)
     assert.throws(() => getMorphionValue([...terms, terms[0]], 1), TypeError)
     assert.throws(() => replaceMorphionValue(terms, 1, Infinity), TypeError)
+  })
+
+  it("root・children・propsのnodeを指数pathと深さ優先順で検索する", () => {
+    const node = tag => ({ tag, props: {}, children: [] })
+    const terms = astToMorphion({
+      tag: "root",
+      props: {
+        z: node("z"),
+        a: node("a"),
+        0: node("property-zero"),
+        data: [node("inside-array")],
+        map: { nested: node("inside-map") },
+      },
+      children: [0, { tag: "child", props: {}, children: [node("grandchild")] }],
+    })
+    const matches = findDocumentMorphionNodes(terms, () => true)
+    assert.deepEqual(
+      matches.map(({ node, path }) => [node.tag, path]),
+      [
+        ["root", []],
+        ["child", [2]],
+        ["grandchild", [2, 1]],
+        ["property-zero", ["0"]],
+        ["a", ["a"]],
+        ["z", ["z"]],
+      ],
+    )
+    assert.deepEqual(
+      findDocumentMorphionNodes(terms, node => node.tag === "missing"),
+      [],
+    )
+    assert.equal(core.findDocumentMorphionNodes, findDocumentMorphionNodes)
+  })
+
+  it("predicateと結果の変更を入力・走査・他の結果に共有しない", () => {
+    const terms = astToMorphion({
+      tag: "root",
+      props: {},
+      children: [{ tag: "child", props: {}, children: ["original"] }],
+    })
+    const matches = findDocumentMorphionNodes(terms, (node, path) => {
+      node.tag = "changed"
+      path.push("changed")
+      return true
+    })
+    assert.deepEqual(
+      matches.map(({ node, path }) => [node.tag, path]),
+      [
+        ["root", []],
+        ["child", [1]],
+      ],
+    )
+    matches[0].node.children[0].children[0] = "changed"
+    matches[0].path.push("changed")
+    assert.deepEqual(matches[1].node.children, ["original"])
+    assert.deepEqual(getMorphionValue(terms, 1).children, ["original"])
+  })
+
+  it("不正な検索入力やpredicateを拒否し、predicateのerrorを伝える", () => {
+    const terms = astToMorphion({ tag: "p", props: {}, children: [] })
+    const error = new Error("predicate error")
+    assert.throws(() => findDocumentMorphionNodes([], () => true), TypeError)
+    assert.throws(() => findDocumentMorphionNodes(terms, null), TypeError)
+    assert.throws(() => findDocumentMorphionNodes(terms, () => 1), TypeError)
+    assert.throws(
+      () =>
+        findDocumentMorphionNodes(terms, () => {
+          throw error
+        }),
+      caught => caught === error,
+    )
   })
 })

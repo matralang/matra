@@ -111,6 +111,25 @@ childの整数昇順、property keyのUTF-16 code unit昇順です。
 不正な値やvectorは`TypeError`です。これらの操作は入力を変更しません。
 汎用の値検証API、上記の等価性、損失のない交換は提供していません。
 
+## 検索API
+
+次のJavaScript / TypeScript APIは、Wolfram言語の同名関数の互換実装ではなく、
+Matraのグローバル名や予約語も追加しません。
+
+- Coreの`findDocumentMorphionNodes(terms, predicate)`は文書Morphionのrootを含めて
+  深さ優先で検索し、条件に合う`{ node, path }`の配列を返します。`path`はrootからの
+  指数列で、rootは`[]`、childは1始まりの整数、propertyは文字列keyです。同一nodeでは
+  childrenを順序どおりに走査した後、propsをUTF-16 code unit昇順で走査します。
+  childまたはproperty直下のnodeだけをたどり、配列・map内部は走査しません。
+- Mathの`selectMathMorphionTerms(form, predicate)`は、条件に合う数式項を元の項順で
+  配列として返します。係数の数値評価や数学的同値性の判定は行いません。
+
+predicateは検索対象のcopyを受け取り、booleanを返さなければなりません（MUST）。
+文書nodeのpredicateには指数pathのcopyも渡します。該当なしは空配列です。返された
+node・path・項は入力や他の独立した結果と共有しません。不正な入力、predicateが
+関数でない場合、または戻り値がbooleanでない場合は`TypeError`を送出し、
+predicateが送出したerrorはそのまま伝えます。
+
 現在のMarkdown数式連携はMathJSONの評価・簡約・数値化を提供し、
 MorphionFormを受け取る契約ではありません。対応する場合は別途入出力とdiagnosticを
 定義します。独自の数式symbolの意味表現は、既存のContent MathMLとOpenMath CDの
