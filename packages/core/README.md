@@ -157,15 +157,22 @@ const matches = findDocumentMorphionNodes(terms, node => node.tag === "p")
 Paths from searches can also retrieve or replace parts of a document node:
 
 ```ts
-import { getDocumentMorphionPartAtPath, replaceDocumentMorphionPartAtPath } from "@matra/core"
+import {
+  getDocumentMorphionPartAtPath,
+  hasDocumentMorphionPartAtPath,
+  replaceDocumentMorphionPartAtPath,
+} from "@matra/core"
 
 getDocumentMorphionPartAtPath(ast, ["class"]) // "lead"
+hasDocumentMorphionPartAtPath(ast, ["class"]) // true
+hasDocumentMorphionPartAtPath(ast, ["missing"]) // false
 const changed = replaceDocumentMorphionPartAtPath(ast, [1], "World")
 ```
 
-An empty path identifies the root; replacing it requires a new document node.
-The path does not traverse arrays or maps. Missing parts throw `RangeError`,
-and invalid paths or replacement values throw `TypeError`. Results do not share
+An empty path identifies the root and exists; replacing it requires a document
+node. The path does not traverse arrays or maps. A missing part returns `false`
+from the existence check, but retrieval and replacement throw `RangeError`.
+Invalid paths or intermediate non-node values throw `TypeError`. Results do not share
 mutable data with inputs or replacement values. See the
 [value contract](../../spec/morphion-values.md#document-part-path-operations) for details.
 

@@ -145,14 +145,21 @@ const matches = findDocumentMorphionNodes(terms, node => node.tag === "p")
 検索結果のpathは文書nodeからの取得・置換にも使えます。
 
 ```ts
-import { getDocumentMorphionPartAtPath, replaceDocumentMorphionPartAtPath } from "@matra/core"
+import {
+  getDocumentMorphionPartAtPath,
+  hasDocumentMorphionPartAtPath,
+  replaceDocumentMorphionPartAtPath,
+} from "@matra/core"
 
 getDocumentMorphionPartAtPath(ast, ["class"]) // "lead"
+hasDocumentMorphionPartAtPath(ast, ["class"]) // true
+hasDocumentMorphionPartAtPath(ast, ["missing"]) // false
 const changed = replaceDocumentMorphionPartAtPath(ast, [1], "World")
 ```
 
-空pathはrootを指し、置換時は新しい文書nodeを指定します。途中の配列・mapはたどらず、
-存在しないパートには`RangeError`、不正なpathや置換値には`TypeError`を送出します。
+空pathはrootを指し、存在確認は`true`を返し、置換時は新しい文書nodeを指定します。
+途中の配列・mapはたどらず、存在しないパートには存在確認は`false`を返し、
+取得・置換は`RangeError`を送出します。不正なpathや途中の非node値は`TypeError`です。
 結果は入力・置換値と共有しません。詳細は[値の契約](../../spec/morphion-values.ja.md#文書パートのpath操作)を参照してください。
 
 `mapDocumentMorphionNodes(ast, predicate, transform)`は文書nodeを子から親へ走査し、

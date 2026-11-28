@@ -128,19 +128,23 @@ Matraのグローバル名を追加しません。汎用の値検証APIと損失
 
 CoreのJavaScript / TypeScript APIは文書nodeを受け取ります。
 `getDocumentMorphionPartAtPath(node, path)`はパートのcopyを返し、
+`hasDocumentMorphionPartAtPath(node, path)`はパートの存在をbooleanで返し、
 `replaceDocumentMorphionPartAtPath(node, path, value)`は既存パートを置換した
 新しいroot nodeを返します。Matraのグローバル名や文法は追加しません。
 
 `path`はrootからの指数の配列で、`findDocumentMorphionNodes()`のpathをそのまま
 使用できます。数値の`0`はtag、正整数は1始まりのchild、文字列はproperty keyです。
-空配列はrootを指定し、取得はrootのcopyを返し、置換値は文書nodeでなければなりません。
+空配列はrootを指定し、取得はrootのcopy、存在確認は`true`を返し、置換値は
+文書nodeでなければなりません。
 空でないpathでは各段階の対象がnodeである必要があり、配列や通常mapの内部は
 たどりません。node形状のobjectは既存の文書変換と同様にnodeとみなします。
 
 置換は既存のパートのみを対象とし、tagの置換値は文字列でなければなりません。
 入力・置換値・結果は互いに可変データを共有せず、nodeのsource positionはcopyに
-含めません。存在しない指数には`RangeError`、不正なpath、node、指数、途中の
-非node値、置換値には`TypeError`を送出します。
+含めません。存在しない指数には取得・置換は`RangeError`を送出し、存在確認は
+途中・末尾のいずれでも`false`を返します。`null`や`false`などの値を持つパートは
+存在すると判定します。不正なpath、node、指数、途中の非node値、置換値には
+`TypeError`を送出します。path全体と文書nodeを検証し、入力を変更しません。
 
 ## 文書nodeの変換
 

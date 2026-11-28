@@ -77,15 +77,26 @@ export function getDocumentMorphionPart(node, exponent) {
  * @returns {import("./types.js").MatraASTChild}
  */
 export function getDocumentMorphionPartReference(node, exponent) {
+  if (!hasDocumentMorphionPartReference(node, exponent)) {
+    throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
+  }
+  if (exponent === 0) return node.tag
+  if (typeof exponent === "number") return node.children[exponent - 1]
+  return node.props[exponent]
+}
+
+/**
+ * @param {import("./types.js").MatraAST} node
+ * @param {number | string} exponent
+ * @returns {boolean}
+ */
+export function hasDocumentMorphionPartReference(node, exponent) {
   if (!isNodeShape(node)) throw new TypeError("Morphion part requires a document node")
   validateExponent(exponent)
-  if (exponent === 0) return node.tag
-  if (typeof exponent === "number") {
-    if (exponent <= node.children.length) return node.children[exponent - 1]
-  } else if (Object.hasOwn(node.props, exponent)) {
-    return node.props[exponent]
-  }
-  throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
+  if (exponent === 0) return true
+  return typeof exponent === "number"
+    ? exponent <= node.children.length
+    : Object.hasOwn(node.props, exponent)
 }
 
 function validateExponent(exponent) {

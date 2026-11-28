@@ -1,5 +1,9 @@
 import { isMatraAST } from "./convert.js"
-import { cloneCoefficient, getDocumentMorphionPartReference } from "./node-value.mjs"
+import {
+  cloneCoefficient,
+  getDocumentMorphionPartReference,
+  hasDocumentMorphionPartReference,
+} from "./node-value.mjs"
 import type { MatraAST, MatraASTChild } from "./types.js"
 
 export { getDocumentMorphionPart } from "./node-value.mjs"
@@ -97,7 +101,7 @@ export function replaceMorphionValue(
 /** 文書nodeに指数に対応するパートが存在するかを判定する。 */
 export function hasDocumentMorphionPart(node: MatraAST, exponent: number | string): boolean {
   validateExponent(exponent)
-  return astToMorphion(node).some(term => term.exponent === exponent)
+  return hasDocumentMorphionPartReference(copyDocumentNode(node), exponent)
 }
 
 /** 文書Morphionを検証し、項の順序によらず構造的に比較する。 */
@@ -141,6 +145,21 @@ export function getDocumentMorphionPartAtPath(
     value = getDocumentMorphionPartReference(value, exponent)
   }
   return value
+}
+
+/** rootから指数pathをたどり、パートの存在を判定する。 */
+export function hasDocumentMorphionPartAtPath(
+  node: MatraAST,
+  path: readonly (number | string)[],
+): boolean {
+  validatePath(path)
+  let value: MatraASTChild = copyDocumentNode(node)
+  for (const exponent of path) {
+    if (!isMatraAST(value)) throw new TypeError("Morphion path requires a document node")
+    if (!hasDocumentMorphionPartReference(value, exponent)) return false
+    value = getDocumentMorphionPartReference(value, exponent)
+  }
+  return true
 }
 
 /** rootから指数pathをたどり、既存のパートを置換した新しいrootを返す。 */
