@@ -1,0 +1,122 @@
+# Morphion Value Contract
+
+[English](./morphion-values.md) | [日本語](./morphion-values.ja.md) | [Index](./README.md)
+
+## Status and scope
+
+This document specifies a contract for future APIs that manipulate Morphion values.
+It distinguishes document Morphion from expression MorphionForm; it does not
+unify them into a first-class built-in type. It introduces no new grammar, Matra
+Program evaluation rules, compiler ABI, or interchange format. It does not claim
+that all validation, equality, interchange, and manipulation APIs below exist.
+
+See the [Data Model](./data-model.md#morphion-correspondence) for the existing
+document correspondence and conversions, and
+[Matra Math](../packages/math/README.md#morphion) for current expression
+MorphionForm generation. If they differ from this future API contract, those
+current documents govern the behavior of the existing APIs.
+
+## Common requirements
+
+- A value's kind MUST distinguish document Morphion from expression
+  MorphionForm. One MUST NOT be implicitly interpreted as the other.
+- A value MUST be finite and MUST NOT contain cycles. Numbers MUST be finite.
+  Functions, `undefined`, big integers, and other non-JSON values are excluded.
+- Construction, conversion, and manipulation MUST explicitly reject invalid
+  inputs. They MUST NOT silently discard terms or repair invalid values.
+- APIs returning values MUST NOT mutate caller inputs. Mutating a returned value
+  MUST NOT mutate an input or another independent result. Internal sharing is
+  permitted only when it preserves this behavior.
+- Equality below is **structural equality**, not reference identity or general
+  mathematical equivalence. Equality checks MUST NOT mutate their inputs.
+- If interchange is provided, it MUST preserve and reconstruct kind, structure,
+  and values. It MUST explicitly reject unsupported or invalid formats. This
+  document does not specify a concrete encoding, version, or API name.
+
+## Document Morphion
+
+A document Morphion is a finite map from exponents to coefficients for one
+document node. The mapping, tag at exponent `0`, contiguous children, property
+keys, and acceptance and rejection rules follow the
+[Data Model](./data-model.md#morphion-correspondence). A term list represents
+the map; input order does not change the value's meaning.
+
+Two document Morphions are equal if and only if their exponent sets match and
+the coefficients at each exponent are structurally equal. Numeric and string
+exponents are distinct. Coefficient comparison considers scalar types and
+values, array order, map keys and values, and node tags, props, and children.
+Map key order is ignored. Node source positions are ignored. Numeric `-0` and
+`0` are equal. Node coefficients and ordinary maps are distinct; node-shaped
+data inside arrays and maps is not reinterpreted as a node.
+
+A term containing `0`, `false`, `null`, or an empty string is distinct from an
+absent term. Addition and multiplication of document terms, combination of like
+terms, and zero-term elimination are not defined.
+
+Interchange MUST distinguish a document node coefficient from an ordinary map or
+array. Source positions need not be preserved. JSON-encoding the existing term
+array alone does not necessarily meet this interchange contract.
+Current conversions recognize a node-shaped object directly at a coefficient
+as a node; distinguishing an ordinary map of that shape there requires an
+additional representation.
+
+For example, `[{exponent: 0, val: "p"}, {exponent: 1, val: 0}]` is equal to
+the same terms in reverse order, but not to a value without the child term. A
+value without the exponent `0` tag term, or with child exponent `2` but not
+`1`, is invalid.
+
+## Expression MorphionForm
+
+An expression MorphionForm has a sequence of bases and a sequence of terms,
+each with a coefficient and an exponent vector. This example uses the existing
+`MorphionForm` shape:
+
+```json
+{
+  "head": "MorphionForm",
+  "attributes": {
+    "bases": ["x"],
+    "terms": [
+      { "key": [1], "coeff": 2 },
+      { "key": [0], "coeff": 1 }
+    ]
+  }
+}
+```
+
+The example represents the term structure of `2*x + 1`. Bases and coefficients
+use the [`MathJson`](../packages/math/src/types.ts) subset: finite numbers,
+strings, booleans, `null`, or arrays with a string head and recursive operands.
+Each exponent MUST be a safe integer and each vector's length MUST equal the
+number of bases. Structurally identical bases and identical term vectors MUST
+NOT be duplicated. Negative exponents and empty base or term sequences are
+allowed. This contract imposes no term-count limit on the value itself.
+
+Structural equality recursively compares base and term sequences **in order**.
+It requires matching scalar types and values, array elements and order, exponent
+vectors, and coefficients. Numeric `-0` and `0` are equal. The comparison does
+not infer equality from reordering bases or terms, simplifying coefficients, or
+the mathematical equivalence of different expressions. A generator's ordering
+normalization is distinct from equality of arbitrary values.
+Reversing the terms in the example above produces a structurally unequal value.
+With one base, a term with an empty exponent vector or two terms with vector
+`[1]` are invalid.
+
+This value contract does not evaluate the mathematical meaning inside a base,
+including a function application. A particular conversion or computation API
+may restrict supported expressions or domains, but MUST state its limits and
+failures. The current `morphionize()` has a 256-term expansion limit; this is
+not a size limit on arbitrary MorphionForm values.
+
+## Implementation boundary
+
+The current `astToMorphion()` and `morphionToAST()` convert document nodes.
+The current `morphionize()` generates expression MorphionForm from MathJSON.
+This document alone does not make general value validation, the equality defined
+above, lossless interchange, or structural manipulation available.
+
+The current Markdown math integration evaluates, simplifies, and numerically
+approximates MathJSON; it does not have a contract for accepting MorphionForm.
+Any such integration needs separately specified inputs, outputs, and diagnostics.
+Semantic representation of custom math symbols follows the existing Content
+MathML and OpenMath CD policy.

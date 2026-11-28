@@ -40,6 +40,8 @@ This is distinct from [Core's document Morphion](../../spec/data-model.md#morphi
 where exponent 0 denotes the tag, integer exponents denote children, and string
 exponents denote properties. The following `MorphionForm` supports expression
 expansion; use Core's `astToMorphion()` and `morphionToAST()` for document nodes.
+See the [Morphion value contract](../../spec/morphion-values.md) for future value
+APIs for both forms; it does not imply that all of those APIs are implemented.
 
 The Math Notebook's Morphion view generalizes the legacy single-base form to a
 multivariate form. It normalizes an expression to a finite sum:

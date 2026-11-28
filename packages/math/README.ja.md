@@ -33,6 +33,8 @@ adapterを分けることで、`@matra/math`は特定のsymbolic computation imp
 [Coreの文書モーフィオン](../../spec/data-model.ja.md#モーフィオンとの対応)とは区別します。
 以下は数式展開のための`MorphionForm`であり、文書nodeの変換にはCoreの
 `astToMorphion()`と`morphionToAST()`を使います。
+両形式の将来の値APIに対する契約は[Morphion値の契約](../../spec/morphion-values.ja.md)を
+参照してください。そこに記載されたAPIがすべて実装済みであることは意味しません。
 
 Math NotebookのMorphion表示は、legacy Morphionの単一base形式を一般化した多変数形式です。
 式を次の有限和へ正規化します。
