@@ -141,7 +141,7 @@ async function verifyGrammar(name, compiler) {
   const fixtures = JSON.parse(
     await readFile(new URL("../../../spec/fixtures/grammar.json", import.meta.url), "utf8"),
   )
-  for (const fixture of fixtures.markupDiagnostics) {
+  for (const fixture of [...fixtures.markupDiagnostics, ...fixtures.partDiagnostics]) {
     const source = new TextEncoder().encode(fixture.source)
     const result = await compile(compiler, source)
     assert.equal(

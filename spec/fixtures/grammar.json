@@ -1,4 +1,9 @@
 {
+  "partDiagnostics": [
+    { "source": "obj[]", "offset": 4 },
+    { "source": "obj[1, 2]", "offset": 5 },
+    { "source": "obj[1", "offset": 5 }
+  ],
   "markupDiagnostics": [
     { "source": "<a. />", "offset": 3 },
     { "source": "<a..button />", "offset": 3 },
@@ -20,6 +25,36 @@
     { "source": "<p>\n  <b></wrong></p>", "offset": 11 }
   ],
   "accept": [
+    {
+      "name": "document node parts preserve structural members and property names",
+      "source": "let obj = p(a=\"value\" tag=\"property tag\" props=\"property props\" children=\"property children\") { \"first\"; span(a=\"inner\") { \"nested\" } }\n[obj[0], obj[1], obj[2].a, obj.a, obj[\"tag\"], obj.tag, obj[\"props\"], obj[\"children\"], obj.props.a]",
+      "value": [
+        "p",
+        "first",
+        "inner",
+        "value",
+        "property tag",
+        "p",
+        "property props",
+        "property children",
+        "value"
+      ]
+    },
+    {
+      "name": "node-shaped objects distinguish numeric and string exponents",
+      "source": "let obj = {tag: \"p\", props: {\"0\": \"property zero\", a: \"property\", extra: false}, children: [\"first\"], extra: \"own\"}\n[obj[0], obj[\"0\"], obj[1], obj.a, obj.extra]",
+      "value": ["p", "property zero", "first", "property", false]
+    },
+    {
+      "name": "node part keys allow expressions and evaluate once",
+      "source": "let count = 0\nfn next() { count = count + 1; return 0 }\nlet obj = p { \"first\" }\n[obj[\n // key\n next() + 1\n], count]",
+      "value": ["first", 1]
+    },
+    {
+      "name": "node part evaluates target before key once each",
+      "source": "let count = 0\nlet obj = p { \"first\" }\nfn target() { count = count * 10 + 1; return obj }\nfn key() { count = count * 10 + 2; return 1 }\n[target()[key()], count]",
+      "value": ["first", 12]
+    },
     {
       "name": "node ID shorthand accepts interleaved class selectors and keeps the last ID",
       "source": "article#old.card#intro {}",
@@ -581,6 +616,15 @@
     "module branch\nexport fn answer(n: i32) -> i32 {\nif (n == 0) {} else_if (n == 1) { let else_if = 1 }\nreturn 1\n}"
   ],
   "reject": [
+    "let obj = p {} \nobj[]",
+    "let obj = p {} \nobj[0, 1]",
+    "let obj = p {} \nobj[0",
+    "let obj = p {} \nobj[1]",
+    "let obj = p {} \nobj[\"missing\"]",
+    "let obj = p {} \nobj[false]",
+    "let obj = p {} \nobj[-1]",
+    "[1][0]",
+    "{a: 1}[\"a\"]",
     "p# {}",
     "p(a=\"x\"b=\"y\") {}",
     "p(a=1b=2) {}",

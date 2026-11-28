@@ -16,6 +16,7 @@ export type {
 export {
   astToMorphion,
   findDocumentMorphionNodes,
+  getDocumentMorphionPart,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,
@@ -68,6 +69,7 @@ import { evaluatePropExpressions } from "./ast/evaluate.js"
 import {
   astToMorphion,
   findDocumentMorphionNodes,
+  getDocumentMorphionPart,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,
@@ -89,6 +91,7 @@ export default {
   matraJSONToAST,
   astToMorphion,
   findDocumentMorphionNodes,
+  getDocumentMorphionPart,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,

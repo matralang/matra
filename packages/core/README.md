@@ -113,6 +113,13 @@ invalid value throws `TypeError`.
 It is distinct from the expression-expansion `MorphionForm` in
 `@matra/math-compute-engine`.
 
+`getDocumentMorphionPart(ast, exponent)` retrieves the same part directly from a
+document node. In Matra Program, `obj[0]` returns the tag, `obj[1]` the first
+child, and `obj["title"]` or `obj.title` the property. `obj.tag`, `obj.props`,
+and `obj.children` retain their existing member meanings; use a string index
+for properties with those names. A missing part throws `RangeError`. See the
+[grammar](../../spec/grammar.md#document-node-part-access) for details.
+
 `findDocumentMorphionNodes(terms, predicate)` returns matching document nodes as
 `{ node, path }` entries, with paths made of exponents from the root. It visits
 the root depth-first, children before props, without descending into arrays or

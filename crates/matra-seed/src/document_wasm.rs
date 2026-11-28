@@ -194,7 +194,7 @@ fn gather_expr<'a>(expr: &'a Expr, functions: &mut Vec<&'a Stmt>) {
                 gather_expr(arg, functions);
             }
         }
-        Expr::Binary(_, left, right) => {
+        Expr::Binary(_, left, right) | Expr::Part(left, right) => {
             gather_expr(left, functions);
             gather_expr(right, functions);
         }
@@ -499,6 +499,12 @@ impl<'a> Writer<'a> {
                 self.expression(value)?;
                 self.string(name);
                 self.call("member");
+            }
+            Expr::Part(value, key) => {
+                self.string("[");
+                self.expression(value)?;
+                self.expression(key)?;
+                self.call("binary");
             }
             Expr::Call(callee, arguments) => {
                 self.expression(callee)?;

@@ -104,6 +104,12 @@ const updated = replaceMorphionValue(terms, 1, "World")
 [Data Model](../../spec/data-model.ja.md#モーフィオンとの対応)が契約を定めます。
 数式展開用の`@matra/math-compute-engine`の`MorphionForm`とは区別します。
 
+`getDocumentMorphionPart(ast, exponent)`は文書nodeから同じパートを取得します。
+Matra Programでは`obj[0]`がtag、`obj[1]`が最初のchild、`obj["title"]`と
+`obj.title`がpropertyを返します。`obj.tag`・`obj.props`・`obj.children`は従来の
+memberを返し、同名のpropertyは文字列添字で取得します。存在しないパートは
+`RangeError`です。詳細は[文法](../../spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
+
 `findDocumentMorphionNodes(terms, predicate)`は条件に合う文書nodeを検索し、
 `{ node, path }`の配列を返します。pathはrootからの指数列です。rootを含めて深さ優先で
 children、次にpropsを走査しますが、配列・map内部はたどりません。predicateと結果はcopyを

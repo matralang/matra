@@ -1,5 +1,8 @@
 import { isMatraAST } from "./convert.js"
-import type { MatraAST, MatraASTChild, MatraValue } from "./types.js"
+import { cloneCoefficient } from "./node-value.mjs"
+import type { MatraAST, MatraASTChild } from "./types.js"
+
+export { getDocumentMorphionPart } from "./node-value.mjs"
 
 /** 文書nodeの指数と係数。0はtag、正整数はchild、文字列はpropertyを表す。 */
 export interface MatraMorphionTerm {
@@ -126,45 +129,4 @@ function validateExponent(exponent: unknown): asserts exponent is number | strin
   ) {
     throw new TypeError("Morphion exponent must be a string or a non-negative safe integer")
   }
-}
-
-// ASTとして認識するのはproperty/child直下だけ。配列・map内部のデータをnodeに再解釈しない。
-function cloneCoefficient(value: unknown, active = new Set<object>()): MatraASTChild {
-  if (!isMatraAST(value)) return cloneValue(value, active)
-  enter(value, active)
-  try {
-    return {
-      tag: value.tag,
-      props: Object.fromEntries(
-        Object.entries(value.props).map(([key, val]) => [key, cloneCoefficient(val, active)]),
-      ),
-      children: Array.from(value.children, child => cloneCoefficient(child, active)),
-    }
-  } finally {
-    active.delete(value)
-  }
-}
-
-function cloneValue(value: unknown, active: Set<object>): MatraValue {
-  if (value === null) return null
-  if (typeof value === "string" || typeof value === "boolean") return value
-  if (typeof value === "number" && Number.isFinite(value)) return value
-  if (typeof value !== "object" || value === null)
-    throw new TypeError("Morphion coefficients must be JSON-compatible values or document nodes")
-  enter(value, active)
-  try {
-    if (Array.isArray(value)) return Array.from(value, item => cloneValue(item, active))
-    if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
-      throw new TypeError("Morphion coefficient maps must be plain objects")
-    return Object.fromEntries(
-      Object.entries(value).map(([key, val]) => [key, cloneValue(val, active)]),
-    )
-  } finally {
-    active.delete(value)
-  }
-}
-
-function enter(value: object, active: Set<object>): void {
-  if (active.has(value)) throw new TypeError("Morphion coefficients must not contain cycles")
-  active.add(value)
 }

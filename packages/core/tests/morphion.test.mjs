@@ -4,6 +4,7 @@ import core, {
   astToMatraJSON,
   astToMorphion,
   findDocumentMorphionNodes,
+  getDocumentMorphionPart,
   getMorphionValue,
   morphionToAST,
   replaceMorphionValue,
@@ -147,6 +148,24 @@ describe("文書nodeとモーフィオンの対応", () => {
     assert.throws(() => replaceMorphionValue(terms, 0, 1), TypeError)
     assert.throws(() => getMorphionValue([...terms, terms[0]], 1), TypeError)
     assert.throws(() => replaceMorphionValue(terms, 1, Infinity), TypeError)
+  })
+
+  it("文書nodeのパート取得はMorphionの取得と同じ値とcopyを返す", () => {
+    const node = {
+      tag: "p",
+      props: { tag: "property", 0: null },
+      children: [{ tag: "b", props: {}, children: ["text"] }],
+    }
+    const terms = astToMorphion(node)
+    for (const exponent of [0, "0", "tag", 1]) {
+      assert.deepEqual(getDocumentMorphionPart(node, exponent), getMorphionValue(terms, exponent))
+    }
+    const child = getDocumentMorphionPart(node, 1)
+    child.children[0] = "changed"
+    assert.deepEqual(node.children[0].children, ["text"])
+    assert.throws(() => getDocumentMorphionPart(node, "missing"), RangeError)
+    assert.throws(() => getDocumentMorphionPart(node, -1), TypeError)
+    assert.throws(() => getDocumentMorphionPart({}, 0), TypeError)
   })
 
   it("root・children・propsのnodeを指数pathと深さ優先順で検索する", () => {

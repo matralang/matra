@@ -6962,10 +6962,26 @@ fn document_unary(source: bytes, state: [i32], nodes: [i32]) -> i32 {
       value_2 = document_node(state, nodes, 5, value_2, name, 0, 0)
     }
     else {
-      if (document_take(source, state, 40) == 1) {
+      if (document_symbol(source, state) == 91) {
+        let part_start = array_get(state, 2)
+        let part_length = array_get(state, 3)
+        let part_operator = document_node(state, nodes, 2, part_start, part_length, 0, 0)
+        ignored = document_next(source, state)
+        let part_enclosed = array_get(state, 4)
+        let part_bare = array_get(state, 5)
+        array_set(state, 4, 1)
+        array_set(state, 5, 0)
+        ignored = document_inline(source, state)
+        let part_key = document_expression(source, state, nodes, 1)
+        ignored = document_inline(source, state)
+        ignored = document_expect(source, state, 93)
+        array_set(state, 4, part_enclosed)
+        array_set(state, 5, part_bare)
+        value_2 = document_node(state, nodes, 8, part_operator, value_2, part_key, 91)
+      }
+      else_if (document_take(source, state, 40) == 1) {
         let arguments = document_list(source, state, nodes, 41, 0)
         value_2 = document_node(state, nodes, 6, value_2, arguments, 0, 0)
-
       }
       else {
         break

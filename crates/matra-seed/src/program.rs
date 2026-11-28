@@ -74,6 +74,7 @@ pub enum Expr {
     Array(Vec<Expr>),
     Object(Vec<(String, Expr)>),
     Member(Box<Expr>, String),
+    Part(Box<Expr>, Box<Expr>),
     Call(Box<Expr>, Vec<Expr>),
     Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
@@ -614,6 +615,10 @@ impl Parser<'_> {
             self.trivia();
             if self.take(".") {
                 result = Expr::Member(Box::new(result), self.property_word()?);
+            } else if self.take("[") {
+                let key = self.nested(|parser| parser.expression(1))?;
+                self.expect("]")?;
+                result = Expr::Part(Box::new(result), Box::new(key));
             } else if self.take("(") {
                 let args = self.list(")", |p| p.expression(1))?;
                 result = Expr::Call(Box::new(result), args);

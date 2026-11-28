@@ -58,6 +58,7 @@ for = "for", ( "(", iteration, ")" | bare-iteration ), block ;
 iteration = identifier, "in", expression ;
 do-until = "do", block, "until", "(", expression, ")" ;
 call = expression, "(", [ expression, { ",", expression } ], ")" ;
+part = expression, "[", expression, "]" ;
 node = identifier, { ( "." | "#" ), identifier }, [ "(", node-attributes, ")" ], block ;
 node-item = statement | "...", expression ;
 ```
@@ -113,6 +114,39 @@ Operator precedence, highest first: grouping `(...)`, member access/calls, prefi
 relational comparisons `<`/`<=`/`>`/`>=`, equality `==`/`!=`, `&&`, then `||`.
 Binary operators of equal precedence associate to the left. `&&` and `||` short-circuit.
 Number literals exclude their sign; negative values parse as prefix `-` expressions.
+
+### Document node part access
+
+In the document profile of ordinary Matra Programs, `obj[key]` and `obj.name`
+access parts of a document node. The native compiler-source profile is unchanged.
+This is a compatible v0.x extension except that an ordinary object with the
+same shape as a node is also treated as a node, potentially changing the meaning
+of previously accessible non-reserved members on that object. As in Core, a
+node has a string `tag`, object `props`, and array `children`. Values inside
+arrays and maps are not converted to nodes in advance.
+
+The `key` in `obj[key]` is an expression; evaluate the target and then the key
+exactly once each. Non-negative safe integer `0` gets the tag, positive integer
+`n` gets `children[n - 1]`, and a string gets `props[key]`. Numeric `0` and
+string `"0"` differ. `obj.name` gets `props["name"]`, except that `tag`,
+`props`, and `children` retain their existing node-member meaning. Access
+properties with those names using `obj["tag"]` and so on. Dot access on
+non-nodes retains the existing own-member-only behavior; index access on
+non-nodes throws `TypeError`.
+
+Part access provides the same values, copying, and validation as the document
+Morphion lookup function. Missing exponents or properties throw `RangeError`;
+negative, fractional, unsafe numeric keys or keys other than numbers and strings
+throw `TypeError`. Non-reserved dot access on nodes follows the same rules.
+The prototype chain is not searched. `obj[]`, a missing `]`, multiple keys, and
+a trailing comma are syntax errors at the next token or EOF. Newlines and line
+comments are permitted inside brackets. Index, dot, and call have the same
+precedence and chain left-to-right. Static extraction returns
+`EvaluationRequired`, as for member access.
+
+Accepted: `obj[0]`, `obj[1]`, `obj["tag"]`, `obj.name`, `obj[index + 1]`,
+`obj[1].name`. Rejected: `obj[]`, `obj[1, 2]`, `obj[1`.
+Shared fixtures and execution tests verify TypeScript, Rust seed, and Stages 1/2/3.
 
 If returns the selected block's value, or null when false without an else.
 `else_if` attaches to the immediately preceding `if` / `else_if`; `else` ends the chain.
@@ -241,7 +275,9 @@ For the document profile, `parse()` consumes the entire source and returns a `Ma
 retaining declarations and expressions. A single root node is not required. Syntax errors never return partial success.
 `evaluateStatic()`/`evaluate()` accept a module and return the source result defined above.
 Node values use `{tag, props, children}`; syntax trees are distinct from evaluated document values.
-This finalization requires no implementation changes to parsers, syntax trees, lowering/runtime, or diagnostics.
+Index access adds a `part` expression to the TypeScript syntax tree; the Rust
+seed and self-hosted compiler lower it to the same behavior. Syntax and runtime
+errors follow the rules above.
 
 ## Static retrieval
 
@@ -292,6 +328,9 @@ exported `__functions` table. Scope and value handles occupy separate domains.
 Truthy/length/index use raw i32; other operands use value handles.
 Values and scopes live for the instance lifetime; long-running garbage collection is not implemented.
 Member access only reads own properties, never the prototype chain.
+Index access passes operator `"["`, the target, and the key to `binary`.
+Existing helper signatures and the native ABI are unchanged, but generated Wasm
+using this operator requires a supporting host.
 
 ## Outside v0.3
 

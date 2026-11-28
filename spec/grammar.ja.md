@@ -58,6 +58,7 @@ for = "for", ( "(", iteration, ")" | bare-iteration ), block ;
 iteration = identifier, "in", expression ;
 do-until = "do", block, "until", "(", expression, ")" ;
 call = expression, "(", [ expression, { ",", expression } ], ")" ;
+part = expression, "[", expression, "]" ;
 node = identifier, { ( "." | "#" ), identifier }, [ "(", node-attributes, ")" ], block ;
 node-item = statement | "...", expression ;
 ```
@@ -112,6 +113,33 @@ a.link(href="/") { value.numerator }
 大小比較 `<`/`<=`/`>`/`>=`、等値比較 `==`/`!=`、`&&`、`||`。
 二項演算子は同じ優先順位では左結合する。`&&`/`||` は短絡する。
 number literal は符号を含まず、負数は prefix `-` として解析する。
+
+### 文書nodeのパート参照
+
+一般Matra Programの文書profileでは、文書nodeに対する`obj[key]`と`obj.name`を
+パート参照として扱う。compiler sourceのnative profileは変更しない。
+これはv0.xの互換拡張だが、nodeと同じ形状の通常objectにもnodeの規則が適用されるため、
+そのobjectで従来直接参照できた非予約memberの意味が変わり得る。
+nodeは既存Coreと同じく、stringの`tag`、objectの`props`、arrayの`children`を持つ
+形状で判定する。配列・map内部の値を事前にnodeへ変換するものではない。
+
+`obj[key]`の`key`は式であり、対象、keyの順にそれぞれ一度だけ評価する。
+非負の安全な整数`0`はtag、正整数`n`は`children[n - 1]`、stringは`props[key]`を
+取得する。数値`0`と文字列`"0"`は別である。`obj.name`は`props["name"]`を取得するが、
+`tag`・`props`・`children`は既存互換のためnode自身のmemberを返す。
+同名のpropertyは`obj["tag"]`などで取得する。node以外へのドット参照は従来どおり
+自身のmemberのみを参照し、添字参照は`TypeError`とする。
+
+パート参照は文書Morphionの取得関数と同じ値とcopy・検証を提供する。存在しない指数・
+propertyは`RangeError`、負数・小数・安全整数範囲外の数値やstring以外のkeyは
+`TypeError`とする。予約memberを除くnodeのドット参照も同様である。prototype chainは
+検索しない。`obj[]`、不足する`]`、複数keyや末尾commaは構文エラーとし、次token
+またはEOFを指す。括弧内では改行・line commentを許す。添字とドット・callは同じ優先順位で
+左から連結できる。静的取得ではmemberと同様に`EvaluationRequired`とする。
+
+受理例: `obj[0]`、`obj[1]`、`obj["tag"]`、`obj.name`、`obj[index + 1]`、
+`obj[1].name`。拒否例: `obj[]`、`obj[1, 2]`、`obj[1`。
+共通fixturesと実行テストでTypeScript、Rust seed、Stage 1/2/3の結果を検証する。
 
 if は選択した block の値を返し、else がなく条件が偽なら null。
 `else_if` は直前の `if` / `else_if` に接続し、`else` は連鎖を終了する。
@@ -234,7 +262,8 @@ U+10000–10FFFF）に限る。literal の文字にも同じ範囲を適用す�
 `MatraModule` を返す。単一 root node は要求しない。構文エラーで部分的な成功結果を返さない。
 `evaluateStatic()`／`evaluate()` は module を受け取り、上記の source の結果を返す。
 node 値は `{tag, props, children}` で表し、構文木と評価済みの文書値は区別する。
-この正式化では parser、構文木、lowering/runtime、diagnostic の実装変更は不要である。
+添字参照はTypeScriptの構文木に`part`式を追加し、Rust seedと自己ホストcompilerでは
+同じ動作にloweringする。構文エラーとruntime errorは上記の規則に従う。
 
 ## 静的取得
 
@@ -286,6 +315,8 @@ export table `__functions` の `(scope, arguments) -> value` 関数を呼ぶ。s
 別の領域である。truthy/length/index は生の i32、それ以外の演算対象は value handle とする。
 host の値と scope は instance の寿命まで保持する。長時間の実行向け GC は未実装。
 メンバー参照は自身の property のみを許可し、prototype chain は参照しない。
+添字参照は`binary`に演算子`"["`、対象、keyを渡す。既存helperのsignatureとnative ABIは
+変更しないが、この演算子を使う生成Wasmには対応するhostが必要である。
 
 ## v0.3 の対象外
 

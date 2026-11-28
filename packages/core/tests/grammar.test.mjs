@@ -135,7 +135,26 @@ describe("Matra parser", () => {
       attributes: [],
       body: [{ kind: "expression", expression: { kind: "literal", value: "Title" } }],
     })
+
     assert.equal(module.statements[2].expression.kind, "member")
+  })
+
+  it("parses node part access and leaves it to explicit evaluation", () => {
+    const module = parse('let obj = p(a="value") { "first" }\nobj[1]')
+    assert.deepEqual(module.statements[1].expression, {
+      kind: "part",
+      object: { kind: "reference", name: "obj" },
+      key: { kind: "literal", value: 1 },
+    })
+    assert.equal(evaluate(module), "first")
+    assert.throws(() => evaluateStatic(module), EvaluationRequiredError)
+    assert.throws(() => evaluate(parse("let obj = p {}\nobj.missing")), RangeError)
+    assert.throws(() => evaluate(parse("let obj = p {}\nobj[.5]")), TypeError)
+    assert.throws(() => evaluate(parse("let obj = p {}\nobj[9007199254740992]")), TypeError)
+    assert.throws(() => evaluate(parse('let obj = p {}\nobj["constructor"]')), RangeError)
+    for (const { source, offset } of conformance.partDiagnostics) {
+      assert.throws(() => parse(source), new RegExp(`at offset ${offset}\\.$`), source)
+    }
   })
 
   it("preserves raw JavaScript in nodejs blocks with JavaScript-aware brace matching", () => {

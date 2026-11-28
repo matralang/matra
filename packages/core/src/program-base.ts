@@ -1,4 +1,6 @@
 /** 標準文法の parser と、静的取得・明示的実行。 */
+
+import { getDocumentMorphionPart, getMatraMember } from "./ast/node-value.mjs"
 import type { MatraScalar } from "./ast/types.js"
 
 export type MatraExpression =
@@ -7,6 +9,7 @@ export type MatraExpression =
   | { kind: "object"; entries: { key: string; value: MatraExpression }[] }
   | { kind: "reference"; name: string }
   | { kind: "member"; object: MatraExpression; name: string }
+  | { kind: "part"; object: MatraExpression; key: MatraExpression }
   | { kind: "call"; callee: MatraExpression; arguments: MatraExpression[] }
   | { kind: "binary"; operator: string; left: MatraExpression; right: MatraExpression }
   | { kind: "unary"; operator: string; operand: MatraExpression }
@@ -185,9 +188,13 @@ class Evaluator {
       case "member": {
         this.dynamic("member access")
         const object = this.expression(expr.object, scope)
-        if (object == null || !Object.hasOwn(Object(object), expr.name))
-          throw new ReferenceError(`Unknown member: ${expr.name}`)
-        return object[expr.name]
+        return getMatraMember(object, expr.name)
+      }
+      case "part": {
+        this.dynamic("part access")
+        const object = this.expression(expr.object, scope)
+        const key = this.expression(expr.key, scope)
+        return getDocumentMorphionPart(object, key)
       }
       case "call": {
         this.dynamic("call")
@@ -455,7 +462,11 @@ class ProgramParser {
       this.trivia()
       if (this.consume("."))
         value = { kind: "member", object: value, name: this.word("Expected a member name", true) }
-      else if (this.consume("("))
+      else if (this.consume("[")) {
+        const key = this.nested(() => this.expression())
+        this.expect("]")
+        value = { kind: "part", object: value, key }
+      } else if (this.consume("("))
         value = { kind: "call", callee: value, arguments: this.list(")", () => this.expression()) }
       else break
     }

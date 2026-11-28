@@ -156,6 +156,13 @@ test("Matra host rejects non-array loops and unknown assignments", async () => {
   await assert.rejects(() => run("let value = {}\nvalue.constructor"), /Unknown member/)
 })
 
+test("Matra host diagnoses invalid node parts and retains ordinary member semantics", async () => {
+  await assert.rejects(() => run("let obj = p {}\nobj.missing"), RangeError)
+  await assert.rejects(() => run("let obj = p {}\nobj[.5]"), TypeError)
+  await assert.rejects(() => run("let obj = p {}\nobj[9007199254740992]"), TypeError)
+  assert.deepEqual(await run("let obj = {a: 1}\n[obj.a, obj.a]"), [1, 1])
+})
+
 test("Matra seed compiles a named document fence and native module imports", async () => {
   const document = await compile(
     '```doc.matra\np { "ok" }\n```\n```ignored.matra\n"ignored"\n```',
@@ -247,6 +254,13 @@ test("Matra seed reports markup diagnostic byte offsets", async () => {
         return true
       },
     )
+  }
+})
+
+test("Matra seed reports part diagnostic byte offsets", async () => {
+  for (const { source, offset } of conformance.partDiagnostics) {
+    const byteOffset = Buffer.byteLength(source.slice(0, offset))
+    await assert.rejects(() => compile(source), new RegExp(`offset ${byteOffset}\\b`))
   }
 })
 for (const fixture of conformance.native) {

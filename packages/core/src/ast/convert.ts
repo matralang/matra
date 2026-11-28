@@ -1,3 +1,4 @@
+import { isNodeShape } from "./node-value.mjs"
 import type {
   MatraAST,
   MatraASTChild,
@@ -9,12 +10,7 @@ import type {
 } from "./types.js"
 
 export function isMatraAST(value: unknown): value is MatraAST {
-  return (
-    isRecord(value) &&
-    typeof value.tag === "string" &&
-    isRecord(value.props) &&
-    Array.isArray(value.children)
-  )
+  return isNodeShape(value)
 }
 
 export function isMatraJSON(value: unknown): value is MatraJSON {

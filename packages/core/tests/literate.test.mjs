@@ -122,6 +122,20 @@ test("public literate API preserves bundles and creates fresh contexts", async (
   assert.deepEqual(await runLiterate(bundle), expected)
 })
 
+test("public literate API evaluates document node parts", async () => {
+  const source = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+let obj = p(title="hello") { "first" }
+[obj[0], obj[1], obj["title"], obj.title]
+\`\`\`
+`
+  const bundle = await buildLiterate(source)
+  assert.deepEqual(await runLiterate(bundle), ["p", "first", "hello", "hello"])
+})
+
 test("generated literate values are selected and checked like source fences", async () => {
   const source = `---
 matra:

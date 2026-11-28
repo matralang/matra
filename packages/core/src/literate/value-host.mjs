@@ -1,4 +1,6 @@
 /** 標準文法の暫定 host value ABI。制御フローは生成 Wasm が実行する。 */
+import { getDocumentMorphionPart, getMatraMember } from "../ast/node-value.mjs"
+
 export async function instantiateMatra(bytes, { globals = {} } = {}) {
   const module = bytes instanceof WebAssembly.Module ? bytes : await WebAssembly.compile(bytes)
   return instantiateMatraSync(module, { globals })
@@ -99,9 +101,7 @@ export function instantiateMatraSync(module, { globals = {} } = {}) {
       member(target, key) {
         const object = value(target)
         const name = value(key)
-        if (object == null || !Object.hasOwn(Object(object), name))
-          throw new ReferenceError(`Unknown member: ${name}`)
-        return intern(object[name])
+        return intern(getMatraMember(object, name))
       },
       unary(op, operand) {
         return intern(value(op) === "!" ? !value(operand) : -Number(value(operand)))
@@ -120,6 +120,7 @@ export function instantiateMatraSync(module, { globals = {} } = {}) {
           "<=": () => a <= b,
           ">": () => a > b,
           ">=": () => a >= b,
+          "[": () => getDocumentMorphionPart(a, b),
         }
         const operation = operators[value(op)]
         if (!operation) throw new TypeError("Unknown binary operator")

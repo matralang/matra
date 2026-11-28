@@ -116,8 +116,12 @@ not a size limit on arbitrary MorphionForm values.
 
 The current `astToMorphion()` and `morphionToAST()` convert document nodes.
 `getMorphionValue()` and `replaceMorphionValue()` retrieve or replace the
-coefficient of an existing exponent. A missing exponent throws `RangeError`;
-an invalid value throws `TypeError`. Replacement returns exponent `0`, children
+coefficient of an existing exponent.
+`getDocumentMorphionPart(node, exponent)` retrieves the same part from a
+document node. Matra Program index access and non-reserved dot access use this
+operation; see the [grammar](./grammar.md#document-node-part-access).
+For these operations, a missing exponent throws `RangeError` and an invalid
+value throws `TypeError`. Replacement returns exponent `0`, children
 in ascending integer order, then property keys in UTF-16 code unit order.
 
 The current `morphionize()` generates expression MorphionForm from MathJSON.
