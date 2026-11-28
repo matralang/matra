@@ -124,6 +124,26 @@ childの整数昇順、property keyのUTF-16 code unit昇順です。
 `TypeError`で拒否し、数学的同値性は推論しません。これらの操作は入力を変更せず、
 Matraのグローバル名を追加しません。汎用の値検証APIと損失のない交換は提供していません。
 
+## 数式MorphionFormの基底ごとの調査
+
+`@matra/math`の次のJavaScript / TypeScript APIは、数式MorphionFormと基底を受け取ります。
+基底は`MathJson`の構造で照合し、関数適用の内部の数学的意味は評価しません。
+
+- `getMathMorphionExponents(form, basis)`はその基底に現れる指数を重複なく数値昇順で
+  返します。`-0`と`0`は同じ指数とし、結果では`0`です。項がなければ空配列です。
+- `getMathMorphionExponentRange(form, basis)`は最小・最大指数を`{ min, max }`で返し、
+  項がなければ`null`を返します。
+- `getMathMorphionCoefficientByBasis(form, basis, exponent)`は指定指数の項を選び、
+  指定基底と各項の対応する指数を取り除いたMorphionFormを返します。残りの基底・項の
+  順序と係数を保持し、基底がなくなった場合も空vectorを持つ項を返します。
+  指定指数の項がなければ`RangeError`です。
+
+いずれも零係数の項を含み、式の簡約や係数の集約を行いません。基底は構造上の原子と
+して扱うため、残りの基底や係数の内部に指定基底が現れる場合も、その意味を解析せず、
+一般的な数学的係数の抽出を保証しません。存在しない基底は`RangeError`、不正な
+MorphionForm・基底・安全整数でない指数は`TypeError`です。入力は変更せず、
+返却値は入力や他の独立した結果と可変データを共有しません。
+
 ## 文書パートのpath操作
 
 CoreのJavaScript / TypeScript APIは文書nodeを受け取ります。

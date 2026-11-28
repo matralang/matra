@@ -65,6 +65,37 @@ const selected = selectMathMorphionTerms(form, term => term.key[0] > 0)
 equalMathMorphionForms(form, form) // true
 ```
 
+Inspect exponents and coefficients for an individual basis without modifying the
+input structure:
+
+```ts
+import {
+  getMathMorphionCoefficientByBasis,
+  getMathMorphionExponentRange,
+  getMathMorphionExponents,
+} from "@matra/math"
+
+const form = {
+  head: "MorphionForm" as const,
+  attributes: {
+    bases: ["x", "y"],
+    terms: [{ key: [2, 1], coeff: 3 }, { key: [0, 0], coeff: 1 }],
+  },
+}
+getMathMorphionExponents(form, "x") // [0, 2]
+getMathMorphionExponentRange(form, "x") // { min: 0, max: 2 }
+getMathMorphionCoefficientByBasis(form, "x", 2)
+// { head: "MorphionForm", attributes: { bases: ["y"], terms: [{ key: [1], coeff: 3 }] } }
+```
+
+Bases are matched by MathJSON structure, and zero-coefficient terms are included.
+The coefficient result is a MorphionForm without the selected basis, retaining
+the order of the remaining bases and terms. This is not general mathematical
+coefficient extraction: it does not analyze inside bases or coefficients, or
+simplify expressions. With no terms, the exponent list is `[]` and the range is
+`null`. Missing bases or requested exponents throw `RangeError`; invalid inputs
+throw `TypeError`. See the [value contract](../../spec/morphion-values.md#expression-morphionform-basis-inspection).
+
 The Math Notebook's Morphion view generalizes the legacy single-base form to a
 multivariate form. It normalizes an expression to a finite sum:
 

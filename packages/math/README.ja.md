@@ -55,6 +55,34 @@ const selected = selectMathMorphionTerms(form, term => term.key[0] > 0)
 equalMathMorphionForms(form, form) // true
 ```
 
+基底ごとの指数と係数は、構造を変更せずに調べられます。
+
+```ts
+import {
+  getMathMorphionCoefficientByBasis,
+  getMathMorphionExponentRange,
+  getMathMorphionExponents,
+} from "@matra/math"
+
+const form = {
+  head: "MorphionForm" as const,
+  attributes: {
+    bases: ["x", "y"],
+    terms: [{ key: [2, 1], coeff: 3 }, { key: [0, 0], coeff: 1 }],
+  },
+}
+getMathMorphionExponents(form, "x") // [0, 2]
+getMathMorphionExponentRange(form, "x") // { min: 0, max: 2 }
+getMathMorphionCoefficientByBasis(form, "x", 2)
+// { head: "MorphionForm", attributes: { bases: ["y"], terms: [{ key: [1], coeff: 3 }] } }
+```
+
+基底はMathJSONの構造で照合し、零係数の項も含めます。該当指数の係数は、指定基底を
+除いたMorphionFormで、残りの基底・項の順序を保ちます。基底や係数の内部を解析したり、
+式を簡約したりする一般的な数学的係数抽出ではありません。空の項列では指数一覧は
+`[]`、範囲は`null`です。基底や指定指数が存在しなければ`RangeError`、
+不正な入力は`TypeError`です。詳細は[値の契約](../../spec/morphion-values.ja.md#数式morphionformの基底ごとの調査)を参照してください。
+
 Math NotebookのMorphion表示は、legacy Morphionの単一base形式を一般化した多変数形式です。
 式を次の有限和へ正規化します。
 

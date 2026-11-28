@@ -3,6 +3,9 @@ import { describe, it } from "node:test"
 import {
   astToMathJson,
   equalMathMorphionForms,
+  getMathMorphionCoefficientByBasis,
+  getMathMorphionExponentRange,
+  getMathMorphionExponents,
   getMorphionBases,
   getMorphionCoefficient,
   getMorphionTerms,
@@ -115,6 +118,111 @@ describe("数式Morphionの項操作", () => {
         ),
       RangeError,
     )
+  })
+
+  it("構造で指定した基底の指数を重複なく昇順で調べる", () => {
+    const input = {
+      head: "MorphionForm",
+      attributes: {
+        bases: ["x", ["Sin", "x"], "y"],
+        terms: [
+          { key: [2, 0, 1], coeff: 0 },
+          { key: [-1, -2, 0], coeff: false },
+          { key: [2, 1, -1], coeff: 1 },
+          { key: [-0, 1, 1], coeff: null },
+        ],
+      },
+    }
+    const before = structuredClone(input)
+    assert.deepEqual(getMathMorphionExponents(input, "x"), [-1, 0, 2])
+    assert.deepEqual(getMathMorphionExponentRange(input, "x"), { min: -1, max: 2 })
+    assert.deepEqual(getMathMorphionExponents(input, ["Sin", "x"]), [-2, 0, 1])
+    assert.deepEqual(getMathMorphionExponentRange(input, ["Sin", "x"]), { min: -2, max: 1 })
+    assert.deepEqual(getMathMorphionCoefficientByBasis(input, "x", 0), {
+      head: "MorphionForm",
+      attributes: { bases: [["Sin", "x"], "y"], terms: [{ key: [1, 1], coeff: null }] },
+    })
+    const empty = { head: "MorphionForm", attributes: { bases: ["x"], terms: [] } }
+    assert.deepEqual(getMathMorphionExponents(empty, "x"), [])
+    assert.equal(getMathMorphionExponentRange(empty, "x"), null)
+    const scalarBases = {
+      head: "MorphionForm",
+      attributes: { bases: [0, "0", false], terms: [{ key: [-1, 2, 0], coeff: 0 }] },
+    }
+    assert.deepEqual(getMathMorphionExponents(scalarBases, -0), [-1])
+    assert.deepEqual(getMathMorphionExponents(scalarBases, "0"), [2])
+    assert.deepEqual(getMathMorphionExponentRange(scalarBases, 0), { min: -1, max: -1 })
+    assert.deepEqual(input, before)
+  })
+
+  it("指定基底・指数の係数を残りの基底と項順を保つMorphionFormで返す", () => {
+    const input = {
+      head: "MorphionForm",
+      attributes: {
+        bases: ["x", ["Sin", "x"], "y"],
+        terms: [
+          { key: [2, 0, 1], coeff: ["Rational", 1, 2] },
+          { key: [-1, 0, 0], coeff: false },
+          { key: [2, 1, -1], coeff: 0 },
+          { key: [2, -2, 0], coeff: 2 },
+        ],
+      },
+    }
+    const result = getMathMorphionCoefficientByBasis(input, "x", 2)
+    assert.deepEqual(result, {
+      head: "MorphionForm",
+      attributes: {
+        bases: [["Sin", "x"], "y"],
+        terms: [
+          { key: [0, 1], coeff: ["Rational", 1, 2] },
+          { key: [1, -1], coeff: 0 },
+          { key: [-2, 0], coeff: 2 },
+        ],
+      },
+    })
+    assert.deepEqual(getMathMorphionCoefficientByBasis(input, ["Sin", "x"], -2), {
+      head: "MorphionForm",
+      attributes: { bases: ["x", "y"], terms: [{ key: [2, 0], coeff: 2 }] },
+    })
+    const independent = getMathMorphionCoefficientByBasis(input, "x", 2)
+    result.attributes.bases[0][1] = "changed"
+    result.attributes.terms[0].key[0] = 9
+    result.attributes.terms[0].coeff[1] = 9
+    assert.deepEqual(input.attributes.bases[1], ["Sin", "x"])
+    assert.deepEqual(input.attributes.terms[0], { key: [2, 0, 1], coeff: ["Rational", 1, 2] })
+    assert.deepEqual(independent.attributes.terms[0], { key: [0, 1], coeff: ["Rational", 1, 2] })
+
+    const oneBasis = {
+      head: "MorphionForm",
+      attributes: { bases: ["x"], terms: [{ key: [-1], coeff: false }] },
+    }
+    assert.deepEqual(getMathMorphionCoefficientByBasis(oneBasis, "x", -1), {
+      head: "MorphionForm",
+      attributes: { bases: [], terms: [{ key: [], coeff: false }] },
+    })
+  })
+
+  it("欠けた基底・指数と不正な入力を明示的に拒否する", () => {
+    const empty = { head: "MorphionForm", attributes: { bases: ["x"], terms: [] } }
+    const cycle = ["Sin"]
+    cycle.push(cycle)
+    for (const get of [
+      (value, basis) => getMathMorphionExponents(value, basis),
+      (value, basis) => getMathMorphionExponentRange(value, basis),
+      (value, basis) => getMathMorphionCoefficientByBasis(value, basis, 0),
+    ]) {
+      assert.throws(() => get(form, "missing"), RangeError)
+      assert.throws(() => get(empty, "missing"), RangeError)
+      assert.throws(() => get(form, ["Sin", "y"]), RangeError)
+      assert.throws(() => get(form, cycle), TypeError)
+      assert.throws(() => get(form, {}), TypeError)
+      assert.throws(() => get({ ...form, attributes: null }, "x"), TypeError)
+    }
+    assert.throws(() => getMathMorphionCoefficientByBasis(empty, "x", 0), RangeError)
+    assert.throws(() => getMathMorphionCoefficientByBasis(form, "y", 9), RangeError)
+    for (const exponent of [0.5, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1, "1", null]) {
+      assert.throws(() => getMathMorphionCoefficientByBasis(form, "y", exponent), TypeError)
+    }
   })
 
   it("数式MorphionFormの基底・指数・係数を順序を含めて比較する", () => {

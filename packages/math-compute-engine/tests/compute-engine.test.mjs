@@ -2,6 +2,9 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { runLiterate } from "@matra/core/experimental/literate"
 import {
+  getMathMorphionCoefficientByBasis,
+  getMathMorphionExponentRange,
+  getMathMorphionExponents,
   getMorphionBases,
   getMorphionCoefficient,
   getMorphionTerms,
@@ -258,6 +261,12 @@ $$x^2 + 1$$
     )
     assert.equal(getMorphionCoefficient(form, [1]), 3)
     assert.throws(() => getMorphionCoefficient(form, [3]), RangeError)
+    assert.deepEqual(getMathMorphionExponents(form, "x"), [0, 1, 2])
+    assert.deepEqual(getMathMorphionExponentRange(form, "x"), { min: 0, max: 2 })
+    assert.deepEqual(getMathMorphionCoefficientByBasis(form, "x", 1), {
+      head: "MorphionForm",
+      attributes: { bases: [], terms: [{ key: [], coeff: 3 }] },
+    })
     assert.deepEqual(
       selectMathMorphionTerms(form, term => term.key[0] > 0),
       [

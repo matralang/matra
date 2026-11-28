@@ -144,6 +144,31 @@ Invalid inputs throw `TypeError`; it does not infer mathematical equivalence.
 These operations do not mutate inputs or add Matra global names. A general value
 validation API and lossless interchange are not provided.
 
+## Expression MorphionForm basis inspection
+
+The following `@matra/math` JavaScript / TypeScript APIs accept an expression
+MorphionForm and a basis. The basis is matched structurally as `MathJson`;
+the mathematical meaning inside function applications is not evaluated.
+
+- `getMathMorphionExponents(form, basis)` returns distinct exponents in numeric
+  ascending order. `-0` and `0` are the same exponent and are returned as `0`.
+  An empty term list yields an empty array.
+- `getMathMorphionExponentRange(form, basis)` returns `{ min, max }`, or `null`
+  when the term list is empty.
+- `getMathMorphionCoefficientByBasis(form, basis, exponent)` selects terms with
+  the exponent and returns a MorphionForm with the selected basis and its vector
+  component removed. It preserves the remaining basis and term order and
+  coefficients. If no bases remain, the term has an empty vector. A missing
+  exponent throws `RangeError`.
+
+All three include zero-coefficient terms and do not simplify expressions or
+combine coefficients. Bases are treated as structural atoms: the operations do
+not analyze occurrences of the selected basis inside other bases or
+coefficients, and do not guarantee general mathematical coefficient extraction.
+A missing basis throws `RangeError`; invalid MorphionForms or bases and
+exponents that are not safe integers throw `TypeError`. Inputs are not mutated,
+and results do not share mutable data with inputs or independent results.
+
 ## Document part path operations
 
 Core's JavaScript / TypeScript APIs accept document nodes.

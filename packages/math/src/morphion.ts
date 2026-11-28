@@ -19,6 +19,56 @@ export function getMorphionCoefficient(form: MorphionForm, key: readonly number[
   return term.coeff
 }
 
+/** 指定した基底に現れる指数を重複なく昇順で返す。 */
+export function getMathMorphionExponents(form: MorphionForm, basis: MathJson): number[] {
+  const { terms, index } = copyFormWithBasis(form, basis)
+  return [...new Set(terms.map(term => term.key[index]))].sort((a, b) => a - b)
+}
+
+/** 指定した基底に現れる指数の範囲を返す。項がなければnullを返す。 */
+export function getMathMorphionExponentRange(
+  form: MorphionForm,
+  basis: MathJson,
+): { min: number; max: number } | null {
+  const exponents = getMathMorphionExponents(form, basis)
+  return exponents.length === 0 ? null : { min: exponents[0], max: exponents[exponents.length - 1] }
+}
+
+/** 基底と指数に一致する項を、指定基底を除いたMorphionFormとして返す。 */
+export function getMathMorphionCoefficientByBasis(
+  form: MorphionForm,
+  basis: MathJson,
+  exponent: number,
+): MorphionForm {
+  if (typeof exponent !== "number" || !Number.isSafeInteger(exponent)) {
+    throw new TypeError("Morphion exponent must be a safe integer")
+  }
+  const { bases, terms, index } = copyFormWithBasis(form, basis)
+  const selected = terms.filter(term => term.key[index] === exponent)
+  if (selected.length === 0) throw new RangeError(`Morphion exponent not found: ${exponent}`)
+  return {
+    head: "MorphionForm",
+    attributes: {
+      bases: bases.filter((_, basisIndex) => basisIndex !== index),
+      terms: selected.map(term => ({
+        key: term.key.filter((_, basisIndex) => basisIndex !== index),
+        coeff: term.coeff,
+      })),
+    },
+  }
+}
+
+function copyFormWithBasis(
+  form: MorphionForm,
+  basis: MathJson,
+): { bases: MathJson[]; terms: MorphionTerm[]; index: number } {
+  const { bases, terms } = copyForm(form).attributes
+  const candidate = copyMathJson(basis)
+  const index = bases.findIndex(item => equalMathJson(item, candidate))
+  if (index === -1) throw new RangeError("Morphion basis not found")
+  return { bases, terms, index }
+}
+
 /** 数式MorphionFormを検証し、基底と項の順序を含めて構造的に比較する。 */
 export function equalMathMorphionForms(left: MorphionForm, right: MorphionForm): boolean {
   const leftAttributes = copyForm(left).attributes

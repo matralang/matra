@@ -8,6 +8,9 @@ export {
 export { astToMathJson, mathJsonToAST, parseMath } from "./math-json.js"
 export {
   equalMathMorphionForms,
+  getMathMorphionCoefficientByBasis,
+  getMathMorphionExponentRange,
+  getMathMorphionExponents,
   getMorphionBases,
   getMorphionCoefficient,
   getMorphionTerms,
