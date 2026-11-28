@@ -118,7 +118,12 @@ The current `astToMorphion()` and `morphionToAST()` convert document nodes.
 `getMorphionValue()` and `replaceMorphionValue()` retrieve or replace the
 coefficient of an existing exponent.
 `getDocumentMorphionPart(node, exponent)` retrieves the same part from a
-document node. Matra Program index access and non-reserved dot access use this
+document node. `hasDocumentMorphionPart(node, exponent)` validates the node and
+returns a boolean indicating whether that part exists. Parts containing `0`,
+`false`, `null`, or an empty string are present; numeric `0` and string `"0"`
+are distinct exponents. A missing exponent returns `false`; an invalid node or
+exponent throws `TypeError`. The input is not modified.
+Matra Program index access and non-reserved dot access use the retrieval
 operation; see the [grammar](./grammar.md#document-node-part-access).
 For these operations, a missing exponent throws `RangeError` and an invalid
 value throws `TypeError`. Replacement returns exponent `0`, children

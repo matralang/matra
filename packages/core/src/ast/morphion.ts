@@ -94,6 +94,12 @@ export function replaceMorphionValue(
   return astToMorphion(morphionToAST(replaced))
 }
 
+/** 文書nodeに指数に対応するパートが存在するかを判定する。 */
+export function hasDocumentMorphionPart(node: MatraAST, exponent: number | string): boolean {
+  validateExponent(exponent)
+  return astToMorphion(node).some(term => term.exponent === exponent)
+}
+
 /** rootから指数pathをたどり、パートのcopyを返す。 */
 export function getDocumentMorphionPartAtPath(
   node: MatraAST,

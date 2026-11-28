@@ -7,6 +7,7 @@ import core, {
   getDocumentMorphionPart,
   getDocumentMorphionPartAtPath,
   getMorphionValue,
+  hasDocumentMorphionPart,
   morphionToAST,
   replaceDocumentMorphionPartAtPath,
   replaceMorphionValue,
@@ -168,6 +169,46 @@ describe("文書nodeとモーフィオンの対応", () => {
     assert.throws(() => getDocumentMorphionPart(node, "missing"), RangeError)
     assert.throws(() => getDocumentMorphionPart(node, -1), TypeError)
     assert.throws(() => getDocumentMorphionPart({}, 0), TypeError)
+  })
+
+  it("空値を持つパートと存在しないパートを区別する", () => {
+    const node = {
+      tag: "p",
+      props: Object.fromEntries([
+        ["0", null],
+        ["empty", ""],
+        ["disabled", false],
+        ["__proto__", 0],
+      ]),
+      children: [0, false, null, ""],
+    }
+    for (const exponent of [0, "0", 1, 2, 3, 4, "empty", "disabled", "__proto__"]) {
+      assert.equal(hasDocumentMorphionPart(node, exponent), true)
+    }
+    for (const exponent of [5, "1", "missing", "constructor"]) {
+      assert.equal(hasDocumentMorphionPart(node, exponent), false)
+    }
+    assert.equal(hasDocumentMorphionPart({ tag: "p", props: {}, children: [] }, "0"), false)
+    assert.equal(core.hasDocumentMorphionPart, hasDocumentMorphionPart)
+  })
+
+  it("存在確認では不正な指数とnodeを拒否する", () => {
+    const node = { tag: "p", props: {}, children: [] }
+    for (const exponent of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, null, {}, []]) {
+      assert.throws(() => hasDocumentMorphionPart(node, exponent), TypeError)
+    }
+    assert.throws(() => hasDocumentMorphionPart({}, 0), TypeError)
+    assert.throws(
+      () =>
+        hasDocumentMorphionPart({ tag: "p", props: { bad: Infinity }, children: [] }, "missing"),
+      TypeError,
+    )
+    const cycle = {}
+    cycle.self = cycle
+    assert.throws(
+      () => hasDocumentMorphionPart({ tag: "p", props: { cycle }, children: [] }, 0),
+      TypeError,
+    )
   })
 
   it("検索結果のpathを含む指数列でパートを取得し、値を共有しない", () => {

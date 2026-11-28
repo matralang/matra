@@ -110,6 +110,16 @@ Matra Programでは`obj[0]`がtag、`obj[1]`が最初のchild、`obj["title"]`�
 memberを返し、同名のpropertyは文字列添字で取得します。存在しないパートは
 `RangeError`です。詳細は[文法](../../spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
 
+`hasDocumentMorphionPart(ast, exponent)`はパートの存在を確認します。`null`や
+`false`などの値を持つパートも存在すると判定し、不正なnode・指数は`TypeError`で拒否します。
+
+```ts
+import { hasDocumentMorphionPart } from "@matra/core"
+
+hasDocumentMorphionPart(ast, "class") // true
+hasDocumentMorphionPart(ast, "missing") // false
+```
+
 `findDocumentMorphionNodes(terms, predicate)`は条件に合う文書nodeを検索し、
 `{ node, path }`の配列を返します。pathはrootからの指数列です。rootを含めて深さ優先で
 children、次にpropsを走査しますが、配列・map内部はたどりません。predicateと結果はcopyを

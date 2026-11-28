@@ -120,6 +120,17 @@ and `obj.children` retain their existing member meanings; use a string index
 for properties with those names. A missing part throws `RangeError`. See the
 [grammar](../../spec/grammar.md#document-node-part-access) for details.
 
+`hasDocumentMorphionPart(ast, exponent)` checks whether a part exists. Parts
+containing values such as `null` or `false` are present. Invalid nodes and
+exponents throw `TypeError`.
+
+```ts
+import { hasDocumentMorphionPart } from "@matra/core"
+
+hasDocumentMorphionPart(ast, "class") // true
+hasDocumentMorphionPart(ast, "missing") // false
+```
+
 `findDocumentMorphionNodes(terms, predicate)` returns matching document nodes as
 `{ node, path }` entries, with paths made of exponents from the root. It visits
 the root depth-first, children before props, without descending into arrays or

@@ -103,7 +103,11 @@ scalarの種類と値、配列の要素と順序、指数vector、係数が一�
 現行の`astToMorphion()`と`morphionToAST()`は文書nodeの変換を提供します。
 `getMorphionValue()`と`replaceMorphionValue()`は既存の指数の係数を取得・置換します。
 `getDocumentMorphionPart(node, exponent)`は文書nodeから同じパートを取得します。
-Matra Programの添字・非予約のドット参照はこの操作を使います。詳細は
+`hasDocumentMorphionPart(node, exponent)`は文書nodeを検証し、指定したパートが
+存在するかをbooleanで返します。`0`、`false`、`null`、空文字列を持つパートも
+存在すると判定します。数値の`0`と文字列の`"0"`は別の指数です。存在しない指数には
+`false`を返し、不正なnodeや指数には`TypeError`を送出します。入力は変更しません。
+Matra Programの添字・非予約のドット参照は取得操作を使います。詳細は
 [文法](./grammar.ja.md#文書nodeのパート参照)を参照してください。
 存在しない指数は`RangeError`、不正な値は`TypeError`です。置換結果は指数`0`、
 childの整数昇順、property keyのUTF-16 code unit昇順です。
