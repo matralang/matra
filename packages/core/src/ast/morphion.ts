@@ -213,6 +213,34 @@ export function findDocumentMorphionNodes(
   return matches
 }
 
+/** 文書nodeを子から親へ走査し、条件に合うnodeを変換する。 */
+export function mapDocumentMorphionNodes(
+  node: MatraAST,
+  predicate: (node: MatraAST, path: readonly (number | string)[]) => boolean,
+  transform: (node: MatraAST, path: readonly (number | string)[]) => MatraAST,
+): MatraAST {
+  if (typeof predicate !== "function") throw new TypeError("Expected a node predicate")
+  if (typeof transform !== "function") throw new TypeError("Expected a node transform")
+  const root = copyDocumentNode(node)
+
+  function walk(current: MatraAST, path: (number | string)[]): MatraAST {
+    current.children.forEach((child, index) => {
+      if (isMatraAST(child)) current.children[index] = walk(child, [...path, index + 1])
+    })
+    for (const key of Object.keys(current.props).sort()) {
+      const value = current.props[key]
+      if (isMatraAST(value)) current.props[key] = walk(value, [...path, key])
+    }
+
+    const selected = predicate(copyDocumentNode(current), [...path])
+    if (typeof selected !== "boolean") throw new TypeError("Node predicate must return a boolean")
+    if (!selected) return current
+    return copyDocumentNode(transform(copyDocumentNode(current), [...path]))
+  }
+
+  return walk(root, [])
+}
+
 function validateExponent(exponent: unknown): asserts exponent is number | string {
   if (
     typeof exponent !== "string" &&

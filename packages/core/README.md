@@ -169,6 +169,25 @@ and invalid paths or replacement values throw `TypeError`. Results do not share
 mutable data with inputs or replacement values. See the
 [value contract](../../spec/morphion-values.md#document-part-path-operations) for details.
 
+`mapDocumentMorphionNodes(ast, predicate, transform)` visits document nodes
+bottom-up and returns a new root with matching nodes transformed. Callbacks
+receive copies of the node with transformed children and its path from the
+original root. It does not traverse arrays or ordinary maps, or revisit nodes
+added by the transform.
+
+```ts
+import { mapDocumentMorphionNodes } from "@matra/core"
+
+const mapped = mapDocumentMorphionNodes(
+  ast,
+  node => node.tag === "p",
+  node => ({ ...node, tag: "paragraph" }),
+)
+```
+
+See the [value contract](../../spec/morphion-values.md#document-node-transformation)
+for callback return values and error handling.
+
 ## Two document tree representations
 
 `staticValueToAST()` converts a document value into the object-shaped AST used by

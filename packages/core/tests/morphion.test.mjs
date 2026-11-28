@@ -9,6 +9,7 @@ import core, {
   getDocumentMorphionPartAtPath,
   getMorphionValue,
   hasDocumentMorphionPart,
+  mapDocumentMorphionNodes,
   morphionToAST,
   replaceDocumentMorphionPartAtPath,
   replaceMorphionValue,
@@ -432,6 +433,166 @@ describe("文書nodeとモーフィオンの対応", () => {
     matches[0].path.push("changed")
     assert.deepEqual(matches[1].node.children, ["original"])
     assert.deepEqual(getMorphionValue(terms, 1).children, ["original"])
+  })
+
+  it("childrenとpropsを子から親へ走査し、変換済みの子を親へ渡す", () => {
+    const leaf = tag => ({ tag, props: {}, children: [] })
+    const input = {
+      tag: "root",
+      props: {
+        z: leaf("z"),
+        a: leaf("a"),
+        0: leaf("zero"),
+        data: [leaf("inside-array")],
+        map: { nested: leaf("inside-map") },
+      },
+      children: [0, { tag: "branch", props: {}, children: [leaf("child")] }],
+    }
+    const before = structuredClone(input)
+    const visited = []
+    const transformed = []
+    const output = mapDocumentMorphionNodes(
+      input,
+      (node, path) => {
+        const tag = node.tag
+        visited.push([tag, [...path]])
+        if (tag === "branch") assert.equal(node.children[0].tag, "child!")
+        if (tag === "root") assert.equal(node.children[1].tag, "branch!")
+        node.tag = "predicate mutation"
+        path.push("predicate mutation")
+        return tag !== "a"
+      },
+      (node, path) => {
+        transformed.push([node.tag, [...path]])
+        if (node.tag === "child") node.children.push(leaf("inserted"))
+        node.tag += "!"
+        path.push("transform mutation")
+        return node
+      },
+    )
+    assert.deepEqual(visited, [
+      ["child", [2, 1]],
+      ["branch", [2]],
+      ["zero", ["0"]],
+      ["a", ["a"]],
+      ["z", ["z"]],
+      ["root", []],
+    ])
+    assert.deepEqual(transformed, [
+      ["child", [2, 1]],
+      ["branch", [2]],
+      ["zero", ["0"]],
+      ["z", ["z"]],
+      ["root", []],
+    ])
+    assert.equal(output.tag, "root!")
+    assert.equal(output.props.a.tag, "a")
+    assert.equal(output.children[1].children[0].children[0].tag, "inserted")
+    assert.equal(output.props.data[0].tag, "inside-array")
+    assert.equal(output.props.map.nested.tag, "inside-map")
+    assert.deepEqual(input, before)
+    assert.equal(core.mapDocumentMorphionNodes, mapDocumentMorphionNodes)
+  })
+
+  it("callbackに渡す値と返却値を入力や独立した結果と共有しない", () => {
+    const input = {
+      tag: "root",
+      props: Object.fromEntries([["__proto__", { tag: "p", props: {}, children: ["property"] }]]),
+      children: [{ tag: "p", props: {}, children: ["old"] }],
+    }
+    const replacement = { tag: "b", props: {}, children: ["new"] }
+    const candidates = []
+    const output = mapDocumentMorphionNodes(
+      input,
+      node => node.tag === "p",
+      node => {
+        candidates.push(node)
+        return replacement
+      },
+    )
+    const unchanged = mapDocumentMorphionNodes(
+      input,
+      () => false,
+      () => {
+        throw new Error("not selected")
+      },
+    )
+    replacement.children[0] = "changed"
+    candidates[0].children[0] = "changed"
+    unchanged.children[0].children[0] = "changed"
+    assert.equal(output.children[0].children[0], "new")
+    output.children[0].children[0] = "independent"
+    assert.equal(
+      Object.getOwnPropertyDescriptor(output.props, "__proto__").value.children[0],
+      "new",
+    )
+    assert.equal(Object.getPrototypeOf(output.props), Object.prototype)
+    assert.equal(input.children[0].children[0], "old")
+  })
+
+  it("不正な入力とcallbackの戻り値を拒否し、callbackのerrorを伝える", () => {
+    const node = { tag: "p", props: {}, children: [] }
+    const error = new Error("callback error")
+    assert.throws(
+      () =>
+        mapDocumentMorphionNodes(
+          {},
+          () => true,
+          value => value,
+        ),
+      TypeError,
+    )
+    assert.throws(() => mapDocumentMorphionNodes(node, null, value => value), TypeError)
+    assert.throws(() => mapDocumentMorphionNodes(node, () => true, null), TypeError)
+    assert.throws(
+      () =>
+        mapDocumentMorphionNodes(
+          node,
+          () => 1,
+          value => value,
+        ),
+      TypeError,
+    )
+    assert.throws(
+      () =>
+        mapDocumentMorphionNodes(
+          node,
+          () => true,
+          () => null,
+        ),
+      TypeError,
+    )
+    assert.throws(
+      () =>
+        mapDocumentMorphionNodes(
+          node,
+          () => true,
+          () => ({ tag: "p", props: {}, children: [Infinity] }),
+        ),
+      TypeError,
+    )
+    assert.throws(
+      () =>
+        mapDocumentMorphionNodes(
+          node,
+          () => {
+            throw error
+          },
+          value => value,
+        ),
+      caught => caught === error,
+    )
+    assert.throws(
+      () =>
+        mapDocumentMorphionNodes(
+          node,
+          () => true,
+          () => {
+            throw error
+          },
+        ),
+      caught => caught === error,
+    )
   })
 
   it("不正な検索入力やpredicateを拒否し、predicateのerrorを伝える", () => {

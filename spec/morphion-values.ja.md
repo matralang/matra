@@ -142,6 +142,25 @@ CoreのJavaScript / TypeScript APIは文書nodeを受け取ります。
 含めません。存在しない指数には`RangeError`、不正なpath、node、指数、途中の
 非node値、置換値には`TypeError`を送出します。
 
+## 文書nodeの変換
+
+Coreの`mapDocumentMorphionNodes(node, predicate, transform)`は文書nodeを受け取り、
+新しいroot nodeを返します。rootを含めて子から親へ走査し、各nodeではchildrenを
+順序どおりに走査した後、propsをUTF-16 code unit昇順で走査します。childまたは
+property直下のnodeだけをたどり、配列・通常mapの内部はたどりません。
+
+predicateとtransformには、変換済みの子を含むnodeのcopyと、元のrootからの指数pathの
+copyを渡します。predicateはbooleanを返し、`true`の場合にのみtransformを呼びます。
+predicateによる変更はtransformや結果には反映されません。transformは文書nodeを
+返す必要があり、その結果をcopyします。transformが追加したnodeは再走査しません。
+祖先の変換によって、元のpathが結果内で有効でなくなる場合があります。
+
+入力は変更せず、結果は入力、callbackの引数、transformが返した値と可変データを
+共有しません。各callbackには独立したcopyを渡し、nodeのsource positionはcopyに
+含めません。不正な入力やcallback、boolean以外のpredicate結果、不正な
+transform結果には`TypeError`を送出し、callbackが送出したerrorはそのまま伝えます。
+Matraのグローバル名や文法は追加しません。
+
 ## 検索API
 
 次のJavaScript / TypeScript APIは、Wolfram言語の同名関数の互換実装ではなく、

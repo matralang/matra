@@ -165,6 +165,28 @@ node source positions are omitted from copies. Missing exponents throw
 `RangeError`. Invalid paths, nodes, exponents, intermediate non-node values,
 and replacements throw `TypeError`.
 
+## Document node transformation
+
+Core's `mapDocumentMorphionNodes(node, predicate, transform)` accepts a document
+node and returns a new root node. It visits nodes bottom-up, including the root.
+At each node it visits children in order, then props in ascending UTF-16 code
+unit order. It follows only nodes directly at child or property positions, not
+values inside arrays or ordinary maps.
+
+The predicate and transform receive copies of the node with transformed
+children, and of its exponent path from the original root. The predicate must
+return a boolean; the transform is called only when it returns `true`. Changes
+made by the predicate do not affect the transform or result. The transform must
+return a document node, which is copied. Nodes added by the transform are not
+visited again. An ancestor transformation can make an original path invalid in
+the result.
+
+The input is not modified, and the result shares no mutable data with the input,
+callback arguments, or transform return values. Each callback receives independent
+copies; node source positions are omitted. Invalid inputs or callbacks,
+non-boolean predicate results, and invalid transform results throw `TypeError`;
+callback errors propagate unchanged. No Matra global names or grammar are added.
+
 ## Search APIs
 
 The following JavaScript / TypeScript APIs do not claim compatibility with

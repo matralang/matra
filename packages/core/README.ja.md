@@ -155,6 +155,23 @@ const changed = replaceDocumentMorphionPartAtPath(ast, [1], "World")
 存在しないパートには`RangeError`、不正なpathや置換値には`TypeError`を送出します。
 結果は入力・置換値と共有しません。詳細は[値の契約](../../spec/morphion-values.ja.md#文書パートのpath操作)を参照してください。
 
+`mapDocumentMorphionNodes(ast, predicate, transform)`は文書nodeを子から親へ走査し、
+条件に合うnodeを変換した新しいrootを返します。callbackには変換済みの子を含むnodeと
+元のrootからのpathのcopyを渡します。配列・通常mapの内部はたどらず、
+transformが追加したnodeも再走査しません。
+
+```ts
+import { mapDocumentMorphionNodes } from "@matra/core"
+
+const mapped = mapDocumentMorphionNodes(
+  ast,
+  node => node.tag === "p",
+  node => ({ ...node, tag: "paragraph" }),
+)
+```
+
+callbackの戻り値などの契約は[値の契約](../../spec/morphion-values.ja.md#文書nodeの変換)を参照してください。
+
 ## 2つの文書ツリー表現
 
 評価結果の文書値を`staticValueToAST()`で変換すると、Visitor、Transformer、Renderer用の
