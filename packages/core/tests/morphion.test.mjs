@@ -3,6 +3,7 @@ import { describe, it } from "node:test"
 import core, {
   astToMatraJSON,
   astToMorphion,
+  equalDocumentMorphions,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
   getDocumentMorphionPartAtPath,
@@ -209,6 +210,74 @@ describe("文書nodeとモーフィオンの対応", () => {
       () => hasDocumentMorphionPart({ tag: "p", props: { cycle }, children: [] }, 0),
       TypeError,
     )
+  })
+
+  it("文書Morphionを項順やmapのkey順によらず構造的に比較する", () => {
+    const position = {
+      start: { offset: 0, line: 1, column: 1 },
+      end: { offset: 1, line: 1, column: 2 },
+    }
+    const left = astToMorphion({
+      tag: "p",
+      props: { 0: null, data: { a: 1, b: [false, -0] }, empty: "" },
+      children: [{ tag: "b", props: { a: 1, b: 2 }, children: ["text"], position }, 0],
+    })
+    const right = astToMorphion({
+      tag: "p",
+      props: { empty: "", data: { b: [false, 0], a: 1 }, 0: null },
+      children: [{ tag: "b", props: { b: 2, a: 1 }, children: ["text"] }, -0],
+    }).reverse()
+    left.find(term => term.exponent === 1).val.position = position
+    const before = structuredClone([left, right])
+    assert.equal(equalDocumentMorphions(left, right), true)
+    assert.deepEqual([left, right], before)
+    assert.equal(core.equalDocumentMorphions, equalDocumentMorphions)
+  })
+
+  it("欠けた項、異なる指数・値・順序や通常map内のnode形状データを区別する", () => {
+    const make = (props = {}, children = []) => astToMorphion({ tag: "p", props, children })
+    const nodeLike = { tag: "b", props: {}, children: [], position: "metadata" }
+    for (const [left, right] of [
+      [make({ value: null }), make()],
+      [make({ value: false }), make({ value: 0 })],
+      [make({ 0: "value" }), make({}, ["value"])],
+      [make({}, [1, 2]), make({}, [2, 1])],
+      [make({ data: [1, 2] }), make({ data: [2, 1] })],
+      [make({ data: { a: 1 } }), make({ data: { b: 1 } })],
+      [make({ data: Object.fromEntries([["__proto__", 1]]) }), make({ data: { constructor: 1 } })],
+      [make({ data: [nodeLike] }), make({ data: [{ tag: "b", props: {}, children: [] }] })],
+      [
+        make({ data: { item: nodeLike } }),
+        make({ data: { item: { tag: "b", props: {}, children: [] } } }),
+      ],
+    ]) {
+      assert.equal(equalDocumentMorphions(left, right), false)
+      assert.equal(equalDocumentMorphions(right, left), false)
+    }
+  })
+
+  it("比較前に両方のMorphionを検証する", () => {
+    const valid = astToMorphion({ tag: "p", props: {}, children: [] })
+    const invalid = [
+      [],
+      [
+        { exponent: 0, val: "p" },
+        { exponent: 0, val: "p" },
+      ],
+      [
+        { exponent: 0, val: "p" },
+        { exponent: 2, val: 0 },
+      ],
+      [
+        { exponent: 0, val: "p" },
+        { exponent: 1, val: Infinity },
+      ],
+    ]
+    for (const terms of invalid) {
+      assert.throws(() => equalDocumentMorphions(terms, valid), TypeError)
+      assert.throws(() => equalDocumentMorphions(valid, terms), TypeError)
+      assert.throws(() => equalDocumentMorphions(terms, terms), TypeError)
+    }
   })
 
   it("検索結果のpathを含む指数列でパートを取得し、値を共有しない", () => {

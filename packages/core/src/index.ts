@@ -15,6 +15,7 @@ export type {
 } from "./ast/morphion.js"
 export {
   astToMorphion,
+  equalDocumentMorphions,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
   getDocumentMorphionPartAtPath,
@@ -71,6 +72,7 @@ import { astToMatraJSON, matraJSONToAST } from "./ast/convert.js"
 import { evaluatePropExpressions } from "./ast/evaluate.js"
 import {
   astToMorphion,
+  equalDocumentMorphions,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
   getDocumentMorphionPartAtPath,
@@ -96,6 +98,7 @@ export default {
   astToMatraJSON,
   matraJSONToAST,
   astToMorphion,
+  equalDocumentMorphions,
   findDocumentMorphionNodes,
   getDocumentMorphionPart,
   getDocumentMorphionPartAtPath,

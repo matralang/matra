@@ -120,6 +120,16 @@ hasDocumentMorphionPart(ast, "class") // true
 hasDocumentMorphionPart(ast, "missing") // false
 ```
 
+`equalDocumentMorphions(left, right)`は文書Morphionの構造的等価性を判定します。
+項やmapのkeyの順序、nodeのpositionは比較せず、子の順序や値の型は区別します。
+不正な入力は`TypeError`で拒否します。
+
+```ts
+import { equalDocumentMorphions } from "@matra/core"
+
+equalDocumentMorphions(terms, [...terms].reverse()) // true
+```
+
 `findDocumentMorphionNodes(terms, predicate)`は条件に合う文書nodeを検索し、
 `{ node, path }`の配列を返します。pathはrootからの指数列です。rootを含めて深さ優先で
 children、次にpropsを走査しますが、配列・map内部はたどりません。predicateと結果はcopyを

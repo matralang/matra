@@ -112,11 +112,15 @@ Matra Programの添字・非予約のドット参照は取得操作を使いま�
 存在しない指数は`RangeError`、不正な値は`TypeError`です。置換結果は指数`0`、
 childの整数昇順、property keyのUTF-16 code unit昇順です。
 
+`equalDocumentMorphions(left, right)`は2つの文書Morphionを検証し、上記の文書値の
+構造的等価性に従ってbooleanを返します。両方の入力を検証し、不正な入力は
+`TypeError`で拒否します。入力を変更せず、Matraのグローバル名は追加しません。
+
 現行の`morphionize()`はMathJSONから数式MorphionFormを生成します。
 `getMorphionBases()`、`getMorphionTerms()`、`getMorphionCoefficient()`は値を検証し、
 基底・項・指数vectorに対応する係数をcopyして取得します。存在しない項は`RangeError`、
 不正な値やvectorは`TypeError`です。これらの操作は入力を変更しません。
-汎用の値検証API、上記の等価性、損失のない交換は提供していません。
+汎用の値検証API、数式MorphionFormの上記の等価性、損失のない交換は提供していません。
 
 ## 文書パートのpath操作
 

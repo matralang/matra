@@ -129,13 +129,18 @@ For these operations, a missing exponent throws `RangeError` and an invalid
 value throws `TypeError`. Replacement returns exponent `0`, children
 in ascending integer order, then property keys in UTF-16 code unit order.
 
+`equalDocumentMorphions(left, right)` validates both document Morphions and
+returns a boolean according to the document structural equality defined above.
+Invalid inputs throw `TypeError`. It does not mutate its inputs or add a Matra
+global name.
+
 The current `morphionize()` generates expression MorphionForm from MathJSON.
 `getMorphionBases()`, `getMorphionTerms()`, and `getMorphionCoefficient()`
 validate the value and return copies of bases, terms, or the coefficient at an
 exponent vector. A missing term throws `RangeError`; invalid values and vectors
 throw `TypeError`. These operations do not mutate inputs. A general value
-validation API, the equality defined above, and lossless interchange are not
-provided.
+validation API, expression MorphionForm structural equality, and lossless
+interchange are not provided.
 
 ## Document part path operations
 

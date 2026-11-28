@@ -131,6 +131,16 @@ hasDocumentMorphionPart(ast, "class") // true
 hasDocumentMorphionPart(ast, "missing") // false
 ```
 
+`equalDocumentMorphions(left, right)` checks document Morphions for structural
+equality. It ignores term and map key order and node positions, but distinguishes
+child order and value types. Invalid inputs throw `TypeError`.
+
+```ts
+import { equalDocumentMorphions } from "@matra/core"
+
+equalDocumentMorphions(terms, [...terms].reverse()) // true
+```
+
 `findDocumentMorphionNodes(terms, predicate)` returns matching document nodes as
 `{ node, path }` entries, with paths made of exponents from the root. It visits
 the root depth-first, children before props, without descending into arrays or

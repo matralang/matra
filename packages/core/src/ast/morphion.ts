@@ -100,6 +100,35 @@ export function hasDocumentMorphionPart(node: MatraAST, exponent: number | strin
   return astToMorphion(node).some(term => term.exponent === exponent)
 }
 
+/** 文書Morphionを検証し、項の順序によらず構造的に比較する。 */
+export function equalDocumentMorphions(left: MatraMorphion, right: MatraMorphion): boolean {
+  const leftNode = morphionToAST(left)
+  const rightNode = morphionToAST(right)
+  return equalDocumentValues(leftNode, rightNode)
+}
+
+function equalDocumentValues(left: unknown, right: unknown): boolean {
+  if (left === right) return true
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) => equalDocumentValues(value, right[index]))
+    )
+  }
+  if (!isValueMap(left) || !isValueMap(right)) return false
+  const keys = Object.keys(left)
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every(key => Object.hasOwn(right, key) && equalDocumentValues(left[key], right[key]))
+  )
+}
+
+function isValueMap(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
 /** rootから指数pathをたどり、パートのcopyを返す。 */
 export function getDocumentMorphionPartAtPath(
   node: MatraAST,
