@@ -1,20 +1,19 @@
-# Matra build tools 0.3.2
+# Matra build tools 0.3.3
 
 ## 日本語
 
-CLI `0.3.2`はnpmの安定版releaseです。中身は公開済み`0.3.2-alpha.3`と機能的に同一で、
-Core `0.3.1`・HTML `0.3.1`・site-generation `0.1.0`・CLI `0.3.2`を安定版として公開します。
-このZIP配布は引き続き未署名の実験的配布です。既存のZIPやタグは変更せず、
-署名や専用インストーラーは今後の改善とします。
+CLI `0.3.3`はブログ向けnpm安定版の候補です。site-generation `0.2.0`、styles `0.2.0`、
+独立したmarkdown-unified `0.1.0`も同時に準備します。Core・HTML `0.3.1`とCommand `0.1.0`は
+npmでは既公開の配布物を使い、再公開しません。ZIPは別途checkoutから組み立てる実験的配布です。
+npm公開、Gitタグ作成、ZIP公開は別の操作です。
 
 ### 今回の変更
 
-- Core・HTML・site-generation・CLIをprereleaseから安定versionへ更新しました。機能変更はありません。
-- `site.components`で指定した`.matra`の関数をページ・layout間で再利用できます。
-- `fn Card(props, children) { ... }`を定義し、`Card({ title: "見出し" }, [p { "本文" }])`で呼び出します。
-- `generateSite()`でJavaScriptからroute・source・layout・dataを直接登録できます。
-- ページデータのJSON化や中間Markdownなしで部品へデータを渡せます。既存のファイル方式も維持します。
-- npmからは`npm install --global @matra/cli@0.3.2`で導入できます。
+- `matra init --template blog my-blog`と`matra site dev`で、複数ページのブログを作成・プレビューできます。
+- `publicDir`、ルートの`404.html`、名前付きテンプレート、元記事の行番号を示すMarkdown診断に対応します。
+- 記事本文だけに適用する`@matra/styles/prose.css`を追加しました。CSS変数でテーマを指定できます。
+- npm公開後は`npm install --global @matra/cli@0.3.3`で導入できます。プリセットはCLI・ZIPには含めず、
+  必要なサイトでのみ`npm install @matra/markdown-unified@0.1.0`して`site.markdown: unified`を指定します。
 
 ### Windowsの既知のダウンロード警告
 
@@ -45,20 +44,19 @@ checksumを確認して展開してください。展開したフォルダーを
 
 ## English
 
-CLI `0.3.2` is a stable npm release. It is functionally identical to the published
-`0.3.2-alpha.3`, publishing Core `0.3.1`, HTML `0.3.1`, site-generation `0.1.0`, and
-CLI `0.3.2` as stable versions. This ZIP distribution remains an unsigned experimental
-channel. Existing ZIPs and tags are unchanged; signing and a dedicated installer are
-future improvements.
+CLI `0.3.3` is the stable npm candidate for blog publishing, alongside site-generation `0.2.0`,
+styles `0.2.0`, and the independent markdown-unified `0.1.0`. The npm channel uses the published
+artifacts of Core/HTML `0.3.1` and Command `0.1.0`; those packages are not republished.
+An experimental ZIP is assembled separately from checkout sources.
+Publishing to npm, creating a Git tag, and releasing a ZIP are separate operations.
 
 ### Changes in this release
 
-- Core, HTML, site-generation, and CLI moved from prerelease to stable versions without functional changes.
-- Reuse functions from `.matra` files registered through `site.components` across pages and layouts.
-- Define `fn Card(props, children) { ... }` and call `Card({ title: "Heading" }, [p { "Body" }])`.
-- `generateSite()` registers routes, sources, layouts, and data directly from JavaScript.
-- Pass data into components without JSON serialization or intermediate Markdown; file-based builds remain supported.
-- Install from npm with `npm install --global @matra/cli@0.3.2`.
+- Create and preview a multi-page blog with `matra init --template blog my-blog` and `matra site dev`.
+- Publish root-mapped public files and `404.html`, reuse named templates, and diagnose Markdown URLs at original source lines.
+- Style only article content with `@matra/styles/prose.css` and theme it with CSS custom properties.
+- After npm publication, install `npm install --global @matra/cli@0.3.3`. The preset is not bundled with the CLI or ZIP.
+  Only sites that choose `site.markdown: unified` need `npm install @matra/markdown-unified@0.1.0` in the site directory.
 
 ### Known Windows download warning
 
@@ -95,15 +93,15 @@ Save the ZIP and checksum together and adjust filenames for your target.
 
 ```sh
 # macOS arm64
-shasum -a 256 -c matra-0.3.2-darwin-arm64.zip.sha256
+shasum -a 256 -c matra-0.3.3-darwin-arm64.zip.sha256
 # Linux x64
-sha256sum -c matra-0.3.2-linux-x64.zip.sha256
+sha256sum -c matra-0.3.3-linux-x64.zip.sha256
 ```
 
 Windows PowerShell（x64の例 / x64 example）：
 
 ```powershell
-$zip = "matra-0.3.2-win32-x64.zip"
+$zip = "matra-0.3.3-win32-x64.zip"
 $expected = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
     throw "Checksum mismatch"
@@ -116,12 +114,12 @@ if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected)
 
 ```sh
 # macOS arm64 example
-export PATH="/absolute/path/to/matra-0.3.2-darwin-arm64:$PATH"
+export PATH="/absolute/path/to/matra-0.3.3-darwin-arm64:$PATH"
 ```
 
 ```powershell
 # Windows x64 example
-$env:Path = "C:\path\to\matra-0.3.2-win32-x64;$env:Path"
+$env:Path = "C:\path\to\matra-0.3.3-win32-x64;$env:Path"
 ```
 
 ```sh

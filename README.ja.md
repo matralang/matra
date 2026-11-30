@@ -56,6 +56,8 @@ matra dev
 ```
 
 詳細と公開記録は[npm導入経路](spec/build-tools-release.ja.md#npm導入経路の公開準備)を参照してください。
+ブログ雛形と複数ページプレビューにはCLI `0.3.3`が必要です。上記の公開済み`0.3.2`には含まれません。
+[今回のnpm候補と検証手順](spec/build-tools-release.ja.md#ブログ向けnpm候補-033)を参照してください。
 
 **WindowsのChromeで「危険なダウンロードがブロックされました」と表示される報告があります。**
 原因は未特定で、誤検知とは確認できていません。警告時は取得・実行を中止してください。
@@ -234,7 +236,7 @@ npm・pnpm自体は同梱しません。
 実行しているOS・CPU向けに作成します。cross buildは行いません。
 対象は`darwin-arm64`、`darwin-x64`、`linux-arm64`、`linux-x64`、`win32-arm64`、`win32-x64`です。
 Linuxは公式Node.jsが対応するglibc環境向けで、Alpine / muslは対象外です。
-出力は`dist/releases/matra-0.3.2-TARGET/`、同名の`.zip`と`.zip.sha256`です。
+出力は`dist/releases/matra-0.3.3-TARGET/`、同名の`.zip`と`.zip.sha256`です。
 作成中のフォルダーとZIPの再展開先で、日本語・空白を含むパスへの移動、PATHが空の環境での
 起動・init/build/dev・変更監視・終了、compilerとライセンスの存在を検証します。
 Windowsは`matra.cmd`によるinit/buildと同梱Node.jsによるdevを検証し、
@@ -249,7 +251,7 @@ Windowsは`matra.cmd`によるinit/buildと同梱Node.jsによるdevを検証し
 実体のフォルダーを指定し、起動コマンドだけを別の場所へ移動・symlinkしないでください。
 
 ```sh
-export PATH="/absolute/path/to/matra-0.3.2-darwin-arm64:$PATH"
+export PATH="/absolute/path/to/matra-0.3.3-darwin-arm64:$PATH"
 matra init hello
 cd hello
 matra build
@@ -259,14 +261,14 @@ matra dev
 Windows PowerShellでは、展開したフォルダーを次のようにPATHへ追加します。
 
 ```powershell
-$env:Path = "C:\path\to\matra-0.3.2-win32-x64;$env:Path"
+$env:Path = "C:\path\to\matra-0.3.3-win32-x64;$env:Path"
 matra init hello
 cd hello
 matra build
 matra dev
 ```
 
-展開済みフォルダーは`pnpm distribution:verify dist/releases/matra-0.3.2-darwin-arm64`
+展開済みフォルダーは`pnpm distribution:verify dist/releases/matra-0.3.3-darwin-arm64`
 で再検証できます。macOSのdownload承認が必要になる場合があります。
 開発版のため署名・公証は行っていません。
 [配布CI](.github/workflows/distribution.yml)は6つのnative runnerでCLI test・ZIP作成・再展開を行い、

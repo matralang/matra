@@ -4,7 +4,7 @@
 見出し、本文、リスト、ナビゲーション、表、フォームなどをクラスなしで整えます。
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@matra/styles@0.1.0/matra.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@matra/styles@0.2.0/matra.css">
 ```
 
 必要な場合だけ、`.matra-callout`、`.matra-stack`、`.matra-cluster`、`.matra-frame`、`.matra-button`、`.matra-nav` を利用できます。
@@ -13,7 +13,7 @@ Playground では `matra` を選ぶと同じスタイルが適用されます。
 
 ## 記事本文だけに適用する
 
-既存サイトの CSS を置き換える必要はありません。`@matra/styles/prose.css` **だけ**を
+既存サイトの CSS を置き換える必要はありません。`0.2.0` で追加した `@matra/styles/prose.css` **だけ**を
 読み込み、本文を `.matra-prose` で囲みます。ヘッダー、カードの配置、ページ背景は変更しません。
 
 ```html

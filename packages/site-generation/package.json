@@ -1,6 +1,6 @@
 {
   "name": "@matra/site-generation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Declarative static site generation for Matra",
   "type": "module",
   "exports": {
@@ -19,6 +19,15 @@
     "@matra/html": "workspace:^",
     "js-yaml": "^5.2.2",
     "markdown-it": "^14.3.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matralang/matra.git",
+    "directory": "packages/site-generation"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "license": "MIT"
 }

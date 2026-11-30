@@ -5,24 +5,24 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { fileURLToPath } from "node:url"
 import { runLauncher } from "./distribution-platform.mjs"
 
-const [cliArchive, stylesArchive, commandArchive, coreArchive, siteGenerationArchive, htmlArchive] =
-  process.argv.slice(2).map(path => (path ? resolve(path) : undefined))
-if (
-  !cliArchive ||
-  !stylesArchive ||
-  !commandArchive ||
-  !coreArchive ||
-  !siteGenerationArchive ||
-  !htmlArchive ||
-  !process.env.npm_execpath
-) {
+const archives = process.argv.slice(2)
+if (archives.length !== 7 || !process.env.npm_execpath) {
   throw new Error(
-    "Run via npm with CLI, Styles, Command, Core, Site Generation, and HTML tarball paths",
+    "Run via npm with CLI, Styles, Command, Core, Site Generation, HTML, and Markdown Unified tarball paths (in that order)",
   )
 }
+const [
+  cliArchive,
+  stylesArchive,
+  commandArchive,
+  coreArchive,
+  siteGenerationArchive,
+  htmlArchive,
+  presetArchive,
+] = archives.map(path => resolve(path))
 const npm = process.env.npm_execpath
 const work = await mkdtemp(join(tmpdir(), "matra-npm-"))
 const prefix = join(work, "prefix")
@@ -37,6 +37,14 @@ function run(command, args, cwd = work) {
 function launch(args, cwd = work) {
   const home = process.platform === "win32" ? prefix : join(prefix, "bin")
   return runLauncher(home, args, { cwd, env: process.env, encoding: "utf8" })
+}
+
+function npmInstall(args, cwd = work) {
+  run(
+    process.execPath,
+    [npm, "install", "--strict-peer-deps", "--no-audit", "--no-fund", "--ignore-scripts", ...args],
+    cwd,
+  )
 }
 
 function expectFailure(args, cwd, message) {
@@ -66,14 +74,10 @@ async function resolvedEntry(specifier, entry) {
 }
 
 try {
-  run(process.execPath, [
-    npm,
-    "install",
+  npmInstall([
     "--global",
     "--prefix",
     prefix,
-    "--no-audit",
-    "--no-fund",
     cliArchive,
     stylesArchive,
     commandArchive,
@@ -91,13 +95,19 @@ try {
   const html = JSON.parse(
     await readFile(new URL("../../html/package.json", import.meta.url), "utf8"),
   )
+  const styles = JSON.parse(
+    await readFile(new URL("../../styles/package.json", import.meta.url), "utf8"),
+  )
+  const preset = JSON.parse(
+    await readFile(new URL("../../markdown-unified/package.json", import.meta.url), "utf8"),
+  )
   const installed = {}
   for (const [name, version] of [
     ["cli", cli.version],
     ["core", core.version],
     ["site-generation", generator.version],
     ["command", "0.1.0"],
-    ["styles", "0.1.0"],
+    ["styles", styles.version],
   ]) {
     installed[name] = JSON.parse(
       await readFile(join(modules, "@matra", name, "package.json"), "utf8"),
@@ -111,6 +121,8 @@ try {
   assert.equal(installed.cli.dependencies["@matra/styles"], installed.styles.version)
   assert.equal(installed["site-generation"].dependencies["@matra/core"], `^${core.version}`)
   assert.equal(installed["site-generation"].dependencies["@matra/html"], `^${html.version}`)
+  assert.equal(installed.cli.dependencies[preset.name], undefined)
+  assert.equal(installed["site-generation"].dependencies[preset.name], undefined)
   const coreEntry = await realpath(join(modules, "@matra/core/dist/index.js"))
   for (const entry of [
     "cli/src/cli.mjs",
@@ -207,15 +219,54 @@ Card({ title: page.data.title }, [p { "<Body>" }])
   assert.equal(await readFile(join(site, "dist/about/index.html"), "utf8"), about)
   assert.equal(await readFile(join(site, "dist/.matra-site-manifest.json"), "utf8"), manifest)
 
+  launch(["init", "--template", "blog", "blog"])
+  const blog = join(work, "blog")
+  launch(["site", "build"], blog)
+  const blogOutput = path => readFile(join(blog, "dist", path), "utf8")
+  assert.match(await blogOutput("index.html"), /href="\/posts\/hello\/"/)
+  assert.equal(await blogOutput("404.html"), await blogOutput("404/index.html"))
+  assert.equal(
+    await blogOutput("prose.css"),
+    await readFile(await resolvedEntry("@matra/styles/prose.css", "cli/src/cli.mjs"), "utf8"),
+  )
+  const config = join(blog, "matra.site.yaml")
+  await writeFile(
+    config,
+    `${await readFile(config, "utf8")}  markdown: unified\n  basePath: /blog\n`,
+  )
+  expectFailure(
+    ["site", "build"],
+    blog,
+    /requires @matra\/markdown-unified installed in the site project/,
+  )
+  await writeFile(join(blog, "package.json"), JSON.stringify({ private: true, type: "module" }))
+  npmInstall([presetArchive], blog)
+  const localManifest = name => join(blog, "node_modules", name, "package.json")
+  await assert.rejects(realpath(localManifest(generator.name)), { code: "ENOENT" })
+  const localPreset = JSON.parse(await readFile(localManifest(preset.name), "utf8"))
+  assert.equal(localPreset.version, preset.version)
+  assert.equal(localPreset.peerDependenciesMeta[generator.name].optional, true)
+  await writeFile(
+    join(blog, "pages/posts/packed.md"),
+    "---\ntitle: Packed\nsite: { layout: post }\n---\n## Packed heading\n\n$x^2$ ~~removed~~ [Hello](hello.md)\n",
+  )
+  launch(["site", "build"], blog)
+  const post = await blogOutput("posts/packed/index.html")
+  assert.match(post, /<h2 id="packed-heading">Packed heading<\/h2>/)
+  assert.match(post, /<math\b/)
+  assert.match(post, /<del>removed<\/del>/)
+  assert.match(post, /href="\/blog\/posts\/hello\/"/)
+
+  npmInstall([siteGenerationArchive, coreArchive, htmlArchive], blog)
   const direct = join(work, "direct")
   await mkdir(direct)
-  const generatorURL = pathToFileURL(join(modules, "@matra/site-generation/src/index.mjs")).href
   await writeFile(
-    join(work, "verify-direct.mjs"),
+    join(blog, "verify-direct.mjs"),
     `
 import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
-import { generateSite } from ${JSON.stringify(generatorURL)}
+import { generateSite } from "@matra/site-generation"
+import { createUnifiedMarkdown } from "@matra/markdown-unified"
 const root = ${JSON.stringify(direct)}
 const products = [
   { slug: "first", title: "<Direct>", body: "Body & details" },
@@ -226,26 +277,38 @@ const options = {
   defaultLayout: "default",
   layouts: { default: { source: "html { head {}; body { ...page.content } }" } },
   components: { Card: { source: "fn Card(props, children) { article { h2 { props.title }; ...children } }" } },
-  pages: products.map(product => ({
+  markdown: createUnifiedMarkdown(),
+  templates: { product: { source: 'Card({ title: page.data.title }, [p { page.data.body }])' } },
+  pages: [...products.map(product => ({
     kind: "matra", route: "/" + product.slug + "/", data: product,
-    source: 'Card({ title: page.data.title }, [p { page.data.body }])',
-  })),
+    template: "product",
+  })), { kind: "markdown", route: "/news/", source: "# Packed news" }],
 }
 await generateSite(options)
 const first = await readFile(root + "/dist/first/index.html", "utf8")
 assert.ok(first.includes("<h2>&lt;Direct&gt;</h2>"))
 assert.ok(first.includes("<p>Body &amp; details</p>"))
 assert.ok((await readFile(root + "/dist/second/index.html", "utf8")).includes("<h2>Second</h2>"))
+assert.match(await readFile(root + "/dist/news/index.html", "utf8"), /<h1 id="packed-news">/)
 assert.deepEqual(await readdir(root), ["dist"])
 const manifest = await readFile(root + "/dist/.matra-site-manifest.json", "utf8")
-options.pages[0].source = "invalid {"
+options.templates.product.source = "invalid {"
 await assert.rejects(generateSite(options))
 assert.equal(await readFile(root + "/dist/first/index.html", "utf8"), first)
 assert.equal(await readFile(root + "/dist/.matra-site-manifest.json", "utf8"), manifest)
 `,
   )
-  run(process.execPath, [join(work, "verify-direct.mjs")])
+  run(process.execPath, [join(blog, "verify-direct.mjs")], blog)
+  await verifyDev(project, ["dev"], "/", /Hello, Matra!/)
+  await verifyDev(blog, ["site", "dev"], "/blog/posts/packed/", /<h2 id="packed-heading">/)
+  console.log(
+    "Packed npm CLI, site-generation, scoped styles, and opt-in site-local unified preset passed isolated install, build, and preview checks.",
+  )
+} finally {
+  await rm(work, { recursive: true, force: true })
+}
 
+async function verifyDev(cwd, args, path, expected) {
   const listener = createServer()
   listener.listen(0, "127.0.0.1")
   await once(listener, "listening")
@@ -255,8 +318,8 @@ assert.equal(await readFile(root + "/dist/.matra-site-manifest.json", "utf8"), m
   )
   const child = spawn(
     process.execPath,
-    [join(modules, "@matra/cli/src/cli.mjs"), "dev", "--port", String(port)],
-    { cwd: project, stdio: ["ignore", "pipe", "pipe"] },
+    [join(modules, "@matra/cli/src/cli.mjs"), ...args, "--port", String(port)],
+    { cwd, stdio: ["ignore", "pipe", "pipe"] },
   )
   let output = ""
   child.stdout.on("data", chunk => {
@@ -271,23 +334,18 @@ assert.equal(await readFile(root + "/dist/.matra-site-manifest.json", "utf8"), m
     while (Date.now() < deadline) {
       if (child.exitCode !== null) throw new Error(`dev exited early: ${output}`)
       if (output.includes("Serving:")) {
-        response = await fetch(`http://127.0.0.1:${port}/`)
+        response = await fetch(`http://127.0.0.1:${port}${path}`)
         break
       }
       await new Promise(done => setTimeout(done, 100))
     }
     assert.ok(response, `dev did not start: ${output}`)
     assert.equal(response.status, 200)
-    assert.match(await response.text(), /Hello, Matra!/)
+    assert.match(await response.text(), expected)
   } finally {
     if (child.exitCode === null) {
       child.kill()
       await once(child, "exit")
     }
   }
-  console.log(
-    "Packed npm CLI passed dependency resolution, version, init, install, build, components, direct page registration, failure preservation, and dev checks.",
-  )
-} finally {
-  await rm(work, { recursive: true, force: true })
 }

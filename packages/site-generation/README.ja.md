@@ -88,7 +88,7 @@ Matra部品は`fn Name(props, children) { ... }`で定義し、単一の文書no
 
 ## Markdownとブログの出力
 
-既定のMarkdown変換はそのままです。サイトに`npm install @matra/markdown-unified`し、
+既定のMarkdown変換はそのままです。site-generation `0.2.x`で、サイトに`npm install @matra/markdown-unified@^0.1.0`し、
 `markdown: "unified"`（ファイル設定では`site.markdown`）を指定すると、
 YAML frontmatter・GFM・数式（MathML）・見出しID・目次・抜粋を利用できます。
 目次は`page.data.toc`、抜粋は`page.data.excerpt`から参照できます。

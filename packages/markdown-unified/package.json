@@ -27,8 +27,22 @@
   "devDependencies": {
     "@matra/site-generation": "workspace:^"
   },
+  "peerDependencies": {
+    "@matra/site-generation": "^0.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@matra/site-generation": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matralang/matra.git",
+    "directory": "packages/markdown-unified"
+  },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "license": "MIT"
 }

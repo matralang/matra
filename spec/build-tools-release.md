@@ -426,3 +426,52 @@ provenance checks, and [portable CI](https://github.com/matralang/matra/actions/
   from the registry into a temporary prefix. Dependency versions, Core and HTML resolution,
   version, init/build, and dev HTTP 200 and body checks passed.
 - Registry installation and interactive operations on a physical Windows machine remain unverified.
+
+### Blog npm candidate 0.3.3
+
+Prepared on 2026-12-01, **not published**. The blog feature baseline is `61f1eee`; the final release
+commit still needs to be frozen. The following candidate versions were free on the public registry.
+Preparation does not publish packages, change dist-tags, create Git tags or release ZIPs.
+
+| Package | Stable candidate | Installation |
+| --- | --- | --- |
+| `@matra/site-generation` | `0.2.0` | CLI dependency or local JavaScript API |
+| `@matra/styles` | `0.2.0` | CLI dependency or standalone article CSS |
+| `@matra/markdown-unified` | `0.1.0` (first release) | Site-local opt-in only, not a CLI or Core dependency |
+| `@matra/cli` | `0.3.3` | Pins site-generation and styles to `0.2.0` |
+
+Do **not** republish Core `0.3.1`, HTML `0.3.1`, or Command `0.1.0`. Verification uses their exact
+published tarballs, checked against registry integrity, not the current workspace sources. The
+preset's optional site-generation peer is `^0.2.0`: a site using the global CLI can install just the preset.
+
+#### Verified candidate integrities
+
+```text
+@matra/site-generation@0.2.0
+sha512-b7oNWssNueyFdHCeD0YmoZ46sr9yaRLeqt49qG0vHlyGHlhCeLRXUZKZ25xW/eLc9tDR/nlqFbU5EVFw6PRM8A==
+@matra/styles@0.2.0
+sha512-nxBwUGyRFiadcvfdU4G+FPyeVBdsF6ua/BO5Fc9veJPuDSnKNx7pY0PKe9Psc29LD7uBBpUTN9hLZNdzNtb3iA==
+@matra/markdown-unified@0.1.0
+sha512-+IvPUM0uYsiOFL/E5v1NkwT/DuV6XWtIAqvA3fIr8QC4LUxxE2FWxg1WLQ47CqQ2YeaClvkHzRsdDjaCdn+cvA==
+@matra/cli@0.3.3
+sha512-j9TmEhlH/sr/R3l5x587YakPB8+ZwZZ80CTro5uezHmyQeoGxvYgW6uGBuOwhgmBRrYZTmcdZgQVPnN7mfzotQ==
+```
+
+The [verification workflow](../.github/workflows/npm-cli.yml) packs the four candidates,
+fetches the three registry tarballs, and invokes `npm run verify:npm-cli` with the seven archive paths.
+See the [local reproduction commands](./build-tools-release.ja.md#tarballを検証する).
+The same candidate bytes passed on macOS arm64 with Node.js `22.23.5` / npm `10.9.9` and Node.js
+`24.17.0` / npm `11.13.0`. Both runs verified isolated CLI installation, basic and blog builds,
+scoped CSS and 404 output, absence of the optional preset by default, then site-local preset installation,
+heading IDs, MathML, GFM, rewritten links and `site dev` HTTP output. A local JavaScript consumer
+also verified strict peer resolution, public exports, named templates, the Markdown hook and failure atomicity.
+
+Before any publication, freeze a clean candidate commit, check the four npm CI configurations, six
+distribution targets and portable CI, reconfirm unused versions, publish permission and the candidate
+integrities, and obtain separate approval. Reverify any changed tarball. Local checks do not establish
+remote CI success, Windows hardware coverage, or successful registry installation of unreleased packages.
+Only after approval, publish these verified tarballs with `npm publish ./<verified-file>.tgz --access public --tag latest`,
+in the order **site-generation → styles → markdown-unified → CLI**. Leave `preview` untouched.
+Compare each registry `dist.integrity` and `dist-tags.latest` with the approved candidate, then install
+CLI `0.3.3` alone from the registry in a clean environment and repeat the blog build/preview with the
+site-local `0.1.0` preset. Do not count local tarball installation as this post-release check.
