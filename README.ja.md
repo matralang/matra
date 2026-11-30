@@ -154,6 +154,9 @@ __all__ = ["value"]
 `dist/`以下へroute形式のHTMLを生成します。schemaと制約は
 [サイト生成の実装契約](./spec/site-generation.ja.md)を参照してください。
 従来の単一ページ`matra build`とは独立しています。
+ブログの雛形は`matra init --template blog my-blog`、プレビューは`matra site dev`で利用できます。
+[公式unifiedプリセット](./packages/markdown-unified/README.md)でGFM・数式・目次・抜粋を追加でき、
+[記事本文だけのCSS](./packages/styles/README.md)はサイトのテーマに合わせて設定できます。
 サイト内の実行ページとlayoutの依存は、`matra site install`で一括準備できます。
 確認を省略する場合は`matra site install --yes`を使います。
 `site.components`で指定したディレクトリの`.matra`には`fn Card(props, children) { ... }`のように

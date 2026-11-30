@@ -42,6 +42,9 @@ documents, renders the site, and returns the generated file paths. The
 `matra.site.yaml`, `matra.site.json`, and `matra.site.matra` formats use the
 same versioned schema.
 
+`buildSitePreview(directory)` performs the same build and additionally returns its `files`,
+`outputDirectory`, `routes` (route to relative output path), `basePath`, and `notFound` for local serving.
+
 ## Direct JavaScript API
 
 Use `generateSite()` when page data is already available in JavaScript and
@@ -61,10 +64,11 @@ const outputs = await generateSite({
   layouts: {
     default: { source: "html { head {}; body { ...page.content } }" },
   },
+  templates: { product: { source: "main { h1 { page.data.title }; p { page.data.description } }" } },
   pages: products.map(product => ({
     kind: "matra",
     route: `/products/${product.slug}/`,
-    source: "main { h1 { page.data.title }; p { page.data.description } }",
+    template: "product",
     data: product,
   })),
 })
@@ -72,7 +76,9 @@ console.log(`Generated ${outputs.length} files`)
 ```
 
 Each page specifies `kind` (`"matra"` or `"markdown"`), a `route`, and a
-`source` string. Optional `data`, `layout`, and `document` fields provide page
+`source` string (or a named `template` instead of `source` for a Matra page).
+Templates compile once; `templates.product.document` identifies the template, while the
+page's `document` and `route` identify the article in runtime errors. Optional `data`, `layout`, and `document` fields provide page
 data, select a layout (or disable it with `layout: false`), and set the
 logical document path used for diagnostics and relative links. `layouts` and
 `components` map names to `{ source, document? }` objects.
@@ -82,6 +88,22 @@ Matra components are defined as `fn Name(props, children) { ... }` and return
 one document node. See the [site-generation contract](../../spec/site-generation.md)
 for the complete configuration schema, input rules, component behavior, and
 output guarantees.
+
+## Markdown and blog outputs
+
+The default Markdown behavior is unchanged. For frontmatter, GFM, math, heading IDs, TOC and
+excerpts, install the [optional unified preset](../markdown-unified/README.md) in the site
+and set `markdown: "unified"` (under `site` in file configuration).
+`generateSite({ markdown: async ({ body, document, metadata }) => ..., ... })` also accepts a
+custom hook returning a node sequence or `{ content: nodes, data: derivedFields }`.
+Supply `position.start.line` on link/image nodes relative to the body (first line is 1).
+Matra resolves and validates URLs after conversion and adds the frontmatter line offset.
+Raw HTML strings are never injected into the page.
+
+Set `publicDir: "public"` to copy files such as `public/favicon.ico` to `/favicon.ico`,
+alongside the existing `assets` mount. Set `notFound: "/404/"` to also publish that page's
+HTML at `/404.html` without breaking its regular route. Both outputs use the ordinary
+collision checks, symlink rejection, staging and stale-file manifest.
 
 ## Output safety
 

@@ -9,10 +9,11 @@
   --matra-accent: #587000;
   --matra-link: #285d4a;
   --matra-radius: 0.75rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--matra-font-body, ui-sans-serif, system-ui, sans-serif);
+  font-size: var(--matra-text-base, 100%);
   color: var(--matra-ink);
   background: var(--matra-paper);
-  line-height: 1.65;
+  line-height: var(--matra-leading, 1.65);
 }
 
 * {
@@ -52,17 +53,17 @@ h5,
 h6 {
   margin: 2.5rem 0 0.8rem;
   color: var(--matra-ink);
-  line-height: 1.15;
+  line-height: var(--matra-heading-leading, 1.15);
   letter-spacing: -0.025em;
 }
 h1 {
-  font-size: clamp(2.25rem, 7vw, 4.75rem);
+  font-size: var(--matra-text-h1, clamp(2.25rem, 7vw, 4.75rem));
 }
 h2 {
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  font-size: var(--matra-text-h2, clamp(1.6rem, 4vw, 2.5rem));
 }
 h3 {
-  font-size: 1.25rem;
+  font-size: var(--matra-text-h3, 1.25rem);
 }
 p,
 ul,
@@ -72,7 +73,7 @@ blockquote,
 pre,
 table,
 figure {
-  margin: 0 0 1.25rem;
+  margin: 0 0 calc(1.25 * var(--matra-space, 1rem));
 }
 p,
 li,
@@ -152,16 +153,16 @@ kbd,
 samp {
   padding: 0.12em 0.32em;
   border-radius: 0.25rem;
-  background: #e9ece5;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--matra-code-surface, #e9ece5);
+  font-family: var(--matra-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.9em;
 }
 pre {
   overflow-x: auto;
   padding: 1rem 1.25rem;
   border-radius: var(--matra-radius);
-  color: #eaf0eb;
-  background: #16211b;
+  color: var(--matra-pre-ink, #eaf0eb);
+  background: var(--matra-pre-surface, #16211b);
 }
 pre code {
   padding: 0;

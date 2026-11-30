@@ -1,0 +1,8 @@
+version: 1
+site:
+  components: components
+  defaultLayout: default
+  publicDir: public
+  notFound: /404/
+  data:
+    title: My blog

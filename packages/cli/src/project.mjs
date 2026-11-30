@@ -1,4 +1,4 @@
-import { copyFile, lstat, mkdir, readFile, writeFile } from "node:fs/promises"
+import { copyFile, cp, lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { toHTML } from "@matra/html"
 import { renderLiterateDocument } from "@matra/site-generation"
@@ -6,8 +6,28 @@ import { renderLiterateDocument } from "@matra/site-generation"
 const template = new URL("../templates/basic/", import.meta.url)
 const stylesheet = new URL(import.meta.resolve("@matra/styles/matra.css"))
 
-export async function initProject(directory) {
+export async function initProject(directory, name = "basic") {
   const root = resolve(directory)
+  if (name === "blog") {
+    const blog = new URL("../templates/blog/", import.meta.url)
+    await mkdir(root)
+    for (const file of await readdir(blog)) {
+      await cp(new URL(file, blog), join(root, file), {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+      })
+    }
+    await copyFile(new URL("gitignore", template), join(root, ".gitignore"))
+    await mkdir(join(root, "public"))
+    await copyFile(
+      new URL(import.meta.resolve("@matra/styles/prose.css")),
+      join(root, "public/prose.css"),
+    )
+    await copyFile(new URL("LICENSE", stylesheet), join(root, "public/prose.css.LICENSE"))
+    return root
+  }
+  if (name !== "basic") throw new Error(`Unknown project template: ${name}`)
   const files = [
     ["index.md", await readFile(new URL("index.md", template))],
     [".gitignore", await readFile(new URL("gitignore", template))],

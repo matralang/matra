@@ -5,7 +5,7 @@
 ## 状態と対象
 
 本書は、[共通ビルドエンジンの初期案](./desktop-app.ja.md)を補足します。
-段階1〜2のMVPは実装済みです。外部データ拡張、変更監視、公式サイトへの適用は将来案です。
+段階1〜2のMVPとCLIのローカルプレビューは実装済みです。外部データソースと公式サイトへの適用は将来案です。
 MVPの入力契約と設定例は本書の「MVPの実装契約」に従います。
 Desktopの初版を成立させる前提条件にはしません。
 
@@ -71,7 +71,7 @@ directoryをswapして公開します。出力内の予約ファイル`.matra-si
 予約ファイルは手動編集せず、routeの出力先にも使用できません。不正JSON・非対応version・重複パス・
 出力外へ逸脱するパス・symlink・想定外のファイル種別は診断にし、黙って一覧を捨てません。
 生成・検証・公開に失敗した場合は旧出力と一覧を維持します。
-外部拡張、watch、canonical URL生成、Desktop統合、公式サイト移行は含みません。
+外部データソース、canonical URL生成、Desktop統合、公式サイト移行は含みません。
 
 ## 再利用可能なMatra部品
 
@@ -160,9 +160,9 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
 ### 入力と互換性
 
 - `root`は既存のprojectディレクトリで、省略時は現在のディレクトリです。
-  `output`、`format`、`assets`、`basePath`、`data`、`defaultLayout`はファイル方式と同じ意味・既定値です。
+  `output`、`format`、`assets`、`publicDir`、`notFound`、`basePath`、`data`、`defaultLayout`はファイル方式と同じ意味・既定値です。
   outputにroot自身は指定できません。
-- `pages`は必須の配列で、各項目は`kind`（`matra`または`markdown`）、`route`、`source`、
+- `pages`は必須の配列で、各項目は`kind`（`matra`または`markdown`）、`route`、`source`（Matraでは`template`で代替可能）、
   省略可能な`layout`、`data`、`document`を持ちます。空配列も受理します。
   `layout: false`はlayoutを無効化し、未指定は`defaultLayout`を使います。
   `kind`は推測せず、Matra sourceのコンパイル失敗をMarkdownへfallbackしません。
@@ -181,7 +181,7 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
   そのIDは論理パス、metadataは`data`、contentは変換済みノードです。
   明示的な登録ページだけを公開し、収集文書は自動公開しません。
   重複IDや、収集文書の実パスと登録ソースの論理パスの重複は診断にします。
-- Markdown sourceは本文そのものです。FrontMatterをデータやrouteの指示として解釈せず、
+- 既定ではMarkdown sourceは本文そのものです。FrontMatterをデータやrouteの指示として解釈せず、
   fence内のMatra・JavaScriptも実行しません。ページ制御とdataはAPI引数に一本化します。
 - 未知のoption・入力key、不正data・route・layout参照は診断にします。
   site/page dataはplain objectで、有限数、文字列、boolean、null、密な配列、plain objectのみを受理し、
@@ -194,6 +194,43 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
 これはsite-generationとCore host APIの追加で、Matra Program・compiler sourceの文法、
 AST/data model、compiler ABIは変更しません。JS設定ファイルの自動実行、CLIからの新APIの自動検出、
 ファイル方式との暗黙merge、watch、JS/Python fenceの直接登録は対象外です。
+
+## ブログ公開のための拡張
+
+- `publicDir`配下の通常ファイルはパスを保って出力のルートへコピーします。
+  `assets`および出力とは別のディレクトリを指定します。相対リンク・ルート相対URLの解決、大小文字を無視した衝突、
+  symlinkの拒否、ステージング、manifestによる古いファイルの削除は共通です。
+- `notFound`には`/404/`などの登録済みルートを指定します。通常の出力を維持したまま、同じバイト列を
+  ルートの`404.html`にも出力します。flat形式で同一ファイルになる場合は一度だけ出力します。未登録ページは自動生成しません。
+- 直接登録の`templates`はlayoutと同じ`{ source, document? }`のmapです。論理パスの既定は`templates/<名前>.matra`です。
+  `kind: "matra"`のページは`source`と`template`の**どちらか一方**を指定します。コンパイルはテンプレートにつき一度で、
+  実行時の診断には元記事の`document`と`route`も含みます。
+- `site.markdown: unified`（JSでは`markdown: "unified"`）には、サイトにインストールした任意の
+  [公式プリセット](../packages/markdown-unified/README.md)を使います。言語コアや通常のビルドはunifiedを読み込みません。
+  GFM・MathML・重複しない見出しIDと、目次`toc`・抜粋`excerpt`を提供します。
+  生HTMLはテキストのまま、名前付きfenceも実行しません。
+- `generateSite()`にはプリセット名の代わりに`markdown({ body, document, metadata })`関数を渡せます（非同期可）。
+  変換はMarkdown文書ごとに一度です。`document`はproject相対パス、`metadata`は独立したコピーです。
+  変換指定時、直接登録のMarkdownは任意のYAML frontmatterを**データとしてのみ**解釈し、明示したページdataを優先します。
+  frontmatterやフックはルートを上書きしません。ファイル方式の既存の`site`制御は変わりません。
+- 戻り値はスカラー値と`{ tag, props, children }`からなるノード列、または`{ content: ノード列, data?: object }`です。
+  派生dataは`page.data`と`site.documents[].metadata`に渡し、重複時は元のメタデータを優先します。
+  文書の`route`は参照専用の場合`null`です。Matraが**全プラグイン適用後**の`href`・`src`を同じページ・アセットに対して検証します。
+  変換した参照専用文書も対象です。`position.start.line`は本文先頭を1とし、省略時は親の行（最上位は1）を使います。
+  診断時にはYAMLを含む元の行に戻します。フラグメントや外部URLの取得は行いません。フック失敗時は公開しません。
+- `matra site dev [--port PORT]`はファイル方式の入力を監視し、生成したルート・ファイルだけを配信します。
+  `matra init --template blog DIRECTORY`で動作する雛形を作れます。既存のディレクトリは上書きしません。
+
+`if`の分岐は最後の値だけを返します。テンプレート内で途中のタグ式を捨てる書き方には警告を出します。
+複数のタグを条件付きで出力するには、両方の分岐で配列を返し、親の中で展開します。
+
+```matra
+head {
+  ...if (page.data.published) {
+    [link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
+  } else { [] }
+}
+```
 
 ## 目的
 

@@ -189,6 +189,135 @@ test("Markdown never treats front matter or named fences as page controls or exe
   assert.deepEqual(await readdir(join(root, "dist")), [".matra-site-manifest.json", "index.html"])
 })
 
+test("a Markdown hook runs once per document before shared URL resolution and publication", async t => {
+  const root = await project(t)
+  await mkdir(join(root, "public"))
+  await writeFile(join(root, "public/logo.svg"), "<svg/>")
+  const inputs = options(root, [
+    {
+      kind: "markdown",
+      document: "posts/a.md",
+      route: "/",
+      data: { title: "Explicit" },
+      source: "---\r\ntitle: YAML\r\ntopic: Matra\r\n---\r\nbody",
+    },
+    {
+      kind: "matra",
+      document: "posts/b.matra",
+      route: "/next/",
+      data: { title: "Next" },
+      source: "p {}",
+    },
+  ])
+  inputs.publicDir = "public"
+  inputs.basePath = "/blog"
+  inputs.layouts.default.source = `html {
+    head { title { page.data.title } }
+    body { ...page.content; ...for (doc in site.documents) { section { aside { ...doc.content }; footer { doc.metadata.summary } } } }
+  }`
+  let calls = 0
+  inputs.markdown = async ({ body, document, metadata }) => {
+    calls++
+    assert.equal(body, "body")
+    assert.equal(document, "posts/a.md")
+    assert.deepEqual(metadata, { title: "Explicit", topic: "Matra" })
+    metadata.title = "Not shared"
+    return {
+      data: { summary: "Excerpt" },
+      content: [
+        {
+          tag: "a",
+          props: { href: "b.matra?q#section" },
+          children: [{ tag: "img", props: { src: "../public/logo.svg" }, children: [] }, "<text>"],
+        },
+      ],
+    }
+  }
+  await generateSite(inputs)
+  assert.equal(calls, 1)
+  const html = await text(root, "index.html")
+  assert.equal(
+    html.split('<a href="/blog/next/?q#section"><img src="/blog/logo.svg">&lt;text&gt;</a>')
+      .length - 1,
+    2,
+  )
+  assert.match(html, /<title>Explicit<\/title>/)
+  assert.match(html, /<footer>Excerpt<\/footer>/)
+  const manifest = await text(root, ".matra-site-manifest.json")
+  for (const [result, message] of [
+    ["<p>not nodes</p>", /expected Markdown nodes/],
+    [[{ tag: "p", props: {}, children: [{}] }], /invalid Markdown document node/],
+    [
+      [
+        {
+          tag: "img",
+          props: { src: "/missing.png" },
+          children: [],
+          position: { start: { line: 2 } },
+        },
+      ],
+      /posts\/a\.md:6 \(route \/\): local reference does not resolve/,
+    ],
+    [[{ tag: "a", props: { href: "javascript:void(0)" }, children: [] }], /invalid Markdown href/],
+  ]) {
+    await assert.rejects(generateSite({ ...inputs, markdown: () => result }), message)
+    assert.equal(await text(root, "index.html"), html)
+    assert.equal(await text(root, ".matra-site-manifest.json"), manifest)
+  }
+  const descriptor = {
+    get() {
+      assert.fail("must not invoke hook getter")
+    },
+    enumerable: true,
+  }
+  await assert.rejects(
+    generateSite(Object.defineProperty(inputs, "markdown", descriptor)),
+    /data properties/,
+  )
+})
+
+test("named templates compile once, warn about discarded nodes, and distinguish template and article diagnostics", async t => {
+  const root = await project(t)
+  const warn = t.mock.method(console, "warn", () => {})
+  const inputs = options(
+    root,
+    ["a", "b"].map(name => ({
+      kind: "matra",
+      template: "post",
+      route: `/${name}/`,
+      document: `articles/${name}.md`,
+      data: { title: name },
+    })),
+  )
+  inputs.templates = {
+    post: {
+      document: "views/post.matra",
+      source:
+        'section { if (true) { i { "discarded" }; b { page.data.title } }; ...if (true) { [em { "one" }, strong { "two" }] } else { [] } }',
+    },
+  }
+  await generateSite(inputs)
+  for (const name of ["a", "b"]) {
+    assert.match(
+      await text(root, `${name}/index.html`),
+      new RegExp(`<section><b>${name}</b><em>one</em><strong>two</strong></section>`),
+    )
+  }
+  assert.equal(warn.mock.callCount(), 1)
+  assert.match(warn.mock.calls[0].arguments[0], /views\/post\.matra:.*discards <i>.*\.\.\.if/)
+  inputs.templates.post.source = "section {\n"
+  await assert.rejects(generateSite(inputs), /views\/post\.matra:2:1/)
+  inputs.templates.post.source = "p { page.data.missing }"
+  await assert.rejects(
+    generateSite(inputs),
+    /articles\/a\.md \(route \/a\/\).*views\/post\.matra.*Unknown member: missing/,
+  )
+  inputs.pages[0].template = "missing"
+  await assert.rejects(generateSite(inputs), /unknown template/)
+  inputs.pages[0].source = "p {}"
+  await assert.rejects(generateSite(inputs), /template replaces source/)
+})
+
 test("reference document IDs and physical paths cannot ambiguously overlap registered sources", async t => {
   const root = await project(t)
   await mkdir(join(root, "content", "pages"), { recursive: true })

@@ -92,6 +92,29 @@ test("CLI initializes and builds an offline page outside the checkout without ex
   assert.equal(invoke(project, "build").status, 0)
 })
 
+test("the blog starter builds its post index, shared shell, styled article and Cloudflare Pages fallback offline", async t => {
+  const root = await temporary(t)
+  const created = invoke(root, "init", "--template", "blog", "blog")
+  assert.equal(created.status, 0, created.stderr)
+  assert.match(created.stdout, /matra site dev/)
+  const blog = join(root, "blog")
+  const built = invoke(blog, "site", "build")
+  assert.equal(built.status, 0, built.stderr)
+  const text = path => readFile(join(blog, path), "utf8")
+  assert.match(await text("dist/index.html"), /<a href="\/posts\/hello\/">Hello, Matra!<\/a>/)
+  assert.match(
+    await text("dist/posts/hello/index.html"),
+    /<article class="matra-prose"><h1>Hello, Matra!<\/h1>/,
+  )
+  assert.equal(
+    await text("dist/prose.css"),
+    await readFile(new URL(import.meta.resolve("@matra/styles/prose.css")), "utf8"),
+  )
+  assert.equal(await text("dist/404.html"), await text("dist/404/index.html"))
+  assert.match(await text("wrangler.toml"), /pages_build_output_dir = "\.\/dist"/)
+  assert.match(invoke(root, "init", "blog", "--template", "blog").stderr, /EEXIST/)
+})
+
 test("CLI embeds Matra SVG output inline in the generated HTML", async t => {
   const root = await temporary(t)
   const project = await initProject(join(root, "project"))
