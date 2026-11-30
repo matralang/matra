@@ -1,0 +1,14 @@
+fn Shell(props, children) {
+  html(lang="en") {
+    head {
+      meta(charset="utf-8") {}
+      meta(name="viewport" content="width=device-width, initial-scale=1") {}
+      title { props.title }
+      link(rel="stylesheet" href="/prose.css") {}
+    }
+    body {
+      header { a(href="/") { props.siteTitle } }
+      main { ...children }
+    }
+  }
+}

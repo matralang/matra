@@ -1,5 +1,6 @@
 export {
   buildSite,
+  buildSitePreview,
   generateSite,
   getSiteProgramDocuments,
   renderLiterateDocument,

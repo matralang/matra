@@ -41,6 +41,9 @@ console.log(`Generated ${outputs.length} files`)
 生成し、生成fileのpathを返します。`matra.site.yaml`、`matra.site.json`、
 `matra.site.matra`は同じversioned schemaを使用します。
 
+`buildSitePreview(directory)`は同じビルドを実行し、ローカル配信用に`files`、
+`outputDirectory`、`routes`（ルートから出力相対パスへのmap）、`basePath`、`notFound`を返します。
+
 ## JavaScriptからの直接登録
 
 ページdataがすでにJavaScriptにあり、中間fileを作らずMatraに直接渡す場合は
@@ -60,10 +63,11 @@ const outputs = await generateSite({
   layouts: {
     default: { source: "html { head {}; body { ...page.content } }" },
   },
+  templates: { product: { source: "main { h1 { page.data.title }; p { page.data.description } }" } },
   pages: products.map(product => ({
     kind: "matra",
     route: `/products/${product.slug}/`,
-    source: "main { h1 { page.data.title }; p { page.data.description } }",
+    template: "product",
     data: product,
   })),
 })
@@ -71,7 +75,9 @@ console.log(`Generated ${outputs.length} files`)
 ```
 
 各ページは`kind`（`"matra"`または`"markdown"`）、`route`、`source`文字列を
-指定します。`data`、`layout`、`document`は任意で、ページdata、使用layout
+指定します。Matraページでは`source`の代わりに名前付き`template`を指定できます。
+テンプレートは一度だけコンパイルし、その`document`と記事側の`document`・`route`を区別して診断します。
+`data`、`layout`、`document`は任意で、ページdata、使用layout
 （`layout: false`で無効化可能）、diagnosticと相対link解決に使う論理文書pathを
 指定します。`layouts`と`components`は名前から`{ source, document? }`へのmapです。
 
@@ -79,6 +85,24 @@ console.log(`Generated ${outputs.length} files`)
 Matra部品は`fn Name(props, children) { ... }`で定義し、単一の文書nodeを返します。
 設定schema、入力規則、部品の動作、出力保証の詳細は
 [サイト生成の契約](../../spec/site-generation.ja.md)を参照してください。
+
+## Markdownとブログの出力
+
+既定のMarkdown変換はそのままです。サイトに`npm install @matra/markdown-unified`し、
+`markdown: "unified"`（ファイル設定では`site.markdown`）を指定すると、
+YAML frontmatter・GFM・数式（MathML）・見出しID・目次・抜粋を利用できます。
+目次は`page.data.toc`、抜粋は`page.data.excerpt`から参照できます。
+独自構文が必要な場合だけ[公式プリセット](../markdown-unified/README.md)にプラグインを渡してください。
+
+`generateSite()`の`markdown`には`async ({ body, document, metadata }) => ...`も指定できます。
+戻り値は文書ノード列、または`{ content: ノード列, data: 派生フィールド }`です。
+リンク・画像に本文先頭を1とする`position.start.line`を付けると、Matraが変換後のURLを検証し、
+frontmatterを含めた元記事の行番号を報告します。HTML文字列をそのまま挿入することはありません。
+
+`publicDir: "public"`は、従来の`assets`とは別に`public/favicon.ico`を`/favicon.ico`のように
+元のパスで公開します。`notFound: "/404/"`は、指定ページの通常のルートを残しながら
+同じHTMLを`/404.html`にも出力します。どちらも既存の衝突・symlink検証、ステージング、
+manifestによる不要ファイルの削除の対象です。
 
 ## 出力の安全性
 

@@ -1,0 +1,34 @@
+{
+  "name": "@matra/markdown-unified",
+  "version": "0.1.0",
+  "description": "Official unified Markdown preset for Matra site generation",
+  "type": "module",
+  "exports": "./src/index.mjs",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "build": "node --check src/index.mjs",
+    "check": "pnpm run build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "github-slugger": "^2.0.0",
+    "mdast-util-to-string": "^4.0.0",
+    "property-information": "^7.2.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "vfile": "^6.0.3"
+  },
+  "devDependencies": {
+    "@matra/site-generation": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT"
+}

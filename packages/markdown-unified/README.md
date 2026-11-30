@@ -1,0 +1,64 @@
+# @matra/markdown-unified
+
+The official, optional Markdown preset for `@matra/site-generation`. Install it **in the site project**,
+not in the language core or globally alongside the CLI:
+
+```sh
+npm install @matra/markdown-unified
+```
+
+In a file-based site, set `site.markdown: unified`. In JavaScript, pass `markdown: "unified"` to
+`generateSite()`, or use the factory to add trusted plugins:
+
+```js
+import { createUnifiedMarkdown } from "@matra/markdown-unified"
+import { generateSite } from "@matra/site-generation"
+
+await generateSite({
+  markdown: createUnifiedMarkdown(),
+  layouts: { post: { source: "html { head { title { page.data.title } }; body { article.matra-prose { ...page.content } } }" } },
+  defaultLayout: "post",
+  pages: [{
+    kind: "markdown", document: "posts/first.md", route: "/first/",
+    source: "---\ntitle: First post\n---\n## Energy\n\nThe equation is $E=mc^2$.",
+  }],
+})
+```
+
+The site engine reads optional YAML frontmatter. The preset adds GFM (including tables, task lists
+and strikethrough), inline and display math as MathML (no client JS or KaTeX stylesheet), and heading IDs.
+`page.data.toc` is an ordered list of `{ depth, title, id, href }` for `h1`–`h6`.
+Heading IDs support Unicode, distinguish duplicate titles and preserve IDs assigned by plugins.
+`page.data.excerpt` is the first top-level paragraph as text, or the paragraphs preceding a standalone
+`<!--more-->`. Whitespace is collapsed; after 180 Unicode code points an ellipsis is appended.
+These fields are also available on `site.documents` entries as `metadata.toc` and `metadata.excerpt`.
+
+The hook returns document nodes, **not HTML**. Source HTML is escaped as text; code fences are not
+executed. Plugins are trusted build-time JavaScript, not a way to turn on arbitrary article HTML.
+Pass unified plugin lists as `remarkPlugins` (Markdown tree) or `rehypePlugins` (HTML tree).
+The VFile has the logical article path and `file.data.metadata`. Plugin diagnostics fail the build.
+
+For example, a site can allow **one specific embed** by replacing a standalone link in a rehype plugin:
+
+```js
+function featuredDemo() {
+  const allowed = "https://video.example/embed/introduction"
+  return tree => {
+    for (const paragraph of tree.children) {
+      const link = paragraph.children?.[0]
+      if (paragraph.tagName !== "p" || paragraph.children.length !== 1 ||
+          link?.tagName !== "a" || link.properties.href !== allowed) continue
+      paragraph.children = [{
+        type: "element", tagName: "iframe", position: link.position, children: [],
+        properties: { src: allowed, title: "Introduction", loading: "lazy", sandbox: "" },
+      }]
+    }
+  }
+}
+
+const markdown = createUnifiedMarkdown({ rehypePlugins: [featuredDemo] })
+```
+
+Keep original node positions when replacing links or images. Matra resolves their URLs after **all**
+plugins and reports the original filename and line. Legacy cards, embeds, ads and analytics remain
+site-specific. See the [site contract](../../spec/site-generation.md) / [日本語](../../spec/site-generation.ja.md).

@@ -100,6 +100,7 @@ matra build
 
 ```text
 matra init DIRECTORY
+matra init --template blog DIRECTORY
 matra build
 matra install [DOCUMENT] [--yes]
 matra deps install [DOCUMENT] [--yes]
@@ -107,6 +108,7 @@ matra deps install (npm|python) DOCUMENT [--yes]
 matra deps update (npm|python) DOCUMENT [--yes]
 matra site install [--yes]
 matra site build
+matra site dev [--port PORT]
 matra dev [--port PORT]
 matra --version
 ```
@@ -125,6 +127,13 @@ The CLI also supports a declarative site-generation workflow. Create
 routes under `dist/`. See the
 [site-generation contract](../../spec/site-generation.md) for the
 configuration schema and limits.
+
+For a working blog, run `matra init --template blog my-blog`, `cd my-blog`, then `matra site dev`.
+The starter includes a post index, shared shell, article template and scoped stylesheet, public
+files, and Cloudflare Pages configuration for `dist/404.html`. Preview watches the configuration
+and its article, template, component and asset directories, including additions and deletions.
+Only generated routes and files are served (including the configured `basePath` and custom 404);
+untracked files in the output directory are not exposed. Refresh the browser after editing.
 
 ## Security notes
 

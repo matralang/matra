@@ -4,10 +4,12 @@
   "description": "Classless base stylesheet for semantic HTML rendered by Matra",
   "type": "module",
   "exports": {
-    "./matra.css": "./matra.css"
+    "./matra.css": "./matra.css",
+    "./prose.css": "./prose.css"
   },
   "files": [
     "matra.css",
+    "prose.css",
     "README.md",
     "LICENSE"
   ],

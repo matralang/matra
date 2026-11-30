@@ -11,9 +11,11 @@ import {
   rmdir,
   writeFile,
 } from "node:fs/promises"
+import { createRequire } from "node:module"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { pathToFileURL } from "node:url"
 import { types } from "node:util"
-import { evaluateStatic, parse, staticValueToAST } from "@matra/core"
+import { evaluateStatic, isMatraAST, parse, staticValueToAST } from "@matra/core"
 import {
   buildLiterate,
   buildMatraComponent,
@@ -22,7 +24,7 @@ import {
 } from "@matra/core/experimental/literate"
 import { toHTML } from "@matra/html"
 import { load as loadYaml } from "js-yaml"
-import { markdownToNodes } from "./markdown.mjs"
+import { isSafeMarkdownUrl, markdownToNodes } from "./markdown.mjs"
 
 const CONFIG_NAMES = ["matra.site.yaml", "matra.site.json", "matra.site.matra"]
 const SITE_KEYS = new Set(["route", "layout", "data"])
@@ -42,11 +44,15 @@ export async function renderLiterateDocument(markdown, options = {}) {
 }
 
 export async function buildSite(directory) {
-  const site = await loadSite(resolve(directory))
+  return (await buildSitePreview(directory)).files
+}
+
+export async function buildSitePreview(directory, onInputs) {
+  const site = await loadSite(resolve(directory), onInputs)
   const { root, settings } = site
   const components = []
   if (settings.componentsDirectory) {
-    for (const path of await walkFiles(settings.componentsDirectory)) {
+    for (const path of await walkFiles(settings.componentsDirectory, settings.observeDirectory)) {
       if (!path.endsWith(".matra")) continue
       components.push({
         source: await readFile(path, "utf8"),
@@ -54,14 +60,29 @@ export async function buildSite(directory) {
       })
     }
   }
-  return generateLoadedSite({ ...site, components })
+  const result = await generateLoadedSite({ ...site, components })
+  return {
+    ...result,
+    outputDirectory: settings.outputDirectory,
+    basePath: settings.basePath,
+    notFound: settings.notFound,
+  }
 }
 
-async function generateLoadedSite({ root, settings, documents, layouts, pages, components }) {
+async function generateLoadedSite({
+  root,
+  settings,
+  documents,
+  layouts,
+  pages,
+  components,
+  templates = new Map(),
+}) {
   settings.components = []
   const names = new Set()
   for (const source of components) {
     const component = await buildMatraComponent(source.source, { document: source.document })
+    warnDiscardedNodes(component.entry)
     if (source.name !== undefined && source.name !== component.name) {
       throw new Error(`${source.document}: component name must match '${source.name}'`)
     }
@@ -72,56 +93,187 @@ async function generateLoadedSite({ root, settings, documents, layouts, pages, c
     names.add(key)
     settings.components.push(component)
   }
-  const assets = settings.assetsDirectory ? await collectAssets(settings.assetsDirectory) : []
+  const assets = [
+    ...(settings.assetsDirectory
+      ? await collectAssets(settings.assetsDirectory, "assets", settings.observeDirectory)
+      : []),
+    ...(settings.publicDirectory
+      ? await collectAssets(settings.publicDirectory, "", settings.observeDirectory)
+      : []),
+  ]
   const outputPlan = planOutput(pages, assets, settings)
   settings.routes = new Map(pages.map(page => [page.path, page.route]))
   settings.routesByRoute = new Set(pages.map(page => page.route))
-  settings.assetFiles = new Set(assets.map(asset => resolve(asset.source)))
-  settings.assetOutputs = new Set(assets.map(asset => `/${asset.output.split(sep).join("/")}`))
+  settings.assetFiles = new Map(
+    assets.map(asset => [asset.source, `/${asset.output.split(sep).join("/")}`]),
+  )
+  settings.assetOutputs = new Set(settings.assetFiles.values())
   await validateOutput(root, settings.outputDirectory, { files: [] })
-  settings.documents = documents.map(document => ({
-    id: document.id,
-    path: document.id,
-    metadata: document.metadataIsData ? document.metadata : metadataValues(document.metadata),
-    content: markdownToNodes(
-      document.body,
-      settings.routes.has(document.path)
-        ? {
-            resolveLink: (href, kind) => resolveMarkdownLink(href, kind, document, settings),
-          }
-        : {},
-    ),
-  }))
-  for (const layout of layouts.values()) {
-    layout.bundle = await buildTemplate(layout, root)
+  const transform =
+    settings.markdown === "unified" ? await loadUnifiedPreset(root) : settings.markdown
+  const pagesByPath = new Map(pages.map(page => [page.path, page]))
+  settings.documents = []
+  for (const document of documents) {
+    const page = pagesByPath.get(document.path)
+    const metadata =
+      page && (transform || document.metadataIsData) ? page.data : metadataValues(document.metadata)
+    const { content, data } = await convertMarkdown(document, page, settings, transform, metadata)
+    if (page) {
+      page.content = content
+      page.data = { ...data, ...page.data }
+    }
+    settings.documents.push({
+      id: document.id,
+      path: document.id,
+      route: page?.route ?? null,
+      metadata: { ...data, ...metadata },
+      content,
+    })
+  }
+  for (const template of [...layouts.values(), ...templates.values()]) {
+    template.bundle = await buildTemplate(template, root)
   }
   for (const page of pages) {
     if (page.kind === "program") {
-      page.bundle = await buildTemplate(page, root)
+      page.bundle = page.template
+        ? templates.get(page.template).bundle
+        : await buildTemplate(page, root)
     }
   }
 
   const rendered = []
   for (const page of pages) {
-    const content = await renderPage(page, settings)
-    const document = page.layout
-      ? await renderLayout(layouts.get(page.layout), content, page, settings)
-      : content
-    assertCompleteDocument(document, page.path)
-    rendered.push({
-      path: outputPlan.routes.get(page.route),
-      content: `<!doctype html>\n${toHTML(document, { basePath: settings.basePath })}\n`,
-    })
+    try {
+      const content = await renderPage(page, settings)
+      const document = page.layout
+        ? await renderLayout(layouts.get(page.layout), content, page, settings)
+        : content
+      assertCompleteDocument(document, page.path)
+      const html = `<!doctype html>\n${toHTML(document, { basePath: settings.basePath })}\n`
+      rendered.push({ path: outputPlan.routes.get(page.route), content: html })
+      if (page.route === settings.notFound && outputPlan.routes.get(page.route) !== "404.html") {
+        rendered.push({ path: "404.html", content: html })
+      }
+    } catch (error) {
+      error.message = `${page.document} (route ${page.route}): ${error.message}`
+      throw error
+    }
   }
   for (const asset of assets) rendered.push({ path: asset.output, content: asset.content })
   await publish(root, settings.outputDirectory, rendered)
-  return rendered.map(file => join(settings.outputDirectory, file.path))
+  return {
+    files: rendered.map(file => join(settings.outputDirectory, file.path)),
+    routes: outputPlan.routes,
+  }
 }
 
-function buildTemplate(template, root) {
-  return template.sourceKind === "matra"
-    ? buildMatraProgram(template.source, { document: template.document })
-    : buildLiterate(template.source, { document: template.document, moduleRoot: root })
+async function buildTemplate(template, root) {
+  const bundle =
+    template.sourceKind === "matra"
+      ? await buildMatraProgram(template.source, { document: template.document })
+      : await buildLiterate(template.source, { document: template.document, moduleRoot: root })
+  warnDiscardedNodes(bundle.entry)
+  return bundle
+}
+
+function warnDiscardedNodes(entry) {
+  if (!entry.source.includes("if")) return
+  let syntax
+  try {
+    syntax = parse(entry.source)
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error
+    console.warn(`${entry.document}: template warning check unavailable: ${error.message}`)
+    return
+  }
+  function visit(value) {
+    if (!value || typeof value !== "object") return
+    if (value.kind === "if") {
+      for (const branch of [value.thenBody, value.elseBody]) {
+        for (const statement of branch.slice(0, -1)) {
+          if (statement.kind === "expression" && statement.expression.kind === "node") {
+            console.warn(
+              `${entry.document}: if branch discards <${statement.expression.tag}>. Use ...if with an array to emit multiple nodes.`,
+            )
+          }
+        }
+      }
+    }
+    Object.values(value).forEach(visit)
+  }
+  visit(syntax)
+}
+
+async function loadUnifiedPreset(root) {
+  let path
+  try {
+    path = createRequire(join(root, "package.json")).resolve("@matra/markdown-unified")
+  } catch (error) {
+    if (error.code !== "MODULE_NOT_FOUND") throw error
+    throw new Error(
+      "markdown: unified requires @matra/markdown-unified installed in the site project",
+      { cause: error },
+    )
+  }
+  const { createUnifiedMarkdown } = await import(pathToFileURL(path).href)
+  return createUnifiedMarkdown()
+}
+
+async function convertMarkdown(document, page, settings, transform, metadata) {
+  const path = relative(settings.root, document.path).split(sep).join("/")
+  const firstLine = document.bodyLine
+  const location = line => `${path}:${firstLine + line - 1}${page ? ` (route ${page.route})` : ""}`
+  let result
+  if (transform) {
+    try {
+      result = await transform({
+        body: document.body,
+        document: path,
+        metadata: structuredClone(metadata),
+      })
+    } catch (error) {
+      throw new Error(`${location(error?.line ?? 1)}: ${error?.message ?? String(error)}`, {
+        cause: error,
+      })
+    }
+    assertPlainData(result, `${location(1)}: Markdown transform result`)
+    result = structuredClone(result)
+  } else {
+    result = markdownToNodes(document.body)
+  }
+  const { content, data = {} } = Array.isArray(result) ? { content: result } : (result ?? {})
+  if (!Array.isArray(content) || !isRecord(data)) {
+    throw new TypeError(
+      `${location(1)}: expected Markdown nodes or { content: nodes, data?: object }`,
+    )
+  }
+  function resolveNode(node, parentLine) {
+    if (node === null || ["string", "number", "boolean"].includes(typeof node)) return node
+    if (!isMatraAST(node))
+      throw new TypeError(`${location(parentLine)}: invalid Markdown document node`)
+    const line = node.position?.start?.line ?? parentLine
+    if (!Number.isSafeInteger(line) || line < 1)
+      throw new TypeError(`${location(parentLine)}: invalid Markdown node line`)
+    const props = { ...node.props }
+    for (const name of ["href", "src"]) {
+      if (!Object.hasOwn(props, name)) continue
+      const href = props[name]
+      if (typeof href !== "string" || !isSafeMarkdownUrl(href)) {
+        throw new TypeError(`${location(line)}: invalid Markdown ${name}: ${href}`)
+      }
+      if (page || transform) {
+        props[name] = resolveMarkdownLink(
+          href,
+          name === "src" ? "image" : "link",
+          document,
+          settings,
+          location(line),
+        )
+      }
+    }
+    return { tag: node.tag, props, children: node.children.map(child => resolveNode(child, line)) }
+  }
+  return { content: content.map(node => resolveNode(node, 1)), data }
 }
 
 export async function generateSite(options) {
@@ -132,6 +284,7 @@ export async function generateSite(options) {
   for (const directory of [
     ...settings.documentDirectories,
     ...(settings.assetsDirectory ? [settings.assetsDirectory] : []),
+    ...(settings.publicDirectory ? [settings.publicDirectory] : []),
   ]) {
     assertInputOutputSeparation(directory, settings.outputDirectory)
     await assertDirectory(root, directory)
@@ -140,6 +293,7 @@ export async function generateSite(options) {
   const logicalPaths = new Set([
     ...site.pages.map(page => page.path.toLowerCase()),
     ...[...site.layouts.values()].map(layout => layout.path.toLowerCase()),
+    ...[...site.templates.values()].map(template => template.path.toLowerCase()),
     ...site.components.map(component => component.path.toLowerCase()),
   ])
   for (const document of documents) {
@@ -152,22 +306,35 @@ export async function generateSite(options) {
     const id = page.document
     if (ids.has(id.toLowerCase())) throw new Error(`Duplicate document ID ignoring case: ${id}`)
     ids.add(id.toLowerCase())
+    const parsed = settings.markdown
+      ? parseFrontMatter(page.body, id, page.route)
+      : { body: page.body, bodyLine: 1, metadata: {} }
+    page.data = { ...parsed.metadata, ...page.data }
     documents.push({
       id,
       path: page.path,
-      body: page.body,
+      body: parsed.body,
+      bodyLine: parsed.bodyLine,
       metadata: page.data,
       metadataIsData: true,
     })
   }
   documents.sort((left, right) => left.id.localeCompare(right.id, "en"))
-  return generateLoadedSite({ ...site, documents })
+  return (await generateLoadedSite({ ...site, documents })).files
 }
 
 function normalizeDirectSite(input) {
-  if (!isRecord(input)) throw new TypeError("generateSite options must be an object")
-  assertPlainData(input, "generateSite options")
-  const options = structuredClone(input)
+  if (types.isProxy(input) || !isRecord(input))
+    throw new TypeError("generateSite options must be an object")
+  const descriptors = Object.getOwnPropertyDescriptors(input)
+  const transform =
+    descriptors.markdown?.enumerable && typeof descriptors.markdown.value === "function"
+      ? descriptors.markdown.value
+      : undefined
+  if (transform) delete descriptors.markdown
+  const data = Object.defineProperties({}, descriptors)
+  assertPlainData(data, "generateSite options")
+  const options = structuredClone(data)
   rejectUnknownKeys(
     options,
     new Set([
@@ -175,11 +342,15 @@ function normalizeDirectSite(input) {
       "output",
       "format",
       "assets",
+      "publicDir",
+      "notFound",
+      "markdown",
       "basePath",
       "data",
       "defaultLayout",
       "pages",
       "layouts",
+      "templates",
       "components",
       "documents",
     ]),
@@ -190,11 +361,23 @@ function normalizeDirectSite(input) {
   }
   const root = resolve(options.root ?? process.cwd())
   const siteOptions = Object.fromEntries(
-    ["output", "format", "assets", "basePath", "data", "defaultLayout", "documents"]
+    [
+      "output",
+      "format",
+      "assets",
+      "publicDir",
+      "notFound",
+      "markdown",
+      "basePath",
+      "data",
+      "defaultLayout",
+      "documents",
+    ]
       .filter(key => Object.hasOwn(options, key))
       .map(key => [key, options[key]]),
   )
   const settings = normalizeSettings({ version: 1, site: siteOptions }, root)
+  if (transform) settings.markdown = transform
   if (settings.outputDirectory === root) throw new Error("site.output must not be the project root")
   const documentDirectories =
     typeof options.documents === "string" ? [options.documents] : (options.documents ?? [])
@@ -202,7 +385,8 @@ function normalizeDirectSite(input) {
   const documents = new Set()
   const sourceEntry = (entry, fallback, label) => {
     if (!isRecord(entry)) throw new TypeError(`${label} must be an object`)
-    if (typeof entry.source !== "string") throw new TypeError(`${label}.source must be a string`)
+    if (!Object.hasOwn(entry, "template") && typeof entry.source !== "string")
+      throw new TypeError(`${label}.source must be a string`)
     const document = entry.document === undefined ? fallback : entry.document
     if (
       typeof document !== "string" ||
@@ -240,6 +424,7 @@ function normalizeDirectSite(input) {
     )
   }
   const layouts = namedSources(options.layouts, "layouts")
+  const templates = namedSources(options.templates, "templates")
   selectedLayout(undefined, settings.defaultLayout, layouts, "defaultLayout")
   const components = [...namedSources(options.components, "components").values()]
   if (!Array.isArray(options.pages)) throw new TypeError("pages must be an array")
@@ -248,21 +433,19 @@ function normalizeDirectSite(input) {
     if (!isRecord(entry)) throw new TypeError(`${label} must be an object`)
     rejectUnknownKeys(
       entry,
-      new Set(["kind", "route", "source", "layout", "data", "document"]),
+      new Set(["kind", "route", "source", "template", "layout", "data", "document"]),
       label,
     )
     if (!["matra", "markdown"].includes(entry.kind))
       throw new TypeError(`${label}.kind must be 'matra' or 'markdown'`)
     if (typeof entry.route !== "string") throw new TypeError(`${label}.route must be a string`)
-    const controls = siteControls(
-      {
-        site: {
-          ...(Object.hasOwn(entry, "layout") ? { layout: entry.layout } : {}),
-          ...(Object.hasOwn(entry, "data") ? { data: entry.data } : {}),
-        },
-      },
-      label,
-    )
+    if (Object.hasOwn(entry, "template")) {
+      if (entry.kind !== "matra" || Object.hasOwn(entry, "source")) {
+        throw new TypeError(`${label}: template replaces source on a matra page only`)
+      }
+      if (!templates.has(entry.template))
+        throw new TypeError(`${label}: unknown template '${entry.template}'`)
+    }
     const route = normalizeRoute(entry.route, settings.format, label)
     const stem = route === "/" ? "index" : route.slice(1).replace(/\/$/, "")
     const source = sourceEntry(
@@ -270,18 +453,28 @@ function normalizeDirectSite(input) {
       `pages/${stem}.${entry.kind === "matra" ? "matra" : "md"}`,
       label,
     )
+    const controls = siteControls(
+      {
+        site: {
+          ...(Object.hasOwn(entry, "layout") ? { layout: entry.layout } : {}),
+          ...(Object.hasOwn(entry, "data") ? { data: entry.data } : {}),
+        },
+      },
+      `${source.document} (route ${route})`,
+    )
     return {
       ...source,
       kind: entry.kind === "matra" ? "program" : "markdown",
       id: source.document,
       body: entry.source,
+      template: entry.template,
       route,
       data: controls.data ?? {},
       layout: selectedLayout(controls.layout, settings.defaultLayout, layouts, source.document),
     }
   })
   sortAndValidateRoutes(pages)
-  return { root, settings, layouts, pages, components }
+  return { root, settings, layouts, templates, pages, components }
 }
 
 function assertInputOutputSeparation(input, output) {
@@ -302,24 +495,30 @@ export async function getSiteProgramDocuments(directory) {
   ].sort((left, right) => left.localeCompare(right, "en"))
 }
 
-async function loadSite(root) {
+async function loadSite(root, onInputs) {
+  for (const name of CONFIG_NAMES) onInputs?.(join(root, name))
   const config = await readConfig(root)
   const settings = normalizeSettings(config, root)
-  for (const input of [
+  const inputs = [
     settings.pagesDirectory,
     ...settings.documentDirectories,
     settings.layoutsDirectory,
     ...(settings.componentsDirectory ? [settings.componentsDirectory] : []),
     ...(settings.assetsDirectory ? [settings.assetsDirectory] : []),
-  ]) {
+    ...(settings.publicDirectory ? [settings.publicDirectory] : []),
+  ]
+  for (const input of inputs) {
     assertInputOutputSeparation(input, settings.outputDirectory)
+    onInputs?.(input)
   }
+  if (onInputs) settings.observeDirectory = path => onInputs(path, true)
   await Promise.all([
     assertDirectory(root, settings.pagesDirectory),
     ...settings.documentDirectories.map(path => assertDirectory(root, path)),
     assertDirectory(root, settings.layoutsDirectory, { optional: true }),
     ...(settings.componentsDirectory ? [assertDirectory(root, settings.componentsDirectory)] : []),
     ...(settings.assetsDirectory ? [assertDirectory(root, settings.assetsDirectory)] : []),
+    ...(settings.publicDirectory ? [assertDirectory(root, settings.publicDirectory)] : []),
   ])
   const documents = await collectDocuments(root, settings)
   const layouts = await collectLayouts(root, settings)
@@ -375,6 +574,9 @@ function normalizeSettings(config, root) {
       "output",
       "format",
       "assets",
+      "publicDir",
+      "notFound",
+      "markdown",
       "basePath",
       "data",
     ]),
@@ -412,6 +614,25 @@ function normalizeSettings(config, root) {
   const outputDirectory = resolveDirectory(site.output, "output", "dist")
   const assetsDirectory =
     site.assets === undefined ? undefined : resolveDirectory(site.assets, "assets", site.assets)
+  const publicDirectory =
+    site.publicDir === undefined
+      ? undefined
+      : resolveDirectory(site.publicDir, "publicDir", site.publicDir)
+  if (
+    assetsDirectory &&
+    publicDirectory &&
+    (assetsDirectory === publicDirectory ||
+      assetsDirectory.startsWith(`${publicDirectory}${sep}`) ||
+      publicDirectory.startsWith(`${assetsDirectory}${sep}`))
+  ) {
+    throw new TypeError("site.publicDir and site.assets must not overlap")
+  }
+  if (site.markdown !== undefined && site.markdown !== "unified") {
+    throw new TypeError("site.markdown must be 'unified'")
+  }
+  if (site.notFound !== undefined && typeof site.notFound !== "string") {
+    throw new TypeError("site.notFound must be a page route")
+  }
   if (site.format !== undefined && !["directory", "flat"].includes(site.format)) {
     throw new TypeError("site.format must be 'directory' or 'flat'")
   }
@@ -436,6 +657,12 @@ function normalizeSettings(config, root) {
     componentsDirectory,
     outputDirectory,
     assetsDirectory,
+    publicDirectory,
+    notFound:
+      site.notFound === undefined
+        ? undefined
+        : normalizeRoute(site.notFound, format, "site.notFound"),
+    markdown: site.markdown,
     defaultLayout: site.defaultLayout === undefined ? false : site.defaultLayout,
     format,
     basePath,
@@ -463,9 +690,10 @@ async function assertDirectory(root, path, { optional = false } = {}) {
   return true
 }
 
-async function walkFiles(directory) {
+async function walkFiles(directory, observeDirectory) {
   const results = []
   async function visit(current) {
+    observeDirectory?.(current)
     const entries = await readdir(current, { withFileTypes: true })
     entries.sort((left, right) => left.name.localeCompare(right.name, "en"))
     for (const entry of entries) {
@@ -484,7 +712,7 @@ async function collectDocuments(root, settings) {
   const ids = new Map()
   for (const directory of settings.documentDirectories) {
     await assertDirectory(root, directory)
-    for (const path of await walkFiles(directory)) {
+    for (const path of await walkFiles(directory, settings.observeDirectory)) {
       if (!path.endsWith(".md") || path.endsWith(".matra.md")) continue
       const id = relative(directory, path).split(sep).join("/")
       const key = id.toLocaleLowerCase("en-US")
@@ -500,6 +728,7 @@ async function collectDocuments(root, settings) {
         path,
         source,
         body: parsed.body,
+        bodyLine: parsed.bodyLine,
         metadata: parsed.metadata,
       })
     }
@@ -511,7 +740,7 @@ async function collectDocuments(root, settings) {
 async function collectLayouts(root, settings) {
   const layouts = new Map()
   if (!(await assertDirectory(root, settings.layoutsDirectory, { optional: true }))) return layouts
-  for (const path of await walkFiles(settings.layoutsDirectory)) {
+  for (const path of await walkFiles(settings.layoutsDirectory, settings.observeDirectory)) {
     if (!path.endsWith(".matra.md")) continue
     const name = relative(settings.layoutsDirectory, path)
       .split(sep)
@@ -536,7 +765,7 @@ async function collectLayouts(root, settings) {
 
 async function collectPages(root, settings, documents, layouts) {
   const pages = []
-  for (const path of await walkFiles(settings.pagesDirectory)) {
+  for (const path of await walkFiles(settings.pagesDirectory, settings.observeDirectory)) {
     if (path.endsWith(".matra.md")) {
       const source = await readFile(path, "utf8")
       const frontMatter = parseFrontMatter(source, path)
@@ -560,9 +789,8 @@ async function collectPages(root, settings, documents, layouts) {
     if (!path.endsWith(".md")) continue
     const document = documents.find(entry => entry.path === path)
     if (!document) throw new Error(`Page document was not collected: ${path}`)
-    const parsed = parseFrontMatter(document.source, path)
-    const controls = siteControls(parsed.metadata, path)
-    const metadata = metadataValues(parsed.metadata)
+    const controls = siteControls(document.metadata, path)
+    const metadata = metadataValues(document.metadata)
     if (controls.data && Object.keys(metadata).length) {
       throw new Error(`${path}: use either site.data or ordinary front matter values, not both`)
     }
@@ -572,8 +800,7 @@ async function collectPages(root, settings, documents, layouts) {
       id,
       path,
       source: document.source,
-      body: parsed.body,
-      document,
+      document: relative(root, path).split(sep).join("/"),
       data: controls.data ?? metadata,
       route: normalizeRoute(controls.route ?? routeFromId(id), settings.format, path),
       layout: selectedLayout(controls.layout, settings.defaultLayout, layouts, path),
@@ -593,24 +820,29 @@ function sortAndValidateRoutes(pages) {
   }
 }
 
-function parseFrontMatter(source, path) {
+function parseFrontMatter(source, path, route) {
   const opening = /^(?:\uFEFF)?---[ \t]*\r?\n/.exec(source)
-  if (!opening) return { present: false, metadata: {}, body: source }
+  if (!opening) return { present: false, metadata: {}, body: source, bodyLine: 1 }
   const rest = source.slice(opening[0].length)
   const closing = /(?:^|\r?\n)---[ \t]*(?:\r?\n|$)/.exec(rest)
-  if (!closing) throw new SyntaxError(`${path}: unclosed YAML front matter`)
+  const at = line => `${path}:${line}${route ? ` (route ${route})` : ""}`
+  if (!closing) throw new SyntaxError(`${at(1)}: unclosed YAML front matter`)
   const yaml = rest.slice(0, closing.index)
   let metadata
   try {
     metadata = loadYaml(yaml)
   } catch (error) {
-    throw new SyntaxError(`${path}: invalid YAML front matter: ${error.message}`, { cause: error })
+    throw new SyntaxError(
+      `${at((error.mark?.line ?? 0) + 2)}: invalid YAML front matter: ${error.message}`,
+      { cause: error },
+    )
   }
-  assertPlainData(metadata, `${path} front matter`)
   if (metadata === undefined) metadata = {}
-  if (!isRecord(metadata)) throw new TypeError(`${path}: front matter must be an object`)
+  assertPlainData(metadata, `${at(2)} front matter`)
+  if (!isRecord(metadata)) throw new TypeError(`${at(2)}: front matter must be an object`)
   const end = closing.index + closing[0].length
-  return { present: true, metadata, body: rest.slice(end) }
+  const bodyLine = 2 + (rest.slice(0, end).match(/\n/g)?.length ?? 0)
+  return { present: true, metadata, body: rest.slice(end), bodyLine }
 }
 
 function siteControls(metadata, path) {
@@ -693,13 +925,7 @@ function normalizeBasePath(value) {
 
 async function renderPage(page, settings) {
   if (page.kind === "markdown") {
-    return {
-      tag: "$root",
-      props: {},
-      children: markdownToNodes(page.body, {
-        resolveLink: (href, kind) => resolveMarkdownLink(href, kind, page, settings),
-      }),
-    }
+    return { tag: "$root", props: {}, children: page.content }
   }
   const value = await runLiterate(page.bundle, {
     globals: globalsFor(page, settings, []),
@@ -737,40 +963,43 @@ function globalsFor(page, settings, content) {
   }
 }
 
-function resolveMarkdownLink(href, kind, page, settings) {
+function resolveMarkdownLink(href, kind, document, settings, location) {
   if (/^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/)/.test(href) || href.startsWith("#")) return href
   const suffixStart = href.search(/[?#]/)
   const pathname = suffixStart === -1 ? href : href.slice(0, suffixStart)
   const suffix = suffixStart === -1 ? "" : href.slice(suffixStart)
   if (!pathname) return href
-  if (pathname.startsWith("/")) {
-    const route = normalizeRoute(pathname, settings.format, page.path)
-    if (settings.routesByRoute.has(route)) return `${route}${suffix}`
-    if (settings.assetOutputs.has(pathname)) return `${pathname}${suffix}`
-    throw new Error(`${page.path}: local reference does not resolve: ${href}`)
-  }
   let decodedPath
   try {
     decodedPath = decodeURIComponent(pathname)
   } catch (error) {
-    throw new Error(`${page.path}: invalid encoded local reference: ${href}`, { cause: error })
+    throw new Error(`${location}: invalid encoded local reference: ${href}`, { cause: error })
   }
-  const target = resolve(dirname(page.path), decodedPath)
-  const assetRoot = settings.assetsDirectory
-  if (assetRoot && (target === assetRoot || target.startsWith(`${assetRoot}${sep}`))) {
-    if (!settings.assetFiles.has(target)) {
-      throw new Error(`${page.path}: local asset does not exist: ${href}`)
+  if (pathname.startsWith("/")) {
+    if (settings.assetOutputs.has(decodedPath)) return `${pathname}${suffix}`
+    if (kind === "link") {
+      if (settings.notFound && pathname === "/404.html") return href
+      const route = normalizeRoute(decodedPath, settings.format, location)
+      if (settings.routesByRoute.has(route)) return `${route}${suffix}`
     }
-    const assetPath = relative(assetRoot, target).split(sep).join("/")
-    return `/assets/${assetPath}${suffix}`
+    throw new Error(`${location}: local reference does not resolve: ${href}`)
   }
-  if (settings.routes.has(target) || extname(target) === ".md" || pathname.endsWith(".matra.md")) {
+  const target = resolve(dirname(document.path), decodedPath)
+  const asset = settings.assetFiles.get(target)
+  if (asset !== undefined) return `${asset.split("/").map(encodeURIComponent).join("/")}${suffix}`
+  for (const directory of [settings.assetsDirectory, settings.publicDirectory]) {
+    if (directory && (target === directory || target.startsWith(`${directory}${sep}`))) {
+      throw new Error(`${location}: local asset does not exist: ${href}`)
+    }
+  }
+  if (kind === "image")
+    throw new Error(`${location}: local image is not in site.assets or site.publicDir: ${href}`)
+  if (settings.routes.has(target) || extname(target) === ".md") {
     const route = settings.routes.get(target)
-    if (!route) throw new Error(`${page.path}: local Markdown link does not resolve: ${href}`)
+    if (!route) throw new Error(`${location}: local Markdown link does not resolve: ${href}`)
     return `${route}${suffix}`
   }
-  if (kind === "image") throw new Error(`${page.path}: local image is not in site.assets: ${href}`)
-  throw new Error(`${page.path}: local reference does not resolve: ${href}`)
+  throw new Error(`${location}: local reference does not resolve: ${href}`)
 }
 
 function assertCompleteDocument(ast, source) {
@@ -786,16 +1015,16 @@ function assertCompleteDocument(ast, source) {
   }
 }
 
-async function collectAssets(directory) {
+async function collectAssets(directory, prefix, observeDirectory) {
   const assets = []
-  for (const source of await walkFiles(directory)) {
+  for (const source of await walkFiles(directory, observeDirectory)) {
     const name = relative(directory, source).split(sep).join("/")
-    if (name.split("/").some(part => !isSafeSegment(part))) {
+    if (name.includes("\\") || name.split("/").some(part => !isSafeSegment(part))) {
       throw new Error(`Invalid asset path: ${name}`)
     }
     assets.push({
       source,
-      output: join("assets", ...name.split("/")),
+      output: join(prefix, ...name.split("/")),
       content: await readFile(source),
     })
   }
@@ -815,6 +1044,11 @@ function planOutput(pages, assets, settings) {
           : join(...route.slice(1, -1).split("/"), "index.html")
     routes.set(route, path)
     outputs.push(path)
+  }
+  if (settings.notFound !== undefined) {
+    if (!routes.has(settings.notFound))
+      throw new Error(`site.notFound: unknown page route '${settings.notFound}'`)
+    if (routes.get(settings.notFound) !== "404.html") outputs.push("404.html")
   }
   outputs.push(...assets.map(asset => asset.output))
   const seen = new Map()

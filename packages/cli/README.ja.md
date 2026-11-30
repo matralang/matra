@@ -99,6 +99,7 @@ matra build
 
 ```text
 matra init DIRECTORY
+matra init --template blog DIRECTORY
 matra build
 matra install [DOCUMENT] [--yes]
 matra deps install [DOCUMENT] [--yes]
@@ -106,6 +107,7 @@ matra deps install (npm|python) DOCUMENT [--yes]
 matra deps update (npm|python) DOCUMENT [--yes]
 matra site install [--yes]
 matra site build
+matra site dev [--port PORT]
 matra dev [--port PORT]
 matra --version
 ```
@@ -123,6 +125,13 @@ CLIは宣言的なsite生成workflowにも対応します。`matra.site.yaml`、
 contentを置いて、`matra site install`と`matra site build`を実行すると
 `dist/`配下にrouteが生成されます。設定schemaと制限は
 [site-generation契約](../../spec/site-generation.ja.md)を参照してください。
+
+ブログは`matra init --template blog my-blog`で開始できます。`cd my-blog`して
+`matra site dev`を実行してください。記事一覧・共通レイアウト・記事テンプレート・
+本文専用のCSS・公開ファイル・ルートの`404.html`を含むCloudflare Pages設定がそろいます。
+プレビューは設定、記事、テンプレート、部品、画像などの追加・変更・削除を監視します。
+`basePath`と404を反映し、生成したルートとファイルだけを配信します。
+出力先にある未追跡ファイルは配信しません。編集後はブラウザーを再読み込みしてください。
 
 ## セキュリティ上の注意
 

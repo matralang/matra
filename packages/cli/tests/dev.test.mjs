@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -26,10 +26,11 @@ async function waitFor(check) {
   assert.fail("Timed out waiting for dev server")
 }
 
-async function preview(t, root) {
+async function preview(t, root, site = false) {
   const builds = []
   const errors = []
   const dev = await startDev(root, {
+    site,
     port: 0,
     onBuild: message => builds.push(message),
     onError: message => errors.push(message),
@@ -140,6 +141,66 @@ test("dev does not rebuild when only output files change", async t => {
   await delay(600)
   assert.equal(dev.builds.length, builds)
   assert.deepEqual(dev.errors, [])
+})
+
+test("site dev watches articles, templates and public files, serves only published routes and recovers after errors", async t => {
+  const parent = await mkdtemp(join(tmpdir(), "matra-blog-dev-"))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  const root = await initProject(join(parent, "blog"), "blog")
+  const config = await readFile(join(root, "matra.site.yaml"), "utf8")
+  await writeFile(
+    join(root, "matra.site.yaml"),
+    `${config}  output: built\n  format: flat\n  basePath: /preview\n`,
+  )
+  const dev = await preview(t, root, true)
+  assert.match(dev.url, /\/preview\/$/)
+  const get = path => fetch(new URL(path, dev.url))
+  assert.match(await (await get("posts/hello")).text(), /<article class="matra-prose">/)
+  assert.equal(
+    await (await get("posts/hello.html")).text(),
+    await (await get("posts/hello")).text(),
+  )
+  for (const path of [
+    "missing",
+    "pages/posts/hello.md",
+    ".matra-site-manifest.json",
+    "/posts/hello",
+  ]) {
+    const response = await get(path)
+    assert.equal(response.status, 404)
+    assert.match(await response.text(), /Page not found/)
+  }
+  await writeFile(join(root, "built/unowned.html"), "not generated")
+  assert.equal((await get("unowned.html")).status, 404)
+  await delay(450)
+  assert.equal(dev.builds.length, 1)
+
+  await mkdir(join(root, "pages/posts/new"))
+  const post = join(root, "pages/posts/new/post.md")
+  await writeFile(
+    post,
+    "---\ntitle: New article\nsite: { layout: post }\n---\n![Image](/cover.png)",
+  )
+  await waitFor(() => dev.errors.some(message => /new\/post\.md:5/.test(message)))
+  assert.equal((await get("")).status, 503)
+  const bytes = Buffer.from([137, 80, 78, 71])
+  await writeFile(join(root, "public/cover.png"), bytes)
+  await waitFor(async () => (await (await get("")).text()).includes("New article"))
+  const image = await get("cover.png")
+  assert.match(image.headers.get("content-type"), /image\/png/)
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes)
+  const layout = join(root, "layouts/post.matra.md")
+  await writeFile(
+    layout,
+    (await readFile(layout, "utf8")).replace("article.matra-prose", "article.changed"),
+  )
+  await waitFor(async () =>
+    (await (await get("posts/new/post")).text()).includes('class="changed"'),
+  )
+  await rm(post)
+  await waitFor(async () => (await get("posts/new/post")).status === 404)
+  await writeFile(join(root, "matra.site.yaml"), config)
+  await waitFor(async () => (await get("/posts/hello/")).status === 200)
 })
 
 test("startup reports missing inputs and an occupied port and releases resources", async t => {

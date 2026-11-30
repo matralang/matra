@@ -6,6 +6,7 @@ import { startDev } from "./dev.mjs"
 import { buildProject, initProject } from "./project.mjs"
 
 const usage = `Usage: matra init DIRECTORY
+       matra init --template blog DIRECTORY
        matra build
        matra install [DOCUMENT] [--yes]
        matra deps install [DOCUMENT] [--yes]
@@ -13,6 +14,7 @@ const usage = `Usage: matra init DIRECTORY
        matra deps update (npm|python) DOCUMENT [--yes]
        matra site install [--yes]
        matra site build
+       matra site dev [--port PORT]
        matra dev [--port PORT]
        matra --version
 
@@ -20,6 +22,7 @@ init   Create a new project directory.
 build  Build index.md and matra.css into dist/ in the current directory.
 site install  Install dependencies for executable site pages and layouts.
 site   Build the configured multi-page site into dist/.
+site dev  Watch site inputs and preview the generated routes locally.
 dev    Serve on 127.0.0.1:3000 and rebuild on changes. Refresh the browser to view changes.
 deps   Install or update npm/Python packages declared by the selected document.
 install  Install both ecosystems (default document: index.md); alias of deps install.
@@ -40,9 +43,20 @@ try {
       await readFile(new URL("../package.json", import.meta.url), "utf8"),
     )
     console.log(version)
-  } else if (args[0] === "init" && args.length === 2 && !args[1].startsWith("-")) {
-    const root = await initProject(args[1])
-    console.log(`Created: ${root}\nNext: cd ${JSON.stringify(args[1])}\n      matra build`)
+  } else if (args[0] === "init") {
+    let operands = args.slice(1)
+    let name = "basic"
+    const option = operands.indexOf("--template")
+    if (option !== -1) {
+      if (operands[option + 1] !== "blog") throw new Error(usage)
+      name = "blog"
+      operands = operands.toSpliced(option, 2)
+    }
+    if (operands.length !== 1 || operands[0].startsWith("-")) throw new Error(usage)
+    const root = await initProject(operands[0], name)
+    console.log(
+      `Created: ${root}\nNext: cd ${JSON.stringify(operands[0])}\n      matra ${name === "blog" ? "site dev" : "build"}`,
+    )
   } else if (args[0] === "build" && args.length === 1) {
     const output = await buildProject(process.cwd())
     console.log(`Generated: ${output}`)
@@ -82,15 +96,19 @@ try {
   } else if (args[0] === "site" && args[1] === "build" && args.length === 2) {
     const outputs = await buildSite(process.cwd())
     console.log(`Generated ${outputs.length} site file(s)`)
-  } else if (
-    args[0] === "dev" &&
-    (args.length === 1 || (args.length === 3 && args[1] === "--port" && /^[0-9]+$/.test(args[2])))
-  ) {
-    const port = args.length === 1 ? 3000 : Number(args[2])
+  } else if (args[0] === "dev" || (args[0] === "site" && args[1] === "dev")) {
+    const site = args[0] === "site"
+    const operands = args.slice(site ? 2 : 1)
+    if (
+      operands.length !== 0 &&
+      !(operands.length === 2 && operands[0] === "--port" && /^[0-9]+$/.test(operands[1]))
+    )
+      throw new Error(usage)
+    const port = operands.length === 0 ? 3000 : Number(operands[1])
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error("Port must be an integer between 1 and 65535")
     }
-    const dev = await startDev(process.cwd(), { port })
+    const dev = await startDev(process.cwd(), { port, site })
     console.log(`Serving: ${dev.url}\nWatching for changes. Refresh the browser. Ctrl+C to stop.`)
     let stop
     try {

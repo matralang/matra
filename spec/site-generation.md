@@ -6,7 +6,7 @@
 
 This additional proposal supplements the
 [shared build engine proposal](./desktop-app.md).
-The Stage 1–2 MVP is implemented. External data extensions, watching, and migration of the official website
+The Stage 1–2 MVP and local CLI preview are implemented. External data sources and migration of the official website
 remain future work. The MVP input contract and configuration examples in this document are implemented.
 It is not a prerequisite for the first Desktop version.
 
@@ -74,7 +74,7 @@ Legacy output without a manifest is preserved without guessing ownership; inspec
 Do not manually edit the reserved manifest or use its path for route output.
 Invalid JSON, unsupported versions, duplicate or escaping paths, symlinks, and unexpected file types are diagnosed,
 not ignored by silently discarding the manifest. Generation, validation, or publication failure preserves the previous
-output and manifest. External extensions, watching, canonical URL generation, Desktop integration,
+output and manifest. External data sources, canonical URL generation, Desktop integration,
 and migration of the official website are not included.
 
 ## Reusable Matra components
@@ -165,10 +165,10 @@ Passing `page.data` into props and between components requires no serialization.
 ### Inputs and compatibility
 
 - `root` is an existing project directory, defaulting to the current directory.
-  `output`, `format`, `assets`, `basePath`, `data`, and `defaultLayout` have the same meanings and defaults
+  `output`, `format`, `assets`, `publicDir`, `notFound`, `basePath`, `data`, and `defaultLayout` have the same meanings and defaults
   as file-based generation. Output cannot be the root itself.
 - `pages` is a required array, including an empty array. Each entry has `kind` (`matra` or `markdown`),
-  `route`, `source`, and optional `layout`, `data`, and `document`.
+  `route`, `source` (or `template` for Matra), and optional `layout`, `data`, and `document`.
   `layout: false` disables layouts; omission uses `defaultLayout`.
   Kind is never inferred, and failed Matra compilation never falls back to Markdown.
 - `layouts` and `components` map names to `{ source, document? }`, defaulting to empty objects.
@@ -185,7 +185,7 @@ Passing `page.data` into props and between components requires no serialization.
   path as ID, `data` as metadata, and converted nodes as content.
   Only explicitly registered pages are published. Duplicate document IDs or collected file paths
   conflicting with registered logical source paths are diagnosed.
-- Markdown source is body text, not a FrontMatter container. FrontMatter is not interpreted as data or
+- By default Markdown source is body text, not a FrontMatter container. FrontMatter is not interpreted as data or
   route controls, and Matra/JavaScript fences are never executed. API arguments own all page controls/data.
 - Unknown options/entry keys and invalid data, routes, or layout references are diagnosed.
   Site/page data are plain objects containing finite numbers, strings, booleans, null, dense arrays, and
@@ -198,6 +198,45 @@ Passing `page.data` into props and between components requires no serialization.
 This adds site-generation/Core host APIs without changes to Matra Program/compiler source grammar,
 AST/data model, or compiler ABI. Automatic JS configuration execution, CLI discovery, implicit merging with
 file-based input, watching, and direct JS/Python fence registration are excluded.
+
+## Blog publishing extensions
+
+- `publicDir` is an optional directory of regular files copied to the output root, preserving paths.
+  It must be disjoint from `assets` and output. Both mounts participate in the same relative and root-URL
+  resolution, case-insensitive collision checks, symlink rejection, staging and manifest cleanup.
+- `notFound` selects an existing route, e.g. `/404/`. Its regular output is retained and the same
+  bytes are published at root `404.html` (once if already the flat output). No fallback page is invented.
+- Direct `templates` are named `{ source, document? }` registrations like layouts (default path
+  `templates/<name>.matra`). A `kind: "matra"` page can specify **either** `source` **or** `template`.
+  Compilation uses the template document once; runtime diagnostics include the article document and route.
+- `site.markdown: unified` (or `markdown: "unified"` in JS) requires the optional
+  [`@matra/markdown-unified`](../packages/markdown-unified/README.md) installed in the site.
+  The language core and ordinary builds do not load unified. The preset adds GFM, MathML, unique heading IDs,
+  `toc` and `excerpt` as data. Raw source HTML stays text, and named fences never execute.
+- Instead of the preset name, `generateSite()` accepts a trusted `markdown({ body, document, metadata })`
+  function, possibly async. Each Markdown document is converted once. `document` is its project-relative
+  input path; `metadata` is an isolated copy. With a transform, direct Markdown accepts optional YAML
+  frontmatter as **data only**. Explicit page data overrides it; neither it nor the transform can set routes.
+  Existing file-based `site` controls are unchanged.
+- Return a sequence of `{ tag, props, children }` nodes with scalar leaves, or `{ content: nodes, data?: object }`.
+  Derived data is available as `page.data` and `site.documents[].metadata`; source metadata wins on conflict.
+  Documents expose `route` (null for reference-only documents). Matra checks `href` and `src` **after**
+  all plugins, against the same pages and assets, including transformed reference documents. A node's optional
+  `position.start.line` is 1-based within `body`; missing positions inherit the parent line (initially 1).
+  Diagnostics add the YAML line offset. Fragments and external URLs are not fetched. Hook failure aborts publication.
+- `matra site dev [--port PORT]` watches file-based inputs and serves only generated files and routes.
+  `matra init --template blog DIRECTORY` creates a working example; it does not overwrite existing directories.
+
+An `if` branch returns its last value, not every tag. Templates warn about discarded tag expressions.
+To emit several conditional siblings, return an array from each branch and spread it into the parent:
+
+```matra
+head {
+  ...if (page.data.published) {
+    [link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
+  } else { [] }
+}
+```
 
 ## Purpose
 

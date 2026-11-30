@@ -20,7 +20,8 @@
     "@matra/core": "workspace:*",
     "@matra/html": "workspace:*",
     "@matra/site-generation": "workspace:*",
-    "@matra/styles": "workspace:*"
+    "@matra/styles": "workspace:*",
+    "mime-types": "^3.0.2"
   },
   "engines": {
     "node": "^22.0.0 || ^24.0.0"

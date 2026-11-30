@@ -1,0 +1,69 @@
+:where(.matra-prose) {
+  color: var(--matra-ink, #16211b);
+  font-family: var(--matra-font-body, inherit);
+  font-size: var(--matra-text-base, 1rem);
+  line-height: var(--matra-leading, 1.85);
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+:where(.matra-prose) :where(h1, h2, h3, h4, h5, h6) {
+  margin-block: calc(2 * var(--matra-space, 1rem)) var(--matra-space, 1rem);
+  line-height: var(--matra-heading-leading, 1.35);
+}
+:where(.matra-prose) :where(h1) {
+  font-size: var(--matra-text-h1, 2em);
+}
+:where(.matra-prose) :where(h2) {
+  font-size: var(--matra-text-h2, 1.6em);
+}
+:where(.matra-prose) :where(h3) {
+  font-size: var(--matra-text-h3, 1.25em);
+}
+:where(.matra-prose) :where(p, ul, ol, blockquote, pre, table, figure) {
+  margin-block: var(--matra-space, 1rem);
+}
+:where(.matra-prose) > :first-child {
+  margin-block-start: 0;
+}
+:where(.matra-prose) :where(a) {
+  color: var(--matra-link, #285d4a);
+  text-underline-offset: 0.16em;
+}
+:where(.matra-prose) :focus-visible {
+  outline: 2px solid var(--matra-focus, currentColor);
+  outline-offset: 0.2em;
+}
+:where(.matra-prose) :where(blockquote) {
+  margin-inline: 0;
+  padding-inline-start: var(--matra-space, 1rem);
+  border-inline-start: 0.2em solid var(--matra-line, #d9ddd5);
+}
+:where(.matra-prose) :where(code, kbd, samp) {
+  font-family: var(--matra-font-mono, ui-monospace, monospace);
+  background: var(--matra-code-surface, #e9ece5);
+}
+:where(.matra-prose) :where(pre) {
+  overflow-x: auto;
+  padding: var(--matra-space, 1rem);
+  border-radius: var(--matra-radius, 0.75rem);
+  color: var(--matra-pre-ink, #eaf0eb);
+  background: var(--matra-pre-surface, #16211b);
+}
+:where(.matra-prose) :where(pre code) {
+  background: transparent;
+}
+:where(.matra-prose) :where(table) {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+:where(.matra-prose) :where(th, td) {
+  padding: calc(0.5 * var(--matra-space, 1rem));
+  border-block-end: 1px solid var(--matra-line, #d9ddd5);
+  text-align: start;
+}
+:where(.matra-prose) :where(img, video, svg) {
+  max-inline-size: 100%;
+  block-size: auto;
+}

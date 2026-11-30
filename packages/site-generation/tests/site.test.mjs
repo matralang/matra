@@ -467,6 +467,78 @@ article { h1 { page.data.title } }
   assert.equal(await readFile(join(root, "dist", "assets", "logo.svg"), "utf8"), "<svg/>")
 })
 
+test("publicDir and the 404 alias share collision checks, binary copying and manifest cleanup", async t => {
+  const root = await project(t)
+  const config = join(root, "matra.site.yaml")
+  const original = await readFile(config, "utf8")
+  await writeFile(
+    config,
+    `${original}  publicDir: static\n  notFound: /missing/\n  basePath: /blog\n`,
+  )
+  await mkdir(join(root, "static/img"), { recursive: true })
+  const icon = Buffer.from([0, 255, 13, 10])
+  await writeFile(join(root, "static/favicon.ico"), icon)
+  await writeFile(join(root, "static/img/cover art.png"), icon)
+  await writeFile(
+    join(root, "pages/missing.md"),
+    "---\ntitle: Missing\n---\n![Cover](/img/cover%20art.png)\n\n[Icon](../static/favicon.ico)",
+  )
+  await buildSite(root)
+  const output = path => readFile(join(root, "dist", path))
+  const html = await output("404.html")
+  const manifest = await output(".matra-site-manifest.json")
+  assert.deepEqual(html, await output("missing/index.html"))
+  assert.match(html.toString(), /src="\/blog\/img\/cover%20art\.png"/)
+  assert.match(html.toString(), /href="\/blog\/favicon\.ico"/)
+  assert.deepEqual(await output("img/cover art.png"), icon)
+  assert.deepEqual(JSON.parse(manifest).files, [
+    "404.html",
+    "favicon.ico",
+    "img/cover art.png",
+    "missing/index.html",
+  ])
+  for (const [file, message] of [
+    ["404.HTML", /Output collision/],
+    ["missing", /directory output collision/],
+    [".matra-site-manifest.json", /Reserved/],
+  ]) {
+    await writeFile(join(root, "static", file), "conflict")
+    await assert.rejects(buildSite(root), message)
+    assert.deepEqual(await output("404.html"), html)
+    assert.deepEqual(await output(".matra-site-manifest.json"), manifest)
+    await rm(join(root, "static", file))
+  }
+  await writeFile(join(root, "dist/keep"), "untracked")
+  await writeFile(join(root, "pages/missing.md"), "---\ntitle: Missing\n---\n# Missing")
+  await writeFile(config, original)
+  await buildSite(root)
+  assert.equal((await output("keep")).toString(), "untracked")
+  for (const file of ["404.html", "favicon.ico", "img/cover art.png"]) {
+    await assert.rejects(output(file), { code: "ENOENT" })
+  }
+  await writeFile(config, `${original}  notFound: /typo/\n`)
+  await assert.rejects(buildSite(root), /unknown page route/)
+  await writeFile(config, `${original}  publicDir: dist\n`)
+  await assert.rejects(buildSite(root), /must not overlap/)
+  if (process.platform !== "win32") {
+    await writeFile(config, `${original}  publicDir: static\n`)
+    await symlink(config, join(root, "static/input.yaml"))
+    await assert.rejects(buildSite(root), /Unsupported input file type/)
+  }
+})
+
+test("default Markdown diagnostics use the original line including YAML, multiline inline code and table rows", async t => {
+  const root = await project(t)
+  const page = join(root, "pages/index.md")
+  for (const body of ["`two\nlines` [link](bad.md)", "| x |\n| - |\n| ![x](/bad.png) |"]) {
+    await writeFile(page, `---\r\ntitle: Home\r\n---\r\n${body.replaceAll("\n", "\r\n")}`)
+    await assert.rejects(
+      buildSite(root),
+      new RegExp(`pages/index\\.md:${3 + body.split("\n").length} \\(route /\\): local`),
+    )
+  }
+})
+
 test("rejects output symlinks", { skip: process.platform === "win32" }, async t => {
   const root = await project(t)
   const outside = await mkdtemp(join(tmpdir(), "matra-site-outside-"))

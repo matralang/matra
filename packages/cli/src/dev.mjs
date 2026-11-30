@@ -1,7 +1,9 @@
-import { unwatchFile, watchFile } from "node:fs"
+import { unwatchFile, watch, watchFile } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
-import { join, resolve } from "node:path"
+import { join, relative, resolve, sep } from "node:path"
+import { buildSitePreview } from "@matra/site-generation"
+import mime from "mime-types"
 import { buildProject } from "./project.mjs"
 
 const assets = [
@@ -12,17 +14,80 @@ const assets = [
 
 export async function startDev(
   directory,
-  { port = 3000, onBuild = console.log, onError = console.error } = {},
+  { port = 3000, site = false, onBuild = console.log, onError = console.error } = {},
 ) {
   const root = resolve(directory)
   let snapshot
+  let basePath = ""
+  let fallback
   let failure
   let timer
   let building
   let pending = false
   let closed = false
+  const watched = new Set()
+  const directories = new Map()
+
+  function fileChanged(current, previous) {
+    if (current.nlink || previous.nlink) schedule()
+  }
+
+  function watchPath(path) {
+    if (watched.has(path)) return
+    watchFile(path, { interval: 200 }, fileChanged)
+    watched.add(path)
+  }
+
+  async function refreshSite() {
+    const filesSeen = new Set()
+    const dirsSeen = new Set()
+    const result = await buildSitePreview(root, (path, directory) => {
+      if (!directory) {
+        filesSeen.add(path)
+        watchPath(path)
+      } else if (!dirsSeen.has(path)) {
+        dirsSeen.add(path)
+        // ディレクトリ自体が置き換わった場合も新しい inode を監視する。
+        const watcher = watch(path, schedule)
+        watcher.on("error", onError)
+        directories.get(path)?.close()
+        directories.set(path, watcher)
+      }
+    })
+    for (const path of watched) {
+      if (filesSeen.has(path)) continue
+      unwatchFile(path, fileChanged)
+      watched.delete(path)
+    }
+    for (const [path, watcher] of directories) {
+      if (dirsSeen.has(path)) continue
+      watcher.close()
+      directories.delete(path)
+    }
+    const entries = new Map()
+    for (const path of result.files) {
+      const url = `${result.basePath}/${relative(result.outputDirectory, path).split(sep).join("/")}`
+      const type = mime.lookup(path)
+      entries.set(url, {
+        type: type ? mime.contentType(type) : "application/octet-stream",
+        body: await readFile(path),
+      })
+    }
+    for (const [route, path] of result.routes) {
+      entries.set(
+        result.basePath + route,
+        entries.get(`${result.basePath}/${path.split(sep).join("/")}`),
+      )
+    }
+    snapshot = entries
+    basePath = result.basePath
+    fallback = result.notFound ? entries.get(`${basePath}/404.html`) : undefined
+    failure = undefined
+    onBuild(`Generated ${result.files.length} site file(s)`)
+  }
 
   async function refresh() {
+    if (site) return refreshSite()
     const output = await buildProject(root)
     const entries = await Promise.all(
       assets.map(async ([name, type]) => [
@@ -66,24 +131,40 @@ export async function startDev(
       response.end()
       return
     }
-    const path = request.url.split("?")[0]
-    const asset = snapshot?.get(path === "/" ? "/index.html" : path)
+    const [url] = request.url.split("?")
+    let path
+    try {
+      path = site ? decodeURIComponent(url) : url
+    } catch (error) {
+      if (!(error instanceof URIError)) throw error
+      response.writeHead(400)
+      response.end()
+      return
+    }
+    const asset = snapshot?.get(!site && path === "/" ? "/index.html" : path)
+    if (site && !asset && snapshot?.has(`${path}/`)) {
+      response.writeHead(308, { Location: `${url}/${request.url.slice(url.length)}` })
+      response.end()
+      return
+    }
     const status = !asset ? 404 : failure ? 503 : 200
-    const body = !asset ? "Not found\n" : failure ? `Build failed: ${failure}\n` : asset.body
+    const content = asset ?? fallback
+    const body = status === 503 ? `Build failed: ${failure}\n` : (content?.body ?? "Not found\n")
     response.writeHead(status, {
-      "Content-Type": status === 200 ? asset.type : "text/plain; charset=utf-8",
+      "Content-Type": status !== 503 && content ? content.type : "text/plain; charset=utf-8",
     })
     response.end(request.method === "HEAD" ? undefined : body)
   })
 
-  const watched = ["index.md", "matra.css", "matra.css.LICENSE"].map(name => join(root, name))
-  for (const path of watched) watchFile(path, { interval: 200 }, schedule)
+  if (!site)
+    for (const name of ["index.md", "matra.css", "matra.css.LICENSE"]) watchPath(join(root, name))
 
   async function close() {
     closed = true
     clearTimeout(timer)
-    for (const path of watched) unwatchFile(path, schedule)
     if (building) await building
+    for (const path of watched) unwatchFile(path, fileChanged)
+    for (const watcher of directories.values()) watcher.close()
     if (server.listening) {
       await new Promise((resolveClose, reject) => {
         server.close(error => (error ? reject(error) : resolveClose()))
@@ -112,5 +193,5 @@ export async function startDev(
     throw error
   }
   server.on("error", onError)
-  return { url: `http://127.0.0.1:${server.address().port}/`, close }
+  return { url: `http://127.0.0.1:${server.address().port}${basePath}/`, close }
 }
