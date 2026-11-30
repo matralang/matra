@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
 import { once } from "node:events"
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
@@ -146,13 +146,20 @@ test("dev does not rebuild when only output files change", async t => {
 test("site dev watches articles, templates and public files, serves only published routes and recovers after errors", async t => {
   const parent = await mkdtemp(join(tmpdir(), "matra-blog-dev-"))
   t.after(() => rm(parent, { recursive: true, force: true }))
-  const root = await initProject(join(parent, "blog"), "blog")
+  const root = await initProject(join(parent, "blog project"), "blog")
   const config = await readFile(join(root, "matra.site.yaml"), "utf8")
   await writeFile(
     join(root, "matra.site.yaml"),
     `${config}  output: built\n  format: flat\n  basePath: /preview\n`,
   )
-  const dev = await preview(t, root, true)
+  const previewRoot =
+    process.platform === "win32"
+      ? execFileSync("cmd.exe", ["/d", "/c", "for %I in (.) do @echo %~fsI"], {
+          cwd: root,
+          encoding: "utf8",
+        }).trim()
+      : root
+  const dev = await preview(t, previewRoot, true)
   assert.match(dev.url, /\/preview\/$/)
   const get = path => fetch(new URL(path, dev.url))
   assert.match(await (await get("posts/hello")).text(), /<article class="matra-prose">/)

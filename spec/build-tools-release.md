@@ -454,8 +454,13 @@ sha512-nxBwUGyRFiadcvfdU4G+FPyeVBdsF6ua/BO5Fc9veJPuDSnKNx7pY0PKe9Psc29LD7uBBpUTN
 @matra/markdown-unified@0.1.0
 sha512-+IvPUM0uYsiOFL/E5v1NkwT/DuV6XWtIAqvA3fIr8QC4LUxxE2FWxg1WLQ47CqQ2YeaClvkHzRsdDjaCdn+cvA==
 @matra/cli@0.3.3
-sha512-j9TmEhlH/sr/R3l5x587YakPB8+ZwZZ80CTro5uezHmyQeoGxvYgW6uGBuOwhgmBRrYZTmcdZgQVPnN7mfzotQ==
+sha512-9wjUxK4CsxBTRFRBfDJ13eFJvfdxt/zx2GiI7+zKQuVQ1+h00yDQd6x28bt/2eookm8cU7E46VWrqviAPZwUCw==
 ```
+
+The [first distribution CI run](https://github.com/matralang/matra/actions/runs/46535682223)
+failed on Windows x64 and arm64: the native directory watcher aborted on a short (8.3) path
+while running the blog preview test. The CLI now passes a canonical directory path to the watcher.
+Only the CLI tarball was replaced; use its revised integrity above, not the first candidate.
 
 The [verification workflow](../.github/workflows/npm-cli.yml) packs the four candidates,
 fetches the three registry tarballs, and invokes `npm run verify:npm-cli` with the seven archive paths.
