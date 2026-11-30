@@ -1,4 +1,4 @@
-import { unwatchFile, watch, watchFile } from "node:fs"
+import { realpathSync, unwatchFile, watch, watchFile } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { join, relative, resolve, sep } from "node:path"
@@ -47,9 +47,11 @@ export async function startDev(
         watchPath(path)
       } else if (!dirsSeen.has(path)) {
         dirsSeen.add(path)
-        // ディレクトリ自体が置き換わった場合も新しい inode を監視する。
-        const watcher = watch(path, schedule)
+        // Windowsでは8.3形式のパスを渡すと、長い通知パスとの比較でlibuvが異常終了する。
+        const directoryPath = process.platform === "win32" ? realpathSync.native(path) : path
+        const watcher = watch(directoryPath, schedule)
         watcher.on("error", onError)
+        // ディレクトリ自体が置き換わった場合も新しい inode を監視する。
         directories.get(path)?.close()
         directories.set(path, watcher)
       }

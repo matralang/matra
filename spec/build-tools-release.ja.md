@@ -452,6 +452,11 @@ macOS arm64のNode.js `22.23.5`（npm `10.9.9`）と`24.17.0`（npm `11.13.0`）
 テンプレート・フックの利用、失敗時の出力保持も検証済みです。[今回の4つのSHA-512](./build-tools-release.md#verified-candidate-integrities)
 はこの検証を通ったtarballの値です。再packして値が変わった場合は再検証してください。
 
+[初回の配布CI](https://github.com/matralang/matra/actions/runs/46535682223)ではWindows x64・arm64で、
+ブログプレビューのテスト中に8.3形式のパスを受け取ったネイティブのディレクトリ監視が異常終了しました。
+CLIが監視対象を正規のパスに変換するよう修正し、CLIのtarballだけを差し替えて再検証しました。
+公開には初回候補ではなく、上記リンクの更新後のintegrityを使います。
+
 #### 公開の前後
 
 1. 最終候補をcleanなcommitに固定し、npm CI（macOS/Windows × Node.js 22/24）、配布CIの6対象、portable CIを確認します。
