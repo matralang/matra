@@ -410,3 +410,54 @@ CLI `0.3.2`をnpmへ公開しました。候補commitは`e51e1f08321bb22fdcb283e
   一時prefixへglobal installし、依存version・CoreとHTMLの解決先、version、init/build、
   devのHTTP 200と本文を確認しました。
 - Windows実機でのregistry installと対話操作は引き続き未確認です。
+
+### ブログ向けnpm候補 0.3.3
+
+2026-12-01の**公開前**の準備記録です。この配布候補ブランチのブログ機能commitは`5cceba9`です。
+下表の4つはnpmで未使用のversionであることを確認しました。今回の準備ではpublish・dist-tag更新・Gitタグ作成・ZIP公開は行いません。
+
+| npmパッケージ | 安定版候補 | 導入先 |
+| --- | --- | --- |
+| `@matra/site-generation` | `0.2.0` | CLIの依存、またはJS APIを使うサイト |
+| `@matra/styles` | `0.2.0` | CLIの依存、または記事用CSSを使うサイト |
+| `@matra/markdown-unified` | `0.1.0`（初回） | プリセットを使うサイトだけ。CLIや言語コアには同梱しない |
+| `@matra/cli` | `0.3.3` | `site-generation@0.2.0`と`styles@0.2.0`に固定 |
+
+Core `0.3.1`・HTML `0.3.1`・Command `0.1.0`は**再公開しません**。検証にはcheckoutのビルドではなく、
+public registryから取得して`dist.integrity`と照合した配布物を使いました。プリセットのsite-generationへの
+peer依存は任意の`^0.2.0`です。グローバルCLIを使う場合、サイトにプリセットだけを入れても生成器のコピーは増えません。
+
+#### tarballを検証する
+
+新しい空ディレクトリで`pnpm pack`のworkspace依存書き換えも含めて検証します。
+以下はリポジトリルートでの例です。[npm CI](../.github/workflows/npm-cli.yml)でも同じ組み合わせを使用します。
+
+```sh
+out="$(mktemp -d)"
+for pkg in site-generation styles markdown-unified cli; do
+  pnpm --filter "@matra/$pkg" pack --pack-destination "$out" || exit 1
+done
+npm pack @matra/core@0.3.1 @matra/html@0.3.1 @matra/command@0.1.0 --ignore-scripts --pack-destination "$out"
+npm run verify:npm-cli -- \
+  "$out/matra-cli-0.3.3.tgz" "$out/matra-styles-0.2.0.tgz" \
+  "$out/matra-command-0.1.0.tgz" "$out/matra-core-0.3.1.tgz" \
+  "$out/matra-site-generation-0.2.0.tgz" "$out/matra-html-0.3.1.tgz" \
+  "$out/matra-markdown-unified-0.1.0.tgz"
+```
+
+macOS arm64のNode.js `22.23.5`（npm `10.9.9`）と`24.17.0`（npm `11.13.0`）で、
+同じ候補ファイルを隔離prefixと空のサイトに導入しました。通常の`init/build/dev`、ブログ雛形、
+公開CSS・404、プリセットなしの生成、サイトだけに追加したプリセットでの見出しID・MathML・GFM・リンク解決、
+`site dev`のHTTP応答が成功しました。JS APIのローカル導入では厳密なpeer解決、公開入口からの名前付き
+テンプレート・フックの利用、失敗時の出力保持も検証済みです。[今回の4つのSHA-512](./build-tools-release.md#verified-candidate-integrities)
+はこの検証を通ったtarballの値です。再packして値が変わった場合は再検証してください。
+
+#### 公開の前後
+
+1. 最終候補をcleanなcommitに固定し、npm CI（macOS/Windows × Node.js 22/24）、配布CIの6対象、portable CIを確認します。
+   **このローカル検証はリモートCIの成功、Windows実機検証、公開後のCLI単独導入を意味しません。**
+2. 4 versionの空き、`@matra`の公開権限、候補のintegrityを再確認し、別途公開承認を得ます。
+3. 承認後のみ、検証済みtarballを**site-generation → styles → markdown-unified → CLI**の順に
+   `npm publish ./<検証済みファイル>.tgz --access public --tag latest`で公開します。`preview`は動かしません。
+4. `npm view <パッケージ>@<version> dist.integrity`と`dist-tags.latest`を照合し、空の環境でregistryから
+   CLI `0.3.3`単独を導入します。ブログ雛形にプリセット `0.1.0`をローカル追加してbuild/devを再確認します。
