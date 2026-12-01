@@ -96,7 +96,19 @@ function toNodes(children, schema = html) {
   })
 }
 
-export function createUnifiedMarkdown({ remarkPlugins = [], rehypePlugins = [] } = {}) {
+export function createUnifiedMarkdown({
+  remarkPlugins = [],
+  rehypePlugins = [],
+  katexStrict,
+} = {}) {
+  if (
+    katexStrict !== undefined &&
+    typeof katexStrict !== "boolean" &&
+    typeof katexStrict !== "function" &&
+    !["ignore", "warn", "error"].includes(katexStrict)
+  ) {
+    throw new TypeError('katexStrict must be a boolean, "ignore", "warn", "error", or a function')
+  }
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
@@ -108,7 +120,11 @@ export function createUnifiedMarkdown({ remarkPlugins = [], rehypePlugins = [] }
         html: (_state, node) => ({ type: "text", value: node.value, position: node.position }),
       },
     })
-    .use(rehypeKatex, { output: "mathml", trust: false })
+    .use(rehypeKatex, {
+      output: "mathml",
+      trust: false,
+      ...(katexStrict === undefined ? {} : { strict: katexStrict }),
+    })
     .use(rehypePlugins)
     .freeze()
   return async ({ body, document, metadata }) => {

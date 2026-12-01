@@ -208,7 +208,9 @@ AST/data model、compiler ABIは変更しません。JS設定ファイルの自�
 - `site.markdown: unified`（JSでは`markdown: "unified"`）には、サイトにインストールした任意の
   [公式プリセット](../packages/markdown-unified/README.md)を使います。言語コアや通常のビルドはunifiedを読み込みません。
   GFM・MathML・重複しない見出しIDと、目次`toc`・抜粋`excerpt`を提供します。
-  生HTMLはテキストのまま、名前付きfenceも実行しません。
+  生HTMLはテキストのまま、名前付きfenceも実行しません。JavaScript factoryの`katexStrict`で
+  KaTeXのstrict設定を指定できます。既定は`warn`で、MathML出力と`trust: false`は変わりません。
+  ファイル方式の`site.markdown: unified`は既定値を使います。
 - `generateSite()`にはプリセット名の代わりに`markdown({ body, document, metadata })`関数を渡せます（非同期可）。
   変換はMarkdown文書ごとに一度です。`document`はproject相対パス、`metadata`は独立したコピーです。
   変換指定時、直接登録のMarkdownは任意のYAML frontmatterを**データとしてのみ**解釈し、明示したページdataを優先します。

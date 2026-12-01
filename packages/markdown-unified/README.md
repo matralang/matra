@@ -40,6 +40,49 @@ executed. Plugins are trusted build-time JavaScript, not a way to turn on arbitr
 Pass unified plugin lists as `remarkPlugins` (Markdown tree) or `rehypePlugins` (HTML tree).
 The VFile has the logical article path and `file.data.metadata`. Plugin diagnostics fail the build.
 
+## KaTeX strictness
+
+The JavaScript factory accepts KaTeX's `strict` setting as `katexStrict`:
+
+```js
+const markdown = createUnifiedMarkdown({ katexStrict: "ignore" })
+```
+
+It accepts `true`, `false`, `"error"`, `"warn"`, `"ignore"`, or a KaTeX strict callback.
+The default is KaTeX's default (`"warn"`), including warnings for some Unicode text and array
+constructs. `"ignore"` suppresses these strictness warnings, not invalid TeX errors; use a callback
+to allow selected cases instead. Math remains MathML and `trust` remains `false`. Other KaTeX
+options are not exposed. This option and plugins require the JavaScript factory with `generateSite`;
+`site.markdown: unified` uses the defaults.
+
+## Migrating legacy HTML and embeds
+
+Raw HTML remains escaped by default, even in otherwise trusted articles. To migrate a known legacy
+block, explicitly map the exact block to a fixed node in a trusted plugin. Unrecognized HTML remains
+text; this example does not parse or pass through arbitrary HTML:
+
+```js
+function legacyNotice() {
+  const approved = '<div class="legacy-note">Archived notice</div>'
+  return tree => {
+    tree.children = tree.children.map(node => {
+      if (node.type !== "text" || node.value.trim() !== approved) return node
+      return {
+        type: "element", tagName: "aside", position: node.position,
+        properties: { className: ["legacy-note"] },
+        children: [{ type: "text", value: "Archived notice" }],
+      }
+    })
+  }
+}
+
+const markdown = createUnifiedMarkdown({ rehypePlugins: [legacyNotice] })
+```
+
+This only matches that standalone block, not inline fragments or arbitrary attributes. Maintain an
+explicit allowlist for each legacy form; do not copy article-provided HTML, attributes, scripts,
+event handlers or URLs into executable nodes. Plugins execute with the build's privileges.
+
 For example, a site can allow **one specific embed** by replacing a standalone link in a rehype plugin:
 
 ```js
@@ -62,5 +105,7 @@ const markdown = createUnifiedMarkdown({ rehypePlugins: [featuredDemo] })
 ```
 
 Keep original node positions when replacing links or images. Matra resolves their URLs after **all**
-plugins and reports the original filename and line. Legacy cards, embeds, ads and analytics remain
-site-specific. See the [site contract](../../spec/site-generation.md) / [日本語](../../spec/site-generation.ja.md).
+plugins and reports the original filename and line. External URLs are not fetched or checked for
+safety. Embeds can load third-party content; choose a trusted origin, an appropriate sandbox and
+content-security policy for the site. Legacy cards, embeds, ads and analytics remain site-specific.
+See the [site contract](../../spec/site-generation.md) / [日本語](../../spec/site-generation.ja.md).

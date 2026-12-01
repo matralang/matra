@@ -212,7 +212,9 @@ file-based input, watching, and direct JS/Python fence registration are excluded
 - `site.markdown: unified` (or `markdown: "unified"` in JS) requires the optional
   [`@matra/markdown-unified`](../packages/markdown-unified/README.md) installed in the site.
   The language core and ordinary builds do not load unified. The preset adds GFM, MathML, unique heading IDs,
-  `toc` and `excerpt` as data. Raw source HTML stays text, and named fences never execute.
+  `toc` and `excerpt` as data. Raw source HTML stays text, and named fences never execute. The
+  JavaScript factory's `katexStrict` configures KaTeX strictness (default `warn`); output remains
+  MathML and `trust` remains `false`. File-based `site.markdown: unified` uses the defaults.
 - Instead of the preset name, `generateSite()` accepts a trusted `markdown({ body, document, metadata })`
   function, possibly async. Each Markdown document is converted once. `document` is its project-relative
   input path; `metadata` is an isolated copy. With a transform, direct Markdown accepts optional YAML

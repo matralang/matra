@@ -138,6 +138,91 @@ test("math headings use TeX once, excerpts truncate by code point, and block mat
   )
 })
 
+test("KaTeX strictness can be configured without hiding invalid math or enabling trusted commands", async t => {
+  const root = await project(t)
+  const warnings = []
+  const originalWarn = console.warn
+  console.warn = message => warnings.push(message)
+  try {
+    await createUnifiedMarkdown()({ document: "math.md", body: "$あ$", metadata: {} })
+    assert.ok(warnings.some(message => message.includes("unicodeTextInMathMode")))
+    warnings.length = 0
+    const markdown = createUnifiedMarkdown({ katexStrict: "ignore" })
+    const result = await markdown({ document: "math.md", body: "$あ$", metadata: {} })
+    assert.deepEqual(warnings, [])
+    assert.equal(result.content[0].children[0].tag, "span")
+    await assert.rejects(
+      generateSite({
+        root,
+        markdown,
+        pages: [
+          {
+            kind: "markdown",
+            document: "posts/math.md",
+            route: "/math/",
+            source: "---\ntitle: Math\n---\n\n$\\invalidcommand{x}$",
+          },
+        ],
+      }),
+      /posts\/math\.md:5 .*Could not render math.*Undefined control sequence/,
+    )
+    const untrusted = await markdown({
+      document: "math.md",
+      body: "$\\href{https://example.org}{link}$",
+      metadata: {},
+    })
+    assert.doesNotMatch(JSON.stringify(untrusted.content), /"tag":"a"/)
+    const codes = []
+    await createUnifiedMarkdown({
+      katexStrict: code => {
+        codes.push(code)
+        return "ignore"
+      },
+    })({ document: "math.md", body: "$あ$", metadata: {} })
+    assert.ok(codes.includes("unicodeTextInMathMode"))
+  } finally {
+    console.warn = originalWarn
+  }
+  await assert.rejects(
+    createUnifiedMarkdown({ katexStrict: "error" })({
+      document: "math.md",
+      body: "$あ$",
+      metadata: {},
+    }),
+    /Could not render math.*unicodeTextInMathMode/,
+  )
+  assert.throws(() => createUnifiedMarkdown({ katexStrict: "silent" }), /katexStrict/)
+})
+
+test("an explicit legacy HTML mapping converts only the exact approved block", async () => {
+  const approved = '<div class="legacy-note">Archived notice</div>'
+  const markdown = createUnifiedMarkdown({
+    rehypePlugins: [
+      () => tree => {
+        tree.children = tree.children.map(node =>
+          node.type === "text" && node.value.trim() === approved
+            ? {
+                type: "element",
+                tagName: "aside",
+                properties: { className: ["legacy-note"] },
+                children: [{ type: "text", value: "Archived notice" }],
+                position: node.position,
+              }
+            : node,
+        )
+      },
+    ],
+  })
+  const result = await markdown({
+    document: "legacy.md",
+    body: `${approved}\n\n<script>alert(1)</script>`,
+    metadata: {},
+  })
+  assert.equal(result.content[0].tag, "aside")
+  assert.equal(result.content[0].position.start.line, 1)
+  assert.ok(result.content.includes("<script>alert(1)</script>"))
+})
+
 test("file configuration loads the site-local preset and reports Markdown source lines after frontmatter", async t => {
   const root = await project(t)
   await Promise.all(
