@@ -467,3 +467,35 @@ CLIが監視対象を正規のパスに変換するよう修正し、CLIのtarba
    `npm publish ./<検証済みファイル>.tgz --access public --tag latest`で公開します。`preview`は動かしません。
 4. `npm view <パッケージ>@<version> dist.integrity`と`dist-tags.latest`を照合し、空の環境でregistryから
    CLI `0.3.3`単独を導入します。ブログ雛形にプリセット `0.1.0`をローカル追加してbuild/devを再確認します。
+
+#### npm公開結果
+
+2026-12-01に上記4 packageをnpmの`latest`へ公開しました。registryのintegrityは
+[検証済み候補の値](./build-tools-release.md#verified-candidate-integrities)と一致し、
+既存の`preview`は変更されていません。macOS arm64 / Node.js 24でregistryからCLI単独を導入し、
+サイトローカルにプリセットを追加したブログのbuild・devを確認しました。
+Gitタグ・GitHub Release・ZIPの公開は行っていません。Windows実機でのregistry導入と対話操作は未確認です。
+
+### Markdownプリセット 0.1.1 npm候補
+
+対象は`@matra/markdown-unified@0.1.1`のみです。`f3e29e3`のKaTeX `katexStrict`設定と旧HTML移行例を含み、
+既定のMathML、`trust: false`、生HTMLのescapeを維持します。CLI・site-generation・Core・HTML・数式packageは
+公開対象ではありません。特にcheckout内の未公開Core変更を`0.3.1`としてpack・公開しません。
+`^0.1.0`指定の利用者は更新可能ですが、設定とプラグインはJavaScript factoryからのみ利用できます。
+
+候補tarballのintegrityは次のとおりです。変更後の再packでは再検証が必要です。
+
+```text
+sha512-WLVVoswy/C3K3oBGlp4bVfX6nEOdIayJ1v5f75N+2X2ljspOJAkonzfODBEmmix+8nkeLA0Lr8lss59+uynHMQ==
+```
+
+macOS arm64 / Node.js 24.17.0 / npm 11.13.0で、候補とregistryから取得したCLI `0.3.3`、
+styles `0.2.0`、Command `0.1.0`、Core `0.3.1`、site-generation `0.2.0`、HTML `0.3.1`を
+隔離導入しました。ブログbuild/devに加え、公開済み生成器と候補の組み合わせで既定の警告、
+`katexStrict: "ignore"`、MathML、無効な数式のエラーを確認しました。
+リポジトリの関連testとlintも成功しています。Node.js 22・Windows・候補commitのリモートCIは未確認です。
+
+公開前にcleanな候補commitを固定し、[npm CI](../.github/workflows/npm-cli.yml)の4構成、
+versionの空き、公開権限、tarballのintegrityを再確認します。**別途承認後のみ**検証済みtarballを
+`npm publish ./<検証済みファイル>.tgz --access public --tag latest`で公開します。公開後にregistryの
+integrity・`latest`と、空のconsumerで公開済み生成器との動作を確認します。npm公開・Gitタグ・ZIP公開は別操作です。

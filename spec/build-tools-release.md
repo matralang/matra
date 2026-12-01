@@ -481,3 +481,38 @@ in the order **site-generation → styles → markdown-unified → CLI**. Leave 
 Compare each registry `dist.integrity` and `dist-tags.latest` with the approved candidate, then install
 CLI `0.3.3` alone from the registry in a clean environment and repeat the blog build/preview with the
 site-local `0.1.0` preset. Do not count local tarball installation as this post-release check.
+
+#### npm publication result
+
+The four packages above were published to npm `latest` on 2026-12-01. Their registry integrities
+matched the verified candidates, and existing `preview` tags were unchanged. On macOS arm64 / Node.js 24,
+CLI alone was installed from the registry and a blog with a site-local preset passed build and dev checks.
+No Git tag, GitHub Release or ZIP was published. Registry installation and interactive operations on
+physical Windows hardware remain unverified.
+
+### Markdown preset 0.1.1 npm candidate
+
+Only `@matra/markdown-unified@0.1.1` is a candidate. It includes the KaTeX `katexStrict` setting and
+legacy HTML migration example from `f3e29e3`, while retaining default MathML, `trust: false`, and
+raw HTML escaping. CLI, site-generation, Core, HTML and math packages are not release targets.
+In particular, do not pack or publish the checkout's unpublished Core changes as version `0.3.1`.
+Existing `^0.1.0` consumers can update, but configuration and plugins require the JavaScript factory.
+
+The candidate tarball integrity is:
+
+```text
+sha512-WLVVoswy/C3K3oBGlp4bVfX6nEOdIayJ1v5f75N+2X2ljspOJAkonzfODBEmmix+8nkeLA0Lr8lss59+uynHMQ==
+```
+
+On macOS arm64 / Node.js 24.17.0 / npm 11.13.0, isolated installations used the candidate with
+registry CLI `0.3.3`, styles `0.2.0`, Command `0.1.0`, Core `0.3.1`, site-generation `0.2.0`
+and HTML `0.3.1`. Blog build/dev passed; a separate consumer using the published generator verified
+default warnings, `katexStrict: "ignore"`, MathML, and invalid-math errors. Relevant repository tests
+and lint passed. Node.js 22, Windows, and remote CI on the candidate commit remain unverified.
+
+Before publication, freeze a clean candidate commit, check all four
+[npm CI](../.github/workflows/npm-cli.yml) configurations, and reconfirm version availability, publish
+permission and tarball integrity. Reverify after any change and repack. **Only after separate approval**,
+publish the verified tarball with `npm publish ./<verified-file>.tgz --access public --tag latest`.
+Then compare registry integrity and `latest` and verify the published preset with the published generator
+in a clean consumer. npm publication, Git tags and ZIP releases are separate operations.

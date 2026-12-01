@@ -299,10 +299,59 @@ assert.equal(await readFile(root + "/dist/.matra-site-manifest.json", "utf8"), m
 `,
   )
   run(process.execPath, [join(blog, "verify-direct.mjs")], blog)
+
+  const registryConsumer = join(work, "registry-consumer")
+  await mkdir(registryConsumer)
+  await writeFile(
+    join(registryConsumer, "package.json"),
+    JSON.stringify({ private: true, type: "module" }),
+  )
+  npmInstall(
+    [presetArchive, "@matra/site-generation@0.2.0", "@matra/core@0.3.1", "@matra/html@0.3.1"],
+    registryConsumer,
+  )
+  await writeFile(
+    join(registryConsumer, "verify-preset.mjs"),
+    `
+import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import { createUnifiedMarkdown } from "@matra/markdown-unified"
+import { generateSite } from "@matra/site-generation"
+
+const metadata = {}
+const body = "$あ$"
+const warnings = []
+const warn = console.warn
+console.warn = message => warnings.push(message)
+try {
+  await createUnifiedMarkdown()({ document: "article.md", body, metadata })
+  assert.ok(warnings.some(message => message.includes("unicodeTextInMathMode")))
+  warnings.length = 0
+  await generateSite({
+    root: process.cwd(),
+    markdown: createUnifiedMarkdown({ katexStrict: "ignore" }),
+    defaultLayout: "default",
+    layouts: { default: { source: "html { head {}; body { ...page.content } }" } },
+    pages: [{ kind: "markdown", document: "article.md", route: "/", source: body }],
+  })
+  assert.deepEqual(warnings, [])
+  assert.match(await readFile("dist/index.html", "utf8"), /<math\\b/)
+} finally {
+  console.warn = warn
+}
+await assert.rejects(
+  createUnifiedMarkdown({ katexStrict: "ignore" })({
+    document: "article.md", metadata, body: "$\\\\invalidcommand{x}$",
+  }),
+  /Could not render math.*Undefined control sequence/,
+)
+`,
+  )
+  run(process.execPath, [join(registryConsumer, "verify-preset.mjs")], registryConsumer)
   await verifyDev(project, ["dev"], "/", /Hello, Matra!/)
   await verifyDev(blog, ["site", "dev"], "/blog/posts/packed/", /<h2 id="packed-heading">/)
   console.log(
-    "Packed npm CLI, site-generation, scoped styles, and opt-in site-local unified preset passed isolated install, build, and preview checks.",
+    "Packed npm CLI and preset passed isolated install, build, preview, and registry generator compatibility checks.",
   )
 } finally {
   await rm(work, { recursive: true, force: true })

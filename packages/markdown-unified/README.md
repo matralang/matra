@@ -4,7 +4,7 @@ The official, optional Markdown preset for `@matra/site-generation` **0.2.x** (C
 Install the preset **in the site project**, not in the language core or globally alongside the CLI:
 
 ```sh
-npm install @matra/markdown-unified@^0.1.0
+npm install @matra/markdown-unified@^0.1.1
 ```
 
 The global CLI provides the generator: installing this preset alone does not install a second copy.
