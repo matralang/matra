@@ -516,3 +516,14 @@ permission and tarball integrity. Reverify after any change and repack. **Only a
 publish the verified tarball with `npm publish ./<verified-file>.tgz --access public --tag latest`.
 Then compare registry integrity and `latest` and verify the published preset with the published generator
 in a clean consumer. npm publication, Git tags and ZIP releases are separate operations.
+
+#### 0.1.1 publication result
+
+On 2026-12-01, the tarball from candidate commit `6ef1ef3158efdbc0f574abf0d1b5127b46bfbde6` was
+published to npm. The user completed additional authentication interactively. Registry integrity
+matches the candidate above and `latest` is `0.1.1`. The
+[npm CI](https://github.com/matralang/matra/actions/runs/46550681106) passed on macOS and Windows
+with Node.js 22 and 24. On macOS arm64 / Node.js 24, direct registry installation of the preset and
+published generator verified strict warning controls, MathML, HTML escaping, and invalid-math errors.
+Registry installation and interactive operations on physical Windows hardware remain unverified.
+No Git tag, GitHub Release or ZIP was published.

@@ -499,3 +499,12 @@ styles `0.2.0`、Command `0.1.0`、Core `0.3.1`、site-generation `0.2.0`、HTML
 versionの空き、公開権限、tarballのintegrityを再確認します。**別途承認後のみ**検証済みtarballを
 `npm publish ./<検証済みファイル>.tgz --access public --tag latest`で公開します。公開後にregistryの
 integrity・`latest`と、空のconsumerで公開済み生成器との動作を確認します。npm公開・Gitタグ・ZIP公開は別操作です。
+
+#### 0.1.1 公開結果
+
+2026-12-01、候補commit `6ef1ef3158efdbc0f574abf0d1b5127b46bfbde6`のtarballをnpmへ公開しました。
+追加認証は利用者が対話環境で完了しました。registryのintegrityは上記の候補と一致し、`latest`は`0.1.1`です。
+[npm CI](https://github.com/matralang/matra/actions/runs/46550681106)のmacOS・Windows × Node.js 22・24は成功しました。
+macOS arm64 / Node.js 24で、registryからプリセットと公開済み生成器を直接導入し、strict警告の制御、
+MathML、HTML escapeと無効な数式のエラーを確認しました。Windows実機でのregistry導入と対話操作は未確認です。
+Gitタグ・GitHub Release・ZIPの公開は行っていません。
