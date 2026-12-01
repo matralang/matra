@@ -429,8 +429,9 @@ provenance checks, and [portable CI](https://github.com/matralang/matra/actions/
 
 ### Blog npm candidate 0.3.3
 
-Prepared on 2026-12-01, **not published**. The blog feature baseline is `61f1eee`; the final release
-commit still needs to be frozen. The following candidate versions were free on the public registry.
+This is the **pre-publication** preparation record from 2026-12-01. The blog feature originated in
+commit `61f1eee` and was applied to the candidate branch as `5cceba9`; the final release commit had
+not yet been frozen. The following candidate versions were free on the public registry at that time.
 Preparation does not publish packages, change dist-tags, create Git tags or release ZIPs.
 
 | Package | Stable candidate | Installation |
