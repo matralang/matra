@@ -95,6 +95,33 @@ test("component bundles survive JSON round trips and compose with props and chil
   assert.deepEqual(options.globals, { page: { title: "<Title>" } })
 })
 
+test("omitted component children default to an empty array, including nested calls", async () => {
+  const components = await Promise.all([
+    component(card),
+    component(
+      "fn Panel(props, children) { section { Card(props); Card(props, children) } }",
+      "components/Panel.matra",
+    ),
+  ])
+  const bundle = await page('main { Panel({ title: "Nested" }); Card({ title: "Explicit" }, []) }')
+  const result = await runLiterate(bundle, { components })
+  assert.deepEqual(result, {
+    tag: "main",
+    props: {},
+    children: [
+      {
+        tag: "section",
+        props: {},
+        children: [
+          { tag: "article", props: {}, children: [{ tag: "h2", props: {}, children: ["Nested"] }] },
+          { tag: "article", props: {}, children: [{ tag: "h2", props: {}, children: ["Nested"] }] },
+        ],
+      },
+      { tag: "article", props: {}, children: [{ tag: "h2", props: {}, children: ["Explicit"] }] },
+    ],
+  })
+})
+
 test("components support ordinary helper functions and fresh local variables", async () => {
   const counter = await component(
     `fn Counter(data, nodes) {
@@ -146,7 +173,9 @@ test("component calls validate arity, props, children, and the node result", asy
   const definition = await component(card)
   for (const call of [
     "Card()",
-    "Card({ title: 1 })",
+    "Card(null)",
+    "Card([])",
+    "Card(1)",
     "Card({ title: 1 }, [], 3)",
     "Card(null, [])",
     "Card([], [])",

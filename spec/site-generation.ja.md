@@ -108,11 +108,14 @@ main {
   Card({ title: page.data.title }, [
     p { "本文" }
   ])
+  Card({ title: "子要素なし" })
 }
 ```
 
-- 引数はpropsのplain objectとchildrenの配列の2つを必須とします。
-  childrenなしは`[]`を渡します。parameter名自体は任意です。
+- 第1引数にはpropsのplain objectを必須とし、第2引数にはchildrenの配列を指定できます。
+  第2引数を省略すると空配列になります。`Card({}, [])`も引き続き使えます。
+  引数なし、3引数以上、明示したchildrenが配列でない場合は部品引数エラーです。
+  部品定義のparameter名自体は任意ですが、2つ必要です。
 - 部品は単一の文書ノードを返します。文字列・配列・nullなどの戻り値は診断にします。
   childrenはHTML文字列へ変換せず値として複製し、HTML escapeと`basePath`は最終出力時に適用します。
 - 部品から別の登録済み部品を呼べます。直接・間接の循環呼び出しは呼び出し経路付きの診断にします。

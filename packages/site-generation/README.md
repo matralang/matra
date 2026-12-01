@@ -85,7 +85,8 @@ logical document path used for diagnostics and relative links. `layouts` and
 
 Both APIs support layouts, assets, a base path, and reusable Matra components.
 Matra components are defined as `fn Name(props, children) { ... }` and return
-one document node. See the [site-generation contract](../../spec/site-generation.md)
+one document node. Call `Name(props)` to supply no children, or use the existing
+`Name(props, [])`. See the [site-generation contract](../../spec/site-generation.md)
 for the complete configuration schema, input rules, component behavior, and
 output guarantees.
 

@@ -1080,21 +1080,22 @@ function componentFunctions(components, caller, prototypes) {
         fail("COMPONENT_CYCLE", entry, `Cyclic component call: ${context}`)
       }
       if (
-        args.length !== 2 ||
+        args.length < 1 ||
+        args.length > 2 ||
         args[0] === null ||
         typeof args[0] !== "object" ||
         Array.isArray(args[0]) ||
-        !Array.isArray(args[1])
+        (args.length === 2 && !Array.isArray(args[1]))
       ) {
         fail(
           "COMPONENT_ARGUMENTS",
           entry,
-          `Expected a props object and a children array: ${context}`,
+          `Expected a props object and an optional children array: ${context}`,
         )
       }
       active.push(name)
       try {
-        const input = args.map(value =>
+        const input = [args[0], args.length === 1 ? [] : args[1]].map(value =>
           copyValue(value, { block: entry, prototypes, functions: false }),
         )
         const globals = Object.fromEntries(

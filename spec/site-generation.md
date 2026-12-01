@@ -112,11 +112,14 @@ main {
   Card({ title: page.data.title }, [
     p { "Body" }
   ])
+  Card({ title: "No children" })
 }
 ```
 
-- Both arguments are required: a plain props object and a children array.
-  Pass `[]` for no children. Parameter names are not prescribed.
+- The first argument is a required plain props object; the optional second argument is a children array.
+  Omitting it supplies an empty array, and `Card({}, [])` remains valid. No arguments, three or more
+  arguments, or an explicitly supplied non-array children value produce a component argument error.
+  Parameter names are not prescribed, but the definition still requires two parameters.
 - Components return one document node. Strings, arrays, null, and other results are diagnosed.
   Children are cloned as values, not rendered HTML; escaping and `basePath` apply at final HTML output.
 - Components may call other registered components. Direct and indirect cycles are diagnosed with the call chain.

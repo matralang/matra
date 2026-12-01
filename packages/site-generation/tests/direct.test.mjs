@@ -84,6 +84,7 @@ test("direct and file inputs produce byte-identical HTML and output manifests", 
     ),
   )
   const data = { title: "<Home>", description: "Body" }
+  const pageWithoutChildren = "Card({ title: page.data.title })"
   await writeFile(
     join(fileRoot, "matra.site.json"),
     JSON.stringify({
@@ -93,18 +94,22 @@ test("direct and file inputs produce byte-identical HTML and output manifests", 
   )
   await writeFile(join(fileRoot, "layouts/default.matra.md"), literate(shell))
   await writeFile(join(fileRoot, "components/Card.matra"), card)
-  await writeFile(join(fileRoot, "pages/index.matra.md"), literate(page, data))
+  await writeFile(join(fileRoot, "pages/index.matra.md"), literate(pageWithoutChildren, data))
   await writeFile(join(fileRoot, "pages/about.md"), "---\ntitle: About\n---\n# About\n")
   await buildSite(fileRoot)
   await generateSite(
     options(directRoot, [
-      { kind: "matra", route: "/", source: page, data },
+      { kind: "matra", route: "/", source: pageWithoutChildren, data },
       { kind: "markdown", route: "/about/", source: "# About\n", data: { title: "About" } },
     ]),
   )
   for (const path of ["index.html", "about/index.html", ".matra-site-manifest.json"]) {
     assert.equal(await text(directRoot, path), await text(fileRoot, path))
   }
+  assert.match(
+    await text(directRoot, "index.html"),
+    /<article class="card"><h2>&lt;Home&gt;<\/h2><\/article>/,
+  )
 })
 
 test("inputs are snapshotted before asynchronous work and each page/render gets independent data", async t => {
