@@ -525,3 +525,15 @@ sha512-2t9C+OXcOjqBPNnxBA6PIhXotqb7A1KjmLbkhrW7hhYiGBaY0uTqLUAm0IsyvjbI4iks3y6rC
 
 公開前にcleanな候補commit、npm CIの4構成、versionの空きと公開権限を確認し、
 検証済みtarballを公開します。公開後にregistryのintegrity・`latest`と隔離導入を確認します。
+
+#### 0.2.1 公開結果
+
+2026-12-03、候補commit `25bc8885c56a6e64c95d9a51cd1f5d221ba91322`のtarballをnpmへ公開しました。
+追加認証は利用者が対話環境で完了しました。registryのintegrityは上記の候補と一致し、
+`latest`は`0.2.1`、既存のpreviewタグは変更されていません。
+[npm CI](https://github.com/matralang/matra/actions/runs/47069764700)の4構成、
+[配布CI](https://github.com/matralang/matra/actions/runs/47069764800)、
+[portable CI](https://github.com/matralang/matra/actions/runs/47069764621)が成功しました。
+macOS arm64 / Node.js 24でregistryから隔離導入し、既定の文書一覧、省略時の空配列、
+Markdown出力を確認しました。Windows実機でのregistry導入と対話操作は未確認です。
+Gitタグ・GitHub Release・ZIPの公開は行っていません。

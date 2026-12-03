@@ -546,3 +546,15 @@ sha512-2t9C+OXcOjqBPNnxBA6PIhXotqb7A1KjmLbkhrW7hhYiGBaY0uTqLUAm0IsyvjbI4iks3y6rC
 Before publication, confirm a clean candidate commit, all four npm CI configurations, version availability,
 and publish access, then publish the verified tarball. Afterwards verify registry integrity, `latest`, and an
 isolated installation.
+
+#### 0.2.1 publication result
+
+On 2026-12-03, the tarball from candidate commit `25bc8885c56a6e64c95d9a51cd1f5d221ba91322` was
+published to npm. The user completed additional authentication interactively. Registry integrity matches
+the candidate above, `latest` is `0.2.1`, and the existing preview tags are unchanged.
+All four [npm CI](https://github.com/matralang/matra/actions/runs/47069764700) configurations,
+[distribution CI](https://github.com/matralang/matra/actions/runs/47069764800), and
+[portable CI](https://github.com/matralang/matra/actions/runs/47069764621) passed.
+On macOS arm64 / Node.js 24, an isolated registry installation verified the default document list,
+the empty list when omitted, and Markdown output. Registry installation and interactive operations on
+physical Windows hardware remain unverified. No Git tag, GitHub Release or ZIP was published.
