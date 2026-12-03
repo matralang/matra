@@ -184,6 +184,10 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
   そのIDは論理パス、metadataは`data`、contentは変換済みノードです。
   明示的な登録ページだけを公開し、収集文書は自動公開しません。
   重複IDや、収集文書の実パスと登録ソースの論理パスの重複は診断にします。
+- `includeDocumentsInTemplates`はbooleanで、既定値は`true`です。テンプレートとlayoutで
+  `site.documents`を使わない場合、`false`にすると両方に空配列を渡し、描画時の文書一覧のコピーを避けます。
+  Markdown変換、ページのdataとcontent、route登録、リンク検証、出力管理は変わりません。
+  このoptionは`generateSite()`専用です。
 - 既定ではMarkdown sourceは本文そのものです。FrontMatterをデータやrouteの指示として解釈せず、
   fence内のMatra・JavaScriptも実行しません。ページ制御とdataはAPI引数に一本化します。
 - 未知のoption・入力key、不正data・route・layout参照は診断にします。

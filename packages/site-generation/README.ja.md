@@ -81,6 +81,10 @@ console.log(`Generated ${outputs.length} files`)
 （`layout: false`で無効化可能）、diagnosticと相対link解決に使う論理文書pathを
 指定します。`layouts`と`components`は名前から`{ source, document? }`へのmapです。
 
+テンプレートとlayoutが`site.documents`を使わない場合、
+`includeDocumentsInTemplates: false`を指定すると空配列を渡し、描画時の全文書一覧のコピーを避けます。
+既定値は`true`です。Markdown変換、リンク検証、ページのdataとcontent、route、出力管理は変わりません。
+
 両APIはlayout、asset、base path、再利用可能なMatra部品に対応します。
 Matra部品は`fn Name(props, children) { ... }`で定義し、単一の文書nodeを返します。
 子要素なしの呼び出しは`Name(props)`と書け、従来の`Name(props, [])`も使えます。

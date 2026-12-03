@@ -180,6 +180,119 @@ test("logical Markdown links, assets, reference documents, and basePath use the 
   assert.doesNotMatch((await readdir(join(root, "dist"))).join(","), /draft/)
 })
 
+test("document exposure defaults to full data and can be disabled for pages and layouts", async t => {
+  const root = await project(t)
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "content/reference.md"), "# Reference")
+  const inputs = options(root, [
+    {
+      kind: "matra",
+      route: "/",
+      source: "main { ...for (doc in site.documents) { p { doc.id; ...doc.content } } }",
+    },
+    { kind: "markdown", route: "/post/", source: "# Post", data: { title: "Post" } },
+  ])
+  inputs.documents = "content"
+  inputs.layouts.default.source = `html {
+    head {}
+    body { ...page.content; footer { ...for (doc in site.documents) { span { doc.id } } } }
+  }`
+  await generateSite(inputs)
+  const defaultHome = await text(root, "index.html")
+  assert.match(defaultHome, /<p>pages\/post.md<h1>Post<\/h1><\/p>/)
+  assert.match(defaultHome, /<p>reference.md<h1>Reference<\/h1><\/p>/)
+  assert.match(
+    defaultHome,
+    /<footer><span>pages\/post.md<\/span><span>reference.md<\/span><\/footer>/,
+  )
+  await generateSite({ ...inputs, includeDocumentsInTemplates: true })
+  assert.equal(await text(root, "index.html"), defaultHome)
+  await generateSite({ ...inputs, includeDocumentsInTemplates: false })
+  assert.match(await text(root, "index.html"), /<main><\/main><footer><\/footer>/)
+  assert.match(await text(root, "post/index.html"), /<h1>Post<\/h1><footer><\/footer>/)
+})
+
+test("omitting template documents preserves conversion, links, outputs, and publication safety", async t => {
+  const root = await project(t)
+  await mkdir(join(root, "content"))
+  await mkdir(join(root, "public"))
+  await writeFile(join(root, "content/reference.md"), "reference")
+  await writeFile(join(root, "public/logo.svg"), "<svg/>")
+  const calls = []
+  const inputs = options(root, [
+    {
+      kind: "markdown",
+      route: "/",
+      document: "posts/home.md",
+      source: "home",
+      data: { title: "Home" },
+    },
+    {
+      kind: "matra",
+      route: "/next/",
+      document: "posts/next.matra",
+      source: "p { page.data.title }",
+      data: { title: "Next" },
+    },
+    { kind: "matra", route: "/old/", source: 'p { "Old" }', data: { title: "Old" } },
+  ])
+  inputs.documents = "content"
+  inputs.publicDir = "public"
+  inputs.markdown = ({ document }) => {
+    calls.push(document)
+    return {
+      data: { summary: "Derived" },
+      content: [
+        {
+          tag: "a",
+          props: {
+            href: document === "content/reference.md" ? "../posts/next.matra" : "next.matra",
+          },
+          children: [{ tag: "img", props: { src: "../public/logo.svg" }, children: [] }],
+        },
+      ],
+    }
+  }
+  inputs.layouts.default.source = `html {
+    head { title { page.data.title } }
+    body { ...page.content; ...if (page.route == "/") { [aside { page.data.summary }] } else { [] } }
+  }`
+  const files = await generateSite(inputs)
+  const home = await text(root, "index.html")
+  const next = await text(root, "next/index.html")
+  const manifest = await text(root, ".matra-site-manifest.json")
+  assert.match(home, /<a href="\/next\/"><img src="\/logo.svg"><\/a>/)
+  assert.match(home, /<aside>Derived<\/aside>/)
+  assert.deepEqual(calls.sort(), ["content/reference.md", "posts/home.md"])
+  calls.length = 0
+  assert.deepEqual(await generateSite({ ...inputs, includeDocumentsInTemplates: false }), files)
+  assert.deepEqual(calls.sort(), ["content/reference.md", "posts/home.md"])
+  assert.equal(await text(root, "index.html"), home)
+  assert.equal(await text(root, "next/index.html"), next)
+  assert.equal(await text(root, ".matra-site-manifest.json"), manifest)
+  assert.equal(await text(root, "logo.svg"), "<svg/>")
+  const invalid = {
+    ...inputs,
+    includeDocumentsInTemplates: false,
+    markdown: ({ document }) => [
+      {
+        tag: "a",
+        props: { href: document === "content/reference.md" ? "missing.md" : "next.matra" },
+        children: [],
+      },
+    ],
+  }
+  await assert.rejects(generateSite(invalid), /content\/reference\.md:1:.*does not resolve/)
+  assert.equal(await text(root, "index.html"), home)
+  assert.equal(await text(root, ".matra-site-manifest.json"), manifest)
+  await generateSite({
+    ...inputs,
+    includeDocumentsInTemplates: false,
+    pages: inputs.pages.slice(0, 2),
+  })
+  await assert.rejects(readFile(join(root, "dist/old/index.html")), { code: "ENOENT" })
+})
+
 test("Markdown never treats front matter or named fences as page controls or executable code", async t => {
   const root = await project(t)
   const source =
@@ -430,6 +543,14 @@ test("direct input validation rejects invalid options, sources, registrations, r
     [{ root }, /pages must be an array/],
     [{ root, pages: {} }, /pages must be an array/],
     [{ root, pages: [], extra: true }, /Unknown generateSite/],
+    [
+      { root, pages: [], includeDocumentsInTemplates: "false" },
+      /includeDocumentsInTemplates must be a boolean/,
+    ],
+    [
+      { root, pages: [], includeDocumentsInTemplates: null },
+      /includeDocumentsInTemplates must be a boolean/,
+    ],
     [{ root: false, pages: [] }, /root must/],
     [{ root, pages: [null] }, /must be an object/],
     [{ root, pages: [{ ...entry, kind: "unknown" }] }, /kind must/],

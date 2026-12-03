@@ -83,6 +83,11 @@ data, select a layout (or disable it with `layout: false`), and set the
 logical document path used for diagnostics and relative links. `layouts` and
 `components` map names to `{ source, document? }` objects.
 
+When templates and layouts do not use `site.documents`, set
+`includeDocumentsInTemplates: false` to pass them an empty array and avoid copying
+the full document list during rendering. The default is `true`. Markdown conversion,
+link validation, page data and content, routes, and output management are unaffected.
+
 Both APIs support layouts, assets, a base path, and reusable Matra components.
 Matra components are defined as `fn Name(props, children) { ... }` and return
 one document node. Call `Name(props)` to supply no children, or use the existing

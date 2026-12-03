@@ -122,13 +122,15 @@ async function generateLoadedSite({
       page.content = content
       page.data = { ...data, ...page.data }
     }
-    settings.documents.push({
-      id: document.id,
-      path: document.id,
-      route: page?.route ?? null,
-      metadata: { ...data, ...metadata },
-      content,
-    })
+    if (settings.includeDocumentsInTemplates !== false) {
+      settings.documents.push({
+        id: document.id,
+        path: document.id,
+        route: page?.route ?? null,
+        metadata: { ...data, ...metadata },
+        content,
+      })
+    }
   }
   for (const template of [...layouts.values(), ...templates.values()]) {
     template.bundle = await buildTemplate(template, root)
@@ -353,9 +355,16 @@ function normalizeDirectSite(input) {
       "templates",
       "components",
       "documents",
+      "includeDocumentsInTemplates",
     ]),
     "generateSite",
   )
+  if (
+    Object.hasOwn(options, "includeDocumentsInTemplates") &&
+    typeof options.includeDocumentsInTemplates !== "boolean"
+  ) {
+    throw new TypeError("includeDocumentsInTemplates must be a boolean")
+  }
   if (options.root !== undefined && (typeof options.root !== "string" || !options.root)) {
     throw new TypeError("root must be a non-empty path")
   }
@@ -377,6 +386,7 @@ function normalizeDirectSite(input) {
       .map(key => [key, options[key]]),
   )
   const settings = normalizeSettings({ version: 1, site: siteOptions }, root)
+  settings.includeDocumentsInTemplates = options.includeDocumentsInTemplates ?? true
   if (transform) settings.markdown = transform
   if (settings.outputDirectory === root) throw new Error("site.output must not be the project root")
   const documentDirectories =

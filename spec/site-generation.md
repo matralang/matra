@@ -188,6 +188,10 @@ Passing `page.data` into props and between components requires no serialization.
   path as ID, `data` as metadata, and converted nodes as content.
   Only explicitly registered pages are published. Duplicate document IDs or collected file paths
   conflicting with registered logical source paths are diagnosed.
+- `includeDocumentsInTemplates` is a boolean, defaulting to `true`. Set it to `false` when templates
+  and layouts do not need `site.documents`: both receive an empty array, avoiding copies of the document
+  list during rendering. Markdown conversion, page data and content, route registration, link validation,
+  and output management remain unchanged. This option applies only to `generateSite()`.
 - By default Markdown source is body text, not a FrontMatter container. FrontMatter is not interpreted as data or
   route controls, and Matra/JavaScript fences are never executed. API arguments own all page controls/data.
 - Unknown options/entry keys and invalid data, routes, or layout references are diagnosed.
