@@ -1,10 +1,12 @@
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import { describe, it } from "node:test"
 import { evaluateStatic, parse, staticValueToAST } from "@matra/core"
 
 const htmlSource = await import("../dist/index.js")
 const { toHTML } = htmlSource
 const parseStaticDocument = source => staticValueToAST(evaluateStatic(parse(source)))
+const formExample = await readFile(new URL("../examples/form.matra", import.meta.url), "utf8")
 
 describe("@matra/html", () => {
   it("renders whitespace-separated Matra attributes with unchanged value types", () => {
@@ -28,6 +30,18 @@ describe("@matra/html", () => {
 
   it("renders output from the Core parser", () => {
     assert.equal(toHTML(parseStaticDocument('p { "Hello" }')), "<p>Hello</p>")
+  })
+
+  it("renders the form example with associated labels and hints", () => {
+    const html = toHTML(parseStaticDocument(formExample))
+    assert.match(html, /<form action="\/contact" method="post">/)
+    assert.match(html, /<label for="name">氏名 <span>必須<\/span><\/label>/)
+    assert.match(
+      html,
+      /<input id="name" name="name" type="text" autocomplete="name" required="" aria-describedby="name-hint">/,
+    )
+    assert.match(html, /<p id="name-hint">姓と名を入力してください。<\/p>/)
+    assert.match(html, /<label for="phone">電話番号 <span>任意<\/span><\/label>/)
   })
 
   it("recursively renders child arrays without changing document values", () => {

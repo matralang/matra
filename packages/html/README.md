@@ -43,6 +43,13 @@ The outer `{ ... }` separates Matra statements, so indentation does not become t
 In contrast, indentation inside `<article> ... </article>` is retained.
 Check attribute types and whitespace in the AST, not just appearance, when rewriting.
 
+## Component example
+
+[examples/form.matra](./examples/form.matra) demonstrates a form with associated labels, hint text, and required/optional indicators.
+It is informed by the [DADS input text guidance](https://design.digital.go.jp/dads/components/input-text/), but does not copy DADS code or claim DADS conformance.
+The `/contact` action is illustrative; replace it with an appropriate URL before using the form.
+Run `pnpm --filter @matra/html test` to validate the rendered HTML.
+
 For a static-site base path, pass `basePath`. Site-root `href` and `src` values are prefixed, while absolute and protocol-relative URLs remain unchanged.
 
 ```ts

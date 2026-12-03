@@ -8,6 +8,7 @@
   --matra-line: #d9ddd5;
   --matra-accent: #587000;
   --matra-link: #285d4a;
+  --matra-focus: #005fcc;
   --matra-radius: 0.75rem;
   font-family: var(--matra-font-body, ui-sans-serif, system-ui, sans-serif);
   font-size: var(--matra-text-base, 100%);
@@ -120,6 +121,10 @@ a {
 }
 a:hover {
   color: var(--matra-accent);
+}
+:focus-visible {
+  outline: 3px solid var(--matra-focus);
+  outline-offset: 2px;
 }
 nav > ul {
   margin-top: 1rem;

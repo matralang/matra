@@ -11,6 +11,12 @@
 
 Playground では `matra` を選ぶと同じスタイルが適用されます。Markdown の front matter で `matra.stylesheet` を指定すると、`water.css`、`simple.css`、`pico.css`、または HTTPS の CSS URL を文書単位で選べます。
 
+## Design references
+
+Some accessibility decisions in `@matra/styles` are informed by the [Digital Agency Design System (DADS)](https://design.digital.go.jp/dads/), especially its guidance on keyboard operation and visible focus indicators. For example, `matra.css` provides a `:focus-visible` outline, configurable with `--matra-focus`.
+
+DADS is a living, evolving system intended primarily for public services. This stylesheet is not a DADS implementation and does not claim DADS or accessibility conformance. Consult the current DADS guidance when building a DADS-specific service.
+
 ## 記事本文だけに適用する
 
 既存サイトの CSS を置き換える必要はありません。`0.2.0` で追加した `@matra/styles/prose.css` **だけ**を
