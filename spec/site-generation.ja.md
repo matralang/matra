@@ -231,11 +231,13 @@ AST/data model、compiler ABIは変更しません。JS設定ファイルの自�
   `matra init --template blog DIRECTORY`で動作する雛形を作れます。既存のディレクトリは上書きしません。
 
 `if`の分岐は最後の値だけを返します。テンプレート内で途中のタグ式を捨てる書き方には警告を出します。
-複数のタグを条件付きで出力するには、両方の分岐で配列を返し、親の中で展開します。
+複数のタグを条件付きで出力するには、分岐で配列を返します。HTML出力時は子の配列を
+再帰的に平坦化するため、`...`は不要です。Matraの文書値では配列の構造を保持します。
+従来JSONとして出力していた子の配列は、平坦化された内容に変わります。
 
 ```matra
 head {
-  ...if (page.data.published) {
+  if (page.data.published) {
     [link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
   } else { [] }
 }

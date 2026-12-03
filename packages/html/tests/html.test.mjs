@@ -30,6 +30,27 @@ describe("@matra/html", () => {
     assert.equal(toHTML(parseStaticDocument('p { "Hello" }')), "<p>Hello</p>")
   })
 
+  it("recursively renders child arrays without changing document values", () => {
+    const ast = parseStaticDocument('div { ["<", [span { "A & B" }, null, []], {value: 1}] }')
+    const before = structuredClone(ast)
+    assert.equal(toHTML(ast), "<div>&lt;<span>A &amp; B</span>{&quot;value&quot;:1}</div>")
+    assert.deepEqual(ast, before)
+    assert.equal(
+      toHTML([["one", [null, { tag: "b", props: {}, children: ["two"] }]]]),
+      "one<b>two</b>",
+    )
+  })
+
+  it("treats nested arrays like spread children in pretty output and scripts", () => {
+    const nested = parseStaticDocument('div { [[p { "one" }], p { "two" }] }')
+    const spread = parseStaticDocument('div { p { "one" }; p { "two" } }')
+    assert.equal(toHTML(nested, { pretty: true }), toHTML(spread, { pretty: true }))
+    assert.equal(
+      toHTML(parseStaticDocument('script { [["if (a < b) "], "run()"] }')),
+      "<script>if (a < b) run()</script>",
+    )
+  })
+
   it("renders markup nodes with decoded text and HTML void semantics", () => {
     const source =
       '<article><p title="A &amp; B">Hello <strong>Matra</strong> &lt;3</p><img src="image.png" /></article>'

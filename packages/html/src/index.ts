@@ -29,11 +29,22 @@ export interface HTMLOptions {
 /** Render a Matra AST using HTML semantics. */
 export function toHTML(ast: MatraAST | MatraASTChild[], options: HTMLOptions = {}): string {
   if (isMatraAST(ast)) return renderNode(ast, options)
-  return ast.map(child => renderChild(child, options)).join(options.pretty ? "\n" : "")
+  return flattenChildren(ast)
+    .map(child => renderChild(child, options))
+    .join(options.pretty ? "\n" : "")
+}
+
+function flattenChildren(children: MatraASTChild[], result: MatraASTChild[] = []): MatraASTChild[] {
+  for (const child of children) {
+    if (Array.isArray(child)) flattenChildren(child, result)
+    else result.push(child)
+  }
+  return result
 }
 
 function renderNode(node: MatraAST, options: HTMLOptions, depth = 0): string {
-  const { tag, props, children } = node
+  const { tag, props } = node
+  const children = flattenChildren(node.children)
   const indentation = options.pretty ? "  ".repeat(depth) : ""
   if (tag === (options.rootTag ?? "$root")) {
     return children

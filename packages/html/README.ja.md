@@ -27,6 +27,9 @@ class は繰り返しません。重複を除去して空白で連結し、明�
 丸括弧内のノード属性も HTML のように空白・改行で区切れます。従来のカンマも使用可能です。
 関数引数・array・object のカンマは省略しません。
 
+HTML出力では子要素の配列を再帰的に平坦化します。Matraの文書値は変更しません。
+配列をJSONとして出力していた従来のHTMLとは結果が変わります。属性やobject値の扱いは変わりません。
+
 ```matra
 let title = "Matra"
 article.card(lang="ja" title=title) {

@@ -73,6 +73,44 @@ test("direct JS page registration reuses components without a config, front matt
   assert.equal(await text(root, "products/first/index.html"), first)
 })
 
+test("renders conditional and nested child arrays without spread", async t => {
+  const root = await project(t)
+  const source = `html {
+    [[head {}], body {
+      main {
+        if (page.data.compact) { h3 { "Compact" } } else {
+          [h2 { "Title" }, [p { "Details & more" }, a(href="/next/") { "Next" }]]
+        }
+        for (item in [1, 2]) { span { item } }
+        if (false) { ["hidden"] }
+      }
+    }]
+  }`
+  await generateSite({
+    root,
+    basePath: "/blog",
+    pages: [
+      { kind: "matra", route: "/", source, data: { compact: true } },
+      { kind: "matra", route: "/full/", source, data: { compact: false } },
+    ],
+  })
+  assert.match(
+    await text(root, "index.html"),
+    /<main><h3>Compact<\/h3><span>1<\/span><span>2<\/span><\/main>/,
+  )
+  assert.match(
+    await text(root, "full/index.html"),
+    /<main><h2>Title<\/h2><p>Details &amp; more<\/p><a href="\/blog\/next\/">Next<\/a><span>1<\/span><span>2<\/span><\/main>/,
+  )
+  await assert.rejects(
+    generateSite({
+      root,
+      pages: [{ kind: "matra", route: "/", source: "html { [head {}, [head {}, body {}]] }" }],
+    }),
+    /exactly one head and one body/,
+  )
+})
+
 test("direct and file inputs produce byte-identical HTML and output manifests", async t => {
   const root = await project(t)
   const fileRoot = join(root, "files")
@@ -422,7 +460,7 @@ test("named templates compile once, warn about discarded nodes, and distinguish 
     )
   }
   assert.equal(warn.mock.callCount(), 1)
-  assert.match(warn.mock.calls[0].arguments[0], /views\/post\.matra:.*discards <i>.*\.\.\.if/)
+  assert.match(warn.mock.calls[0].arguments[0], /views\/post\.matra:.*discards <i>.*array/)
   inputs.templates.post.source = "section {\n"
   await assert.rejects(generateSite(inputs), /views\/post\.matra:2:1/)
   inputs.templates.post.source = "p { page.data.missing }"

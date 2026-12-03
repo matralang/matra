@@ -96,6 +96,10 @@ second argument requires a newer Core runtime than the published `0.3.1`. See th
 for the complete configuration schema, input rules, component behavior, and
 output guarantees.
 
+HTML output recursively flattens child arrays, so arrays returned by conditional expressions do not need `...`.
+An `if` branch returns only its last expression, so group multiple elements in an array.
+The document value retains its array structure, but child arrays previously rendered as JSON produce different HTML.
+
 ## Markdown and blog outputs
 
 The default Markdown behavior is unchanged. For frontmatter, GFM, math, heading IDs, TOC and

@@ -28,6 +28,9 @@ both forms can be mixed.
 Parenthesized node attributes also accept HTML-like whitespace/newline separators; commas remain supported.
 Commas are still required in function arguments, arrays, and objects.
 
+HTML output recursively flattens child arrays without changing the Matra document value.
+This changes previous HTML output that rendered child arrays as JSON; attributes and object values are unchanged.
+
 ```matra
 let title = "Matra"
 article.card(lang="ja" title=title) {

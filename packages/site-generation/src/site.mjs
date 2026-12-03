@@ -195,7 +195,7 @@ function warnDiscardedNodes(entry) {
         for (const statement of branch.slice(0, -1)) {
           if (statement.kind === "expression" && statement.expression.kind === "node") {
             console.warn(
-              `${entry.document}: if branch discards <${statement.expression.tag}>. Use ...if with an array to emit multiple nodes.`,
+              `${entry.document}: if branch discards <${statement.expression.tag}>. Return an array to emit multiple nodes.`,
             )
           }
         }
@@ -1014,13 +1014,12 @@ function resolveMarkdownLink(href, kind, document, settings, location) {
 
 function assertCompleteDocument(ast, source) {
   if (ast.tag !== "html") throw new TypeError(`${source}: generated page must have one html root`)
-  const heads = ast.children.filter(
-    child => child && typeof child === "object" && child.tag === "head",
-  )
-  const bodies = ast.children.filter(
+  const children = ast.children.flat(Infinity)
+  const heads = children.filter(child => child && typeof child === "object" && child.tag === "head")
+  const bodies = children.filter(
     child => child && typeof child === "object" && child.tag === "body",
   )
-  if (heads.length !== 1 || bodies.length !== 1 || ast.children.length !== 2) {
+  if (heads.length !== 1 || bodies.length !== 1 || children.length !== 2) {
     throw new TypeError(`${source}: generated html must contain exactly one head and one body`)
   }
 }

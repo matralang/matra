@@ -237,11 +237,13 @@ file-based input, watching, and direct JS/Python fence registration are excluded
   `matra init --template blog DIRECTORY` creates a working example; it does not overwrite existing directories.
 
 An `if` branch returns its last value, not every tag. Templates warn about discarded tag expressions.
-To emit several conditional siblings, return an array from each branch and spread it into the parent:
+To emit several conditional siblings, return an array from the branch. HTML output recursively flattens
+child arrays, so `...` is not required. The Matra document value retains its array structure.
+Child arrays previously rendered as JSON now render as their flattened contents.
 
 ```matra
 head {
-  ...if (page.data.published) {
+  if (page.data.published) {
     [link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
   } else { [] }
 }
