@@ -578,3 +578,17 @@ site-generation:  sha512-K+VOMFuJeWzA2XIxk+aTMuvPeZVg+n9USLWnChuNfpuXCNgiMdzt7EC
 markdown-unified: sha512-BspKPdPnf2bSJhoo/GdiC+qu4seS1CcZXfS9o6yiVIGisCYDt8msyG5ZN6c3GF0ONiYmxKpd4r9jL7+gL+elCQ==
 cli:              sha512-pYKDUMx4ybbHpGG+yMF4CZOvdNQZqNbJeS84AkztEQZJ45zDyCX3m3+3H69mUqUX6pdrqwdqj0YKtvof7Py0Dg==
 ```
+
+#### Publication result
+
+On 2026-12-03, the four packages were published to npm from candidate commit
+`f627b19934eb5ca74c8b2e904f3f699b3f7b3771`. The user completed additional authentication interactively.
+Registry integrities match the candidate; each `latest` points to the candidate version and existing
+preview tags are unchanged. [npm CI](https://github.com/matralang/matra/actions/runs/47113770292),
+[portable CI](https://github.com/matralang/matra/actions/runs/47113770267), and
+[distribution CI](https://github.com/matralang/matra/actions/runs/47113770178) passed.
+The distribution CI passed after retrying a macOS Intel compiler-generation timeout.
+On macOS arm64 / Node.js 24, isolated registry installations verified the CLI-only blog build,
+packed build/dev, child array output, and preset compatibility with both generator versions.
+Registry installation and interactive operations on physical Windows hardware remain unverified.
+No Git tag, GitHub Release, or ZIP was published.

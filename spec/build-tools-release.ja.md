@@ -557,3 +557,16 @@ site-generation:  sha512-K+VOMFuJeWzA2XIxk+aTMuvPeZVg+n9USLWnChuNfpuXCNgiMdzt7EC
 markdown-unified: sha512-BspKPdPnf2bSJhoo/GdiC+qu4seS1CcZXfS9o6yiVIGisCYDt8msyG5ZN6c3GF0ONiYmxKpd4r9jL7+gL+elCQ==
 cli:              sha512-pYKDUMx4ybbHpGG+yMF4CZOvdNQZqNbJeS84AkztEQZJ45zDyCX3m3+3H69mUqUX6pdrqwdqj0YKtvof7Py0Dg==
 ```
+
+#### 公開結果
+
+2026-12-03、候補commit `f627b19934eb5ca74c8b2e904f3f699b3f7b3771`から4 packageをnpmに公開しました。
+追加認証は利用者が対話環境で完了しました。registryのintegrityは候補と一致し、各`latest`は
+候補versionを指します。既存のpreviewタグは変更していません。
+[npm CI](https://github.com/matralang/matra/actions/runs/47113770292)、
+[portable CI](https://github.com/matralang/matra/actions/runs/47113770267)、
+[配布CI](https://github.com/matralang/matra/actions/runs/47113770178)は成功しました。
+配布CIはmacOS Intelのcompiler生成の時間切れ後、失敗分の再実行で成功しました。
+macOS arm64 / Node.js 24でregistry公開版を隔離導入し、CLI単独のブログbuild、
+候補tarballのbuild/dev、子配列の出力、新旧generatorとプリセットの組み合わせを確認しました。
+Windows実機でのregistry導入と対話操作は未確認です。Gitタグ・GitHub Release・ZIPの公開は行っていません。
