@@ -537,3 +537,23 @@ sha512-2t9C+OXcOjqBPNnxBA6PIhXotqb7A1KjmLbkhrW7hhYiGBaY0uTqLUAm0IsyvjbI4iks3y6rC
 macOS arm64 / Node.js 24でregistryから隔離導入し、既定の文書一覧、省略時の空配列、
 Markdown出力を確認しました。Windows実機でのregistry導入と対話操作は未確認です。
 Gitタグ・GitHub Release・ZIPの公開は行っていません。
+
+### HTML子配列のnpm候補
+
+対象はHTML `0.4.0`、site-generation `0.3.0`、markdown-unified `0.1.2`、CLI `0.4.0`です。
+HTMLの子配列は再帰的に平坦化され、従来のJSON表示とは異なります。旧利用者へ自動適用しないよう
+HTMLとsite-generationはminorを上げます。プリセットはsite-generation `0.2.x`と`0.3.x`の双方を
+optional peerとして受理します。CLIは新しいHTMLとsite-generationを固定します。
+Core `0.3.1`、Command `0.1.0`、styles `0.2.0`はregistryの公開済み版を使用します。
+npm公開前に候補tarballの隔離導入とCIを確認し、HTML、site-generation、markdown-unified、CLIの
+順に公開します。Gitタグ・GitHub Release・ZIPは対象に含みません。
+
+macOS arm64 / Node.js 24で候補と公開済み依存を隔離導入し、CLIのbuild/dev、配列の出力、
+新旧site-generationとプリセットの組み合わせを検証しました。候補のintegrityは次のとおりです。
+
+```text
+html:             sha512-nfEDusyucEnu7KfSHblqA5u/DotfYT2dMjlFOti232ulb3ibtbkpt8F5KyBZfSsg37RAgxda19IcOY2Oq7w8vA==
+site-generation:  sha512-K+VOMFuJeWzA2XIxk+aTMuvPeZVg+n9USLWnChuNfpuXCNgiMdzt7ECsqmuXzY28q1Y8OlsmgjT5QlygiExbKw==
+markdown-unified: sha512-BspKPdPnf2bSJhoo/GdiC+qu4seS1CcZXfS9o6yiVIGisCYDt8msyG5ZN6c3GF0ONiYmxKpd4r9jL7+gL+elCQ==
+cli:              sha512-pYKDUMx4ybbHpGG+yMF4CZOvdNQZqNbJeS84AkztEQZJ45zDyCX3m3+3H69mUqUX6pdrqwdqj0YKtvof7Py0Dg==
+```

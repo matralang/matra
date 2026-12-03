@@ -178,7 +178,7 @@ html { head {}; body { Frame({ title: "Layout" }, page.content) } }
   const cardPath = join(site, "components", "Card.matra")
   await writeFile(
     cardPath,
-    'fn Card(props, children) { article.card { h2 { props.title }; a(href="/guide/") { "Guide" }; ...children } }',
+    'fn Card(props, children) { article.card { h2 { props.title }; a(href="/guide/") { "Guide" }; ...children; if (true) { [em { "one" }, strong { "two" }] } } }',
   )
   await writeFile(
     join(site, "components", "Frame.matra"),
@@ -211,6 +211,7 @@ Card({ title: page.data.title }, [p { "<Body>" }])
   assert.match(about, /<h2>&lt;Packed component&gt;<\/h2>/)
   assert.match(about, /<p>&lt;Body&gt;<\/p>/)
   assert.match(about, /href="\/preview\/guide\/"/)
+  assert.match(about, /<em>one<\/em><strong>two<\/strong>/)
   assert.doesNotMatch(about, /&amp;lt;/)
   assert.equal((about.match(/<article class="card">/g) ?? []).length, 2)
   await writeFile(cardPath, "fn Card(props, children) { Card(props, children) }")
@@ -278,7 +279,7 @@ const options = {
   layouts: { default: { source: "html { head {}; body { ...page.content } }" } },
   components: { Card: { source: "fn Card(props, children) { article { h2 { props.title }; ...children } }" } },
   markdown: createUnifiedMarkdown(),
-  templates: { product: { source: 'Card({ title: page.data.title }, [p { page.data.body }])' } },
+  templates: { product: { source: 'Card({ title: page.data.title }, [[p { page.data.body }], if (true) { [em { "one" }, strong { "two" }] }])' } },
   pages: [...products.map(product => ({
     kind: "matra", route: "/" + product.slug + "/", data: product,
     template: "product",
@@ -288,6 +289,7 @@ await generateSite(options)
 const first = await readFile(root + "/dist/first/index.html", "utf8")
 assert.ok(first.includes("<h2>&lt;Direct&gt;</h2>"))
 assert.ok(first.includes("<p>Body &amp; details</p>"))
+assert.ok(first.includes("<em>one</em><strong>two</strong>"))
 assert.ok((await readFile(root + "/dist/second/index.html", "utf8")).includes("<h2>Second</h2>"))
 assert.match(await readFile(root + "/dist/news/index.html", "utf8"), /<h1 id="packed-news">/)
 assert.deepEqual(await readdir(root), ["dist"])

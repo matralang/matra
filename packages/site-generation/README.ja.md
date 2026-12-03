@@ -98,7 +98,7 @@ HTML出力では子要素の配列を再帰的に平坦化するため、条件�
 
 ## Markdownとブログの出力
 
-既定のMarkdown変換はそのままです。site-generation `0.2.x`で、サイトに`npm install @matra/markdown-unified@^0.1.0`し、
+既定のMarkdown変換はそのままです。site-generation `0.3.x`で、サイトに`npm install @matra/markdown-unified@^0.1.2`し、
 `markdown: "unified"`（ファイル設定では`site.markdown`）を指定すると、
 YAML frontmatter・GFM・数式（MathML）・見出しID・目次・抜粋を利用できます。
 目次は`page.data.toc`、抜粋は`page.data.excerpt`から参照できます。

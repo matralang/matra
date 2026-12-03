@@ -558,3 +558,23 @@ All four [npm CI](https://github.com/matralang/matra/actions/runs/47069764700) c
 On macOS arm64 / Node.js 24, an isolated registry installation verified the default document list,
 the empty list when omitted, and Markdown output. Registry installation and interactive operations on
 physical Windows hardware remain unverified. No Git tag, GitHub Release or ZIP was published.
+
+### HTML child arrays npm candidate
+
+The targets are HTML `0.4.0`, site-generation `0.3.0`, markdown-unified `0.1.2`, and CLI `0.4.0`.
+HTML child arrays are recursively flattened rather than rendered as JSON. HTML and site-generation
+use new minor versions to avoid automatic updates for existing consumers. The preset accepts both
+site-generation `0.2.x` and `0.3.x` as an optional peer; the CLI pins the new HTML and site-generation.
+Use published Core `0.3.1`, Command `0.1.0`, and styles `0.2.0` from the registry.
+Verify isolated candidate installations and CI before publishing HTML, site-generation,
+markdown-unified, and CLI in that order. Git tags, GitHub Releases, and ZIPs are not included.
+
+On macOS arm64 / Node.js 24, isolated installation verified CLI build/dev, child array output, and
+the preset with both the new and old site-generation. The candidate integrities are:
+
+```text
+html:             sha512-nfEDusyucEnu7KfSHblqA5u/DotfYT2dMjlFOti232ulb3ibtbkpt8F5KyBZfSsg37RAgxda19IcOY2Oq7w8vA==
+site-generation:  sha512-K+VOMFuJeWzA2XIxk+aTMuvPeZVg+n9USLWnChuNfpuXCNgiMdzt7ECsqmuXzY28q1Y8OlsmgjT5QlygiExbKw==
+markdown-unified: sha512-BspKPdPnf2bSJhoo/GdiC+qu4seS1CcZXfS9o6yiVIGisCYDt8msyG5ZN6c3GF0ONiYmxKpd4r9jL7+gL+elCQ==
+cli:              sha512-pYKDUMx4ybbHpGG+yMF4CZOvdNQZqNbJeS84AkztEQZJ45zDyCX3m3+3H69mUqUX6pdrqwdqj0YKtvof7Py0Dg==
+```

@@ -4,9 +4,8 @@
 
 HTML semantics for the domain-neutral Matra AST.
 
-The `0.3.1` release accepts Core `^0.3.0 || ^0.3.1-site.0` as an optional peer.
+Core `^0.3.0 || ^0.3.1-site.0` is accepted as an optional peer.
 The prerelease range is kept because `^0.3.0` alone excludes `0.3.1-site.*` prereleases.
-This changes package compatibility metadata, not HTML rendering.
 
 ```ts
 import { evaluateStatic, parse, staticValueToAST } from "@matra/core"

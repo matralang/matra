@@ -128,14 +128,14 @@ routes under `dist/`. See the
 [site-generation contract](../../spec/site-generation.md) for the
 configuration schema and limits.
 
-With CLI `0.3.3`, run `matra init --template blog my-blog`, `cd my-blog`, then `matra site dev`.
+With CLI `0.4.0`, run `matra init --template blog my-blog`, `cd my-blog`, then `matra site dev`.
 The starter includes a post index, shared shell, article template and scoped stylesheet, public
 files, and Cloudflare Pages configuration for `dist/404.html`. Preview watches the configuration
 and its article, template, component and asset directories, including additions and deletions.
 Only generated routes and files are served (including the configured `basePath` and custom 404);
 untracked files in the output directory are not exposed. Refresh the browser after editing.
-The CLI includes site-generation and styles `0.2.0`, but not unified. For the preset,
-run `npm install @matra/markdown-unified@^0.1.0` **inside the blog**, then set `site.markdown: unified`.
+The CLI includes site-generation `0.3.0` and styles `0.2.0`, but not unified. For the preset,
+run `npm install @matra/markdown-unified@^0.1.2` **inside the blog**, then set `site.markdown: unified`.
 
 ## Security notes
 

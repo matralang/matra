@@ -103,7 +103,7 @@ The document value retains its array structure, but child arrays previously rend
 ## Markdown and blog outputs
 
 The default Markdown behavior is unchanged. For frontmatter, GFM, math, heading IDs, TOC and
-excerpts, use site-generation `0.2.x` and install the [optional unified preset](../markdown-unified/README.md) (`@matra/markdown-unified@^0.1.0`) in the site
+excerpts, use site-generation `0.3.x` and install the [optional unified preset](../markdown-unified/README.md) (`@matra/markdown-unified@^0.1.2`) in the site
 and set `markdown: "unified"` (under `site` in file configuration).
 `generateSite({ markdown: async ({ body, document, metadata }) => ..., ... })` also accepts a
 custom hook returning a node sequence or `{ content: nodes, data: derivedFields }`.
