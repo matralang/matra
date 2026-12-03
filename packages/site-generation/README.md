@@ -90,8 +90,9 @@ link validation, page data and content, routes, and output management are unaffe
 
 Both APIs support layouts, assets, a base path, and reusable Matra components.
 Matra components are defined as `fn Name(props, children) { ... }` and return
-one document node. Call `Name(props)` to supply no children, or use the existing
-`Name(props, [])`. See the [site-generation contract](../../spec/site-generation.md)
+one document node. Use `Name(props, [])` when there are no children; omitting the
+second argument requires a newer Core runtime than the published `0.3.1`. See the
+[site-generation contract](../../spec/site-generation.md)
 for the complete configuration schema, input rules, component behavior, and
 output guarantees.
 

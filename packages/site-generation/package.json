@@ -1,6 +1,6 @@
 {
   "name": "@matra/site-generation",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Declarative static site generation for Matra",
   "type": "module",
   "exports": {

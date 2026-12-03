@@ -292,6 +292,18 @@ assert.ok((await readFile(root + "/dist/second/index.html", "utf8")).includes("<
 assert.match(await readFile(root + "/dist/news/index.html", "utf8"), /<h1 id="packed-news">/)
 assert.deepEqual(await readdir(root), ["dist"])
 const manifest = await readFile(root + "/dist/.matra-site-manifest.json", "utf8")
+await generateSite({ ...options, includeDocumentsInTemplates: false })
+assert.equal(await readFile(root + "/dist/first/index.html", "utf8"), first)
+assert.equal(await readFile(root + "/dist/.matra-site-manifest.json", "utf8"), manifest)
+const listOptions = {
+  ...options,
+  templates: { product: { source: 'article { ...for (doc in site.documents) { p { doc.id } } }' } },
+}
+await generateSite(listOptions)
+assert.match(await readFile(root + "/dist/first/index.html", "utf8"), /pages\\/news.md/)
+await generateSite({ ...listOptions, includeDocumentsInTemplates: false })
+assert.match(await readFile(root + "/dist/first/index.html", "utf8"), /<article><\\/article>/)
+await generateSite(options)
 options.templates.product.source = "invalid {"
 await assert.rejects(generateSite(options))
 assert.equal(await readFile(root + "/dist/first/index.html", "utf8"), first)

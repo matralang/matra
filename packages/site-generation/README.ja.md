@@ -87,7 +87,8 @@ console.log(`Generated ${outputs.length} files`)
 
 両APIはlayout、asset、base path、再利用可能なMatra部品に対応します。
 Matra部品は`fn Name(props, children) { ... }`で定義し、単一の文書nodeを返します。
-子要素なしの呼び出しは`Name(props)`と書け、従来の`Name(props, [])`も使えます。
+子要素なしの呼び出しは`Name(props, [])`と書きます。第2引数の省略には、公開済みの
+Core `0.3.1`より新しいruntimeが必要です。
 設定schema、入力規則、部品の動作、出力保証の詳細は
 [サイト生成の契約](../../spec/site-generation.ja.md)を参照してください。
 

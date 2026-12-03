@@ -508,3 +508,20 @@ integrity・`latest`と、空のconsumerで公開済み生成器との動作を�
 macOS arm64 / Node.js 24で、registryからプリセットと公開済み生成器を直接導入し、strict警告の制御、
 MathML、HTML escapeと無効な数式のエラーを確認しました。Windows実機でのregistry導入と対話操作は未確認です。
 Gitタグ・GitHub Release・ZIPの公開は行っていません。
+
+### site-generation 0.2.1 npm候補
+
+対象は`@matra/site-generation@0.2.1`のみです。`includeDocumentsInTemplates: false`は
+テンプレート向けの文書一覧を省略し、既定動作とMarkdown処理・出力管理を維持します。
+Core `0.3.1`とHTML `0.3.1`をregistryから使用し、未公開のCore変更は公開しません。
+既公開CLI `0.3.3`はsite-generation `0.2.0`に固定されるため、この更新は直接登録API向けです。
+
+macOS arm64 / Node.js 24で候補tarballと公開済みCore・HTMLを隔離導入し、
+新option、出力、CLIのbuild/dev、プリセットを検証しました。候補のintegrityは次のとおりです。
+
+```text
+sha512-2t9C+OXcOjqBPNnxBA6PIhXotqb7A1KjmLbkhrW7hhYiGBaY0uTqLUAm0IsyvjbI4iks3y6rCU5JF8uTAsfGsw==
+```
+
+公開前にcleanな候補commit、npm CIの4構成、versionの空きと公開権限を確認し、
+検証済みtarballを公開します。公開後にregistryのintegrity・`latest`と隔離導入を確認します。

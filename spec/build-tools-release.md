@@ -527,3 +527,22 @@ with Node.js 22 and 24. On macOS arm64 / Node.js 24, direct registry installatio
 published generator verified strict warning controls, MathML, HTML escaping, and invalid-math errors.
 Registry installation and interactive operations on physical Windows hardware remain unverified.
 No Git tag, GitHub Release or ZIP was published.
+
+### site-generation 0.2.1 npm candidate
+
+The only release target is `@matra/site-generation@0.2.1`. Setting
+`includeDocumentsInTemplates: false` omits the template document list while retaining the default behavior,
+Markdown processing, and output management. Use registry Core `0.3.1` and HTML `0.3.1`; do not publish
+the unreleased Core changes. Published CLI `0.3.3` pins site-generation `0.2.0`, so this update targets
+the direct registration API.
+
+On macOS arm64 / Node.js 24, the candidate tarball and published Core and HTML passed isolated installation
+and checks for the new option, output, CLI build/dev, and the preset. The candidate integrity is:
+
+```text
+sha512-2t9C+OXcOjqBPNnxBA6PIhXotqb7A1KjmLbkhrW7hhYiGBaY0uTqLUAm0IsyvjbI4iks3y6rCU5JF8uTAsfGsw==
+```
+
+Before publication, confirm a clean candidate commit, all four npm CI configurations, version availability,
+and publish access, then publish the verified tarball. Afterwards verify registry integrity, `latest`, and an
+isolated installation.
