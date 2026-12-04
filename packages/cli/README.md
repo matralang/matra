@@ -143,13 +143,12 @@ Explicitly configure a trusted `.mjs` module as `site.hooks.module` to use `page
 and `assets` hooks with both `matra site build` and `matra site dev`. See the
 [site-generation contract](../../spec/site-generation.md#cli-page-and-markdown-hooks) for configuration,
 execution order, and watching.
-The `assets` hook and shared `data` returned by `pages` require generator `0.4.1-preview.1` or later.
+The `assets` hook and shared `data` returned by `pages` require generator `0.4.1` or later.
 
-To install the published generator preview and preset in the same project, use both matching versions.
-The stable preset `0.1.3` peer range does not include the generator preview.
+To install the generator and preset in the same project, use both stable packages.
 
 ```sh
-npm install --save-dev @matra/site-generation@0.4.1-preview.1 @matra/markdown-unified@0.1.4-preview.1
+npm install --save-dev @matra/site-generation@0.4.1 @matra/markdown-unified@0.1.4
 npm ls @matra/site-generation @matra/markdown-unified
 ```
 

@@ -140,13 +140,12 @@ CLIはsite-generationとstylesに依存しますが、unifiedは同梱しませ�
 信頼する`.mjs`を`site.hooks.module`に明示すると、`pages`・`markdown`・`assets`フックを
 `matra site build`と`matra site dev`の両方で使えます。設定・実行順・監視方法は
 [サイト生成の契約](../../spec/site-generation.ja.md#cliのページmarkdownフック)を参照してください。
-`assets`と`pages`の戻り値の共通`data`は生成器`0.4.1-preview.1`から利用できます。
+`assets`と`pages`の戻り値の共通`data`は生成器`0.4.1`から利用できます。
 
-公開済みの生成器previewとプリセットを同じプロジェクトに入れる場合、両方の対応版を指定します。
-安定版プリセット`0.1.3`のpeer範囲には生成器previewは含まれません。
+生成器とプリセットを同じプロジェクトに入れる場合、両方の安定版を指定します。
 
 ```sh
-npm install --save-dev @matra/site-generation@0.4.1-preview.1 @matra/markdown-unified@0.1.4-preview.1
+npm install --save-dev @matra/site-generation@0.4.1 @matra/markdown-unified@0.1.4
 npm ls @matra/site-generation @matra/markdown-unified
 ```
 

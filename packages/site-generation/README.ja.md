@@ -47,7 +47,7 @@ console.log(`Generated ${outputs.length} files`)
 設定の`site.hooks.module`に信頼する`.mjs`を指定すると、`pages`・`markdown`・`assets`フックを
 ファイル方式と組み合わせられます。入力、出力、監視は[フックの契約](../../spec/site-generation.ja.md#cliのページmarkdownフック)
 を参照してください。フックはsandboxやtimeoutなしで実行されます。
-`assets`と`pages`の戻り値の共通`data`は`0.4.1-preview.1`から利用できます。
+`assets`と`pages`の戻り値の共通`data`は`0.4.1`から利用できます。
 
 ## JavaScriptからの直接登録
 

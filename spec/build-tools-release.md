@@ -528,6 +528,14 @@ published generator verified strict warning controls, MathML, HTML escaping, and
 Registry installation and interactive operations on physical Windows hardware remain unverified.
 No Git tag, GitHub Release or ZIP was published.
 
+### Site hook improvements npm stable release candidate
+
+Publish `@matra/site-generation@0.4.1`, `@matra/markdown-unified@0.1.4`, and `@matra/cli@0.5.2`
+to npm's `latest` tag as stable releases. Directory registration in the assets hook and incremental
+builds in `dev` are recorded as [future site-generation improvements](./site-generation.md#potential-follow-up-improvements)
+and are not release requirements. Publish the generator, preset and CLI in that order, preserving
+the existing `preview` tags. Git tags, GitHub Releases and ZIPs are out of scope.
+
 ### site-generation 0.2.1 npm candidate
 
 The only release target is `@matra/site-generation@0.2.1`. Setting

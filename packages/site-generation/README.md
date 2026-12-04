@@ -48,7 +48,7 @@ same versioned schema.
 Set `site.hooks.module` to a trusted `.mjs` file to combine `pages`, `markdown`, and `assets` hooks with
 file-based generation. See the [hook contract](https://github.com/matralang/matra/blob/main/spec/site-generation.md#cli-page-and-markdown-hooks)
 for inputs, outputs, and watching. Hooks execute without an OS sandbox or timeout.
-The `assets` hook and shared `data` returned by `pages` require `0.4.1-preview.1` or later.
+The `assets` hook and shared `data` returned by `pages` require `0.4.1` or later.
 
 ## Direct JavaScript API
 

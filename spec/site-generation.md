@@ -612,3 +612,10 @@ and apply existing verification requirements, including Stage 2/3 byte equality.
 - Extension APIs for registration, results, source locations, and dependency inputs.
 - Watching/cancellation, Desktop integration, and migration assistance for legacy output without a manifest.
 - Detailed diagnostic locations.
+
+## Potential follow-up improvements
+
+These are not part of the current contract:
+
+- Allow the `assets` hook to register a directory, reducing the need to enumerate individual files.
+- Add incremental builds to `dev` so changes can rebuild only affected outputs.
