@@ -528,14 +528,6 @@ published generator verified strict warning controls, MathML, HTML escaping, and
 Registry installation and interactive operations on physical Windows hardware remain unverified.
 No Git tag, GitHub Release or ZIP was published.
 
-### Site hook improvements npm stable release candidate
-
-Publish `@matra/site-generation@0.4.1`, `@matra/markdown-unified@0.1.4`, and `@matra/cli@0.5.2`
-to npm's `latest` tag as stable releases. Directory registration in the assets hook and incremental
-builds in `dev` are recorded as [future site-generation improvements](./site-generation.md#potential-follow-up-improvements)
-and are not release requirements. Publish the generator, preset and CLI in that order, preserving
-the existing `preview` tags. Git tags, GitHub Releases and ZIPs are out of scope.
-
 ### site-generation 0.2.1 npm candidate
 
 The only release target is `@matra/site-generation@0.2.1`. Setting
@@ -721,3 +713,31 @@ and tarballs match the verified candidates, and each `latest` tag remains unchan
 Node.js 24, the published CLI's build, dev, asset watching and redirects were verified, as was strict
 peer resolution for the generator and preset. Registry installation and interactive operations on
 physical Windows hardware remain unverified. No Git tag, GitHub Release or ZIP was published.
+
+### Site hook improvements npm stable release
+
+`@matra/site-generation@0.4.1`, `@matra/markdown-unified@0.1.4`, and `@matra/cli@0.5.2`
+are published to npm's `latest` tag as stable releases. Directory registration in the assets hook
+and incremental builds in `dev` are recorded as
+[future site-generation improvements](./site-generation.md#potential-follow-up-improvements)
+and are not release requirements. The generator, preset and CLI were published in that order;
+the existing `preview` tags remain unchanged. Git tags, GitHub Releases and ZIPs are out of scope.
+
+#### Publication result
+
+On 2026-12-04, the three packages from candidate commit `254576527f2a284856af1823c42245984a578b4c`
+were published to npm. The user completed additional authentication in a terminal. Registry integrity
+matches the candidate tarballs, each `latest` tag points to the stable version, and the existing
+`preview` tags remain unchanged.
+
+```text
+site-generation:  sha512-IGqjKFYjHaiBNxHre5ERyTr0dB5SDvXfdsECr17ZamSh+v4lgb/07RRcz7vpcXCtm8dfa4r3ub0ZHI3vjA/eTw==
+markdown-unified: sha512-32ojh9OqWpsVldoCYgJFn/fqP/xlm+aQ2FHHFWV2k4EMjvrQJEgntp2ZwT64aYR60WU9CR5q7dCyC128j/Q3Yw==
+cli:              sha512-k7Pm/4jgcDgoE3kijFjZOumtyi+4C6jIOGQwAaoS7FPAnejyoI+dj11ZXFh9n0kK/soskKU2AnWqdDv81/hfIQ==
+```
+
+[npm CLI CI](https://github.com/matralang/matra/actions/runs/47302291050),
+[portable CI](https://github.com/matralang/matra/actions/runs/47302291133), and
+[distribution CI](https://github.com/matralang/matra/actions/runs/47302291280) passed.
+Related tests and lint passed, as did strict-peer installation of the candidate tarballs and the CLI
+version check. No Git tag, GitHub Release or ZIP was published.
