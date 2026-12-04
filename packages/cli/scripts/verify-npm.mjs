@@ -231,6 +231,43 @@ Card({ title: page.data.title }, [p { "<Body>" }, <a href=target title=page.data
   assert.equal(await readFile(join(site, "dist/about/index.html"), "utf8"), about)
   assert.equal(await readFile(join(site, "dist/.matra-site-manifest.json"), "utf8"), manifest)
 
+  const hookSite = join(work, "hook-site")
+  await Promise.all(
+    ["pages", "layouts", "scripts"].map(path => mkdir(join(hookSite, path), { recursive: true })),
+  )
+  await writeFile(
+    join(hookSite, "matra.site.json"),
+    JSON.stringify({
+      version: 1,
+      site: {
+        defaultLayout: "default",
+        hooks: { module: "scripts/hooks.mjs", watch: ["scripts"] },
+      },
+    }),
+  )
+  await writeFile(join(hookSite, "pages/index.md"), "File page")
+  await writeFile(
+    join(hookSite, "layouts/default.matra.md"),
+    "---\nmatra:\n  entry: main.matra\n---\n```main.matra\nhtml { head {}; body { ...page.content } }\n```\n",
+  )
+  const hookPath = join(hookSite, "scripts/hooks.mjs")
+  const hookSource = `export async function pages() {
+  return [{ kind: "markdown", route: "/generated/", source: "Registered page" }]
+}
+export async function markdown({ body }) {
+  return [{ tag: "p", props: {}, children: [body.trim()] }]
+}
+`
+  await writeFile(hookPath, hookSource)
+  launch(["site", "build"], hookSite)
+  const generated = await readFile(join(hookSite, "dist/generated/index.html"), "utf8")
+  assert.match(generated, /<p>Registered page<\/p>/)
+  assert.match(await readFile(join(hookSite, "dist/index.html"), "utf8"), /<p>File page<\/p>/)
+  await writeFile(hookPath, 'export function pages() { throw new Error("packed hook failed") }')
+  expectFailure(["site", "build"], hookSite, /pages hook.*hooks\.mjs.*packed hook failed/)
+  assert.equal(await readFile(join(hookSite, "dist/generated/index.html"), "utf8"), generated)
+  await writeFile(hookPath, hookSource)
+
   launch(["init", "--template", "blog", "blog"])
   const blog = join(work, "blog")
   launch(["site", "build"], blog)
@@ -375,6 +412,7 @@ await assert.rejects(
   run(process.execPath, [join(registryConsumer, "verify-preset.mjs")], registryConsumer)
   await verifyDev(project, ["dev"], "/", /Hello, Matra!/)
   await verifyDev(blog, ["site", "dev"], "/blog/posts/packed/", /<h2 id="packed-heading">/)
+  await verifyDev(hookSite, ["site", "dev"], "/generated/", /<p>Registered page<\/p>/)
   console.log(
     "Packed npm CLI and preset passed isolated install, build, preview, and registry generator compatibility checks.",
   )

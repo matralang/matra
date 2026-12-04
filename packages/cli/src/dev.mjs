@@ -144,12 +144,12 @@ export async function startDev(
       return
     }
     const asset = snapshot?.get(!site && path === "/" ? "/index.html" : path)
-    if (site && !asset && snapshot?.has(`${path}/`)) {
+    if (site && !failure && !asset && snapshot?.has(`${path}/`)) {
       response.writeHead(308, { Location: `${url}/${request.url.slice(url.length)}` })
       response.end()
       return
     }
-    const status = !asset ? 404 : failure ? 503 : 200
+    const status = failure ? 503 : !asset ? 404 : 200
     const content = asset ?? fallback
     const body = status === 503 ? `Build failed: ${failure}\n` : (content?.body ?? "Not found\n")
     response.writeHead(status, {

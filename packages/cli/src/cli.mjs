@@ -29,6 +29,7 @@ install  Install both ecosystems (default document: index.md); alias of deps ins
 
 matra build executes selected JavaScript and Python in index.md.
 matra site build executes .matra.md pages/layouts and explicitly configured .matra components.
+Configured site hooks execute trusted JavaScript during site build and dev.
 matra deps install prompts before network access; npm lifecycle scripts are disabled.
 Only build trusted programs; JavaScript and Python execution has no OS sandbox or timeout.`
 

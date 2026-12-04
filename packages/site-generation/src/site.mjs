@@ -15,6 +15,7 @@ import { createRequire } from "node:module"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { types } from "node:util"
+import { Worker } from "node:worker_threads"
 import { evaluateStatic, isMatraAST, parse, staticValueToAST } from "@matra/core"
 import {
   buildLiterate,
@@ -48,8 +49,18 @@ export async function buildSite(directory) {
 }
 
 export async function buildSitePreview(directory, onInputs) {
-  const site = await loadSite(resolve(directory), onInputs)
-  const { root, settings } = site
+  const root = resolve(directory)
+  for (const name of CONFIG_NAMES) onInputs?.(join(root, name))
+  const config = await readConfig(root)
+  const settings = normalizeSettings(config, root)
+  if (settings.hooks) return buildSiteInWorker(root, onInputs)
+  return buildSiteInProcess(root, onInputs, config, settings)
+}
+
+export async function buildSiteInProcess(root, onInputs, config, settings) {
+  config ??= await readConfig(root)
+  settings ??= normalizeSettings(config, root)
+  const site = await loadSite(root, onInputs, config, settings)
   const components = []
   if (settings.componentsDirectory) {
     for (const path of await walkFiles(settings.componentsDirectory, settings.observeDirectory)) {
@@ -60,12 +71,154 @@ export async function buildSitePreview(directory, onInputs) {
       })
     }
   }
-  const result = await generateLoadedSite({ ...site, components })
+  let templates = new Map()
+  if (settings.hooks) {
+    const hooks = await loadHooks(root, settings, onInputs)
+    if (hooks.markdown) {
+      if (settings.markdown) {
+        throw new Error("site.markdown cannot be combined with the markdown hook")
+      }
+      settings.markdown = hooks.markdown
+      settings.markdownLabel = `markdown hook (${settings.hooks.module})`
+    }
+    if (hooks.pages) {
+      let registrations
+      try {
+        registrations = await hooks.pages({ root })
+      } catch (error) {
+        throw new Error(
+          `pages hook (${settings.hooks.module}): ${error?.message ?? String(error)}`,
+          {
+            cause: error,
+          },
+        )
+      }
+      let direct
+      try {
+        assertPlainData(registrations, "pages hook result")
+        const returned = Array.isArray(registrations) ? { pages: registrations } : registrations
+        if (!isRecord(returned)) throw new TypeError("pages hook must return an array or object")
+        rejectUnknownKeys(returned, new Set(["pages", "templates"]), "pages hook result")
+        direct = normalizeDirectSite(
+          {
+            root,
+            output: relative(root, settings.outputDirectory),
+            format: settings.format,
+            defaultLayout: settings.defaultLayout,
+            pages: returned.pages,
+            ...(returned.templates === undefined ? {} : { templates: returned.templates }),
+          },
+          site.layouts,
+        )
+        sortAndValidateRoutes([...site.pages, ...direct.pages])
+        const existing = [...site.documents, ...site.pages, ...site.layouts.values(), ...components]
+        const existingPaths = new Set(
+          existing.map(source => (source.path ?? resolve(root, source.document)).toLowerCase()),
+        )
+        for (const template of direct.templates.values()) {
+          if (existingPaths.has(template.path.toLowerCase())) {
+            throw new Error(`Template conflicts with a site input: ${template.document}`)
+          }
+        }
+        await addDirectDocuments(direct.pages, site.documents, settings, [
+          ...site.pages,
+          ...site.layouts.values(),
+          ...components,
+          ...direct.templates.values(),
+        ])
+      } catch (error) {
+        throw new Error(`pages hook (${settings.hooks.module}): ${error.message}`, { cause: error })
+      }
+      site.pages.push(...direct.pages)
+      sortAndValidateRoutes(site.pages)
+      templates = direct.templates
+    }
+  }
+  const result = await generateLoadedSite({ ...site, components, templates })
   return {
     ...result,
     outputDirectory: settings.outputDirectory,
     basePath: settings.basePath,
     notFound: settings.notFound,
+  }
+}
+
+function buildSiteInWorker(root, onInputs) {
+  return new Promise((resolveBuild, rejectBuild) => {
+    const worker = new Worker(new URL("./site-worker.mjs", import.meta.url), {
+      workerData: { root, observe: Boolean(onInputs) },
+    })
+    let settled = false
+    worker.on("message", message => {
+      if (message.type === "input") {
+        const status = new Int32Array(message.status)
+        try {
+          onInputs?.(message.path, message.directory)
+          Atomics.store(status, 0, 1)
+        } catch (error) {
+          Atomics.store(status, 0, 2)
+          settled = true
+          void worker.terminate()
+          rejectBuild(error)
+        } finally {
+          Atomics.notify(status, 0)
+        }
+      } else if (message.type === "result") {
+        settled = true
+        worker.terminate().then(() => resolveBuild(message.result), rejectBuild)
+      } else if (message.type === "error") {
+        settled = true
+        const error = new Error(message.message)
+        if (message.code) error.code = message.code
+        if (message.document) error.document = message.document
+        worker.terminate().then(() => rejectBuild(error), rejectBuild)
+      }
+    })
+    worker.on("error", error => {
+      settled = true
+      rejectBuild(error)
+    })
+    worker.on("exit", code => {
+      if (!settled) rejectBuild(new Error(`Site build worker exited unexpectedly (code ${code})`))
+    })
+  })
+}
+
+async function loadHooks(root, settings, onInputs) {
+  const { module, watch } = settings.hooks
+  for (const path of [module, ...watch]) {
+    const absolute = resolve(root, path)
+    onInputs?.(absolute)
+    assertInputOutputSeparation(absolute, settings.outputDirectory)
+    await assertSafeHookPath(root, absolute)
+    const info = await lstat(absolute)
+    if (info.isDirectory()) {
+      if (path === module) throw new Error(`Hook module must be a regular file: ${path}`)
+      await walkFiles(absolute, settings.observeDirectory)
+    } else if (!info.isFile()) {
+      throw new Error(`Hook input must be a regular file or directory: ${path}`)
+    }
+  }
+  let hooks
+  try {
+    hooks = await import(pathToFileURL(resolve(root, module)).href)
+  } catch (error) {
+    throw new Error(`hook module ${module}: ${error?.message ?? String(error)}`, { cause: error })
+  }
+  for (const name of ["pages", "markdown"]) {
+    if (hooks[name] !== undefined && typeof hooks[name] !== "function") {
+      throw new TypeError(`hook module ${module}: ${name} must be a function`)
+    }
+  }
+  return hooks
+}
+
+async function assertSafeHookPath(root, path) {
+  let current = root
+  for (const part of relative(root, path).split(sep).filter(Boolean)) {
+    current = join(current, part)
+    const info = await lstat(current)
+    if (info.isSymbolicLink()) throw new Error(`Hook input must not contain a symlink: ${current}`)
   }
 }
 
@@ -224,7 +377,8 @@ async function loadUnifiedPreset(root) {
 async function convertMarkdown(document, page, settings, transform, metadata) {
   const path = relative(settings.root, document.path).split(sep).join("/")
   const firstLine = document.bodyLine
-  const location = line => `${path}:${firstLine + line - 1}${page ? ` (route ${page.route})` : ""}`
+  const location = line =>
+    `${path}:${firstLine + line - 1}${page ? ` (route ${page.route})` : ""}${settings.markdownLabel ? `: ${settings.markdownLabel}` : ""}`
   let result
   if (transform) {
     try {
@@ -292,19 +446,45 @@ export async function generateSite(options) {
     await assertDirectory(root, directory)
   }
   const documents = await collectDocuments(root, settings)
-  const logicalPaths = new Set([
-    ...site.pages.map(page => page.path.toLowerCase()),
-    ...[...site.layouts.values()].map(layout => layout.path.toLowerCase()),
-    ...[...site.templates.values()].map(template => template.path.toLowerCase()),
-    ...site.components.map(component => component.path.toLowerCase()),
-  ])
+  await addDirectDocuments(
+    site.pages,
+    documents,
+    settings,
+    [...site.layouts.values(), ...site.templates.values(), ...site.components],
+    true,
+  )
+  return (await generateLoadedSite({ ...site, documents })).files
+}
+
+async function addDirectDocuments(
+  pages,
+  documents,
+  settings,
+  existingSources,
+  checkAllSources = false,
+) {
+  const existingPaths = new Set(
+    [...documents, ...existingSources]
+      .filter(source => source.path || source.document)
+      .map(source => (source.path ?? resolve(settings.root, source.document)).toLowerCase()),
+  )
+  for (const page of pages) {
+    if (existingPaths.has(page.path.toLowerCase())) {
+      throw new Error(`Collected document conflicts with a logical document: ${page.document}`)
+    }
+  }
+  const logicalPaths = new Set(
+    [...pages, ...(checkAllSources ? existingSources : [])].map(source =>
+      source.path.toLowerCase(),
+    ),
+  )
   for (const document of documents) {
     if (logicalPaths.has(document.path.toLowerCase())) {
       throw new Error(`Collected document conflicts with a logical document: ${document.path}`)
     }
   }
   const ids = new Set(documents.map(document => document.id.toLowerCase()))
-  for (const page of site.pages.filter(page => page.kind === "markdown")) {
+  for (const page of pages.filter(page => page.kind === "markdown")) {
     const id = page.document
     if (ids.has(id.toLowerCase())) throw new Error(`Duplicate document ID ignoring case: ${id}`)
     ids.add(id.toLowerCase())
@@ -322,10 +502,9 @@ export async function generateSite(options) {
     })
   }
   documents.sort((left, right) => left.id.localeCompare(right.id, "en"))
-  return (await generateLoadedSite({ ...site, documents })).files
 }
 
-function normalizeDirectSite(input) {
+function normalizeDirectSite(input, inheritedLayouts) {
   if (types.isProxy(input) || !isRecord(input))
     throw new TypeError("generateSite options must be an object")
   const descriptors = Object.getOwnPropertyDescriptors(input)
@@ -433,7 +612,7 @@ function normalizeDirectSite(input) {
       }),
     )
   }
-  const layouts = namedSources(options.layouts, "layouts")
+  const layouts = inheritedLayouts ?? namedSources(options.layouts, "layouts")
   const templates = namedSources(options.templates, "templates")
   selectedLayout(undefined, settings.defaultLayout, layouts, "defaultLayout")
   const components = [...namedSources(options.components, "components").values()]
@@ -505,10 +684,10 @@ export async function getSiteProgramDocuments(directory) {
   ].sort((left, right) => left.localeCompare(right, "en"))
 }
 
-async function loadSite(root, onInputs) {
+async function loadSite(root, onInputs, config, normalizedSettings) {
   for (const name of CONFIG_NAMES) onInputs?.(join(root, name))
-  const config = await readConfig(root)
-  const settings = normalizeSettings(config, root)
+  config ??= await readConfig(root)
+  const settings = normalizedSettings ?? normalizeSettings(config, root)
   const inputs = [
     settings.pagesDirectory,
     ...settings.documentDirectories,
@@ -522,8 +701,15 @@ async function loadSite(root, onInputs) {
     onInputs?.(input)
   }
   if (onInputs) settings.observeDirectory = path => onInputs(path, true)
+  const pagesExist = await assertDirectory(root, settings.pagesDirectory, {
+    optional: Boolean(settings.hooks),
+  })
+  if (!pagesExist) {
+    settings.documentDirectories = settings.documentDirectories.filter(
+      path => path !== settings.pagesDirectory,
+    )
+  }
   await Promise.all([
-    assertDirectory(root, settings.pagesDirectory),
     ...settings.documentDirectories.map(path => assertDirectory(root, path)),
     assertDirectory(root, settings.layoutsDirectory, { optional: true }),
     ...(settings.componentsDirectory ? [assertDirectory(root, settings.componentsDirectory)] : []),
@@ -532,7 +718,7 @@ async function loadSite(root, onInputs) {
   ])
   const documents = await collectDocuments(root, settings)
   const layouts = await collectLayouts(root, settings)
-  const pages = await collectPages(root, settings, documents, layouts)
+  const pages = pagesExist ? await collectPages(root, settings, documents, layouts) : []
   return { root, settings, documents, layouts, pages }
 }
 
@@ -589,6 +775,8 @@ function normalizeSettings(config, root) {
       "markdown",
       "basePath",
       "data",
+      "hooks",
+      "includeDocumentsInTemplates",
     ]),
     "site",
   )
@@ -622,6 +810,19 @@ function normalizeSettings(config, root) {
       ? undefined
       : resolveDirectory(site.components, "components", site.components)
   const outputDirectory = resolveDirectory(site.output, "output", "dist")
+  let hooks
+  if (site.hooks !== undefined) {
+    if (!isRecord(site.hooks)) throw new TypeError("site.hooks must be an object")
+    rejectUnknownKeys(site.hooks, new Set(["module", "watch"]), "site.hooks")
+    if (typeof site.hooks.module !== "string" || !site.hooks.module.endsWith(".mjs")) {
+      throw new TypeError("site.hooks.module must be a project-relative .mjs path")
+    }
+    resolveDirectory(site.hooks.module, "hooks.module")
+    const watch = site.hooks.watch ?? []
+    if (!Array.isArray(watch)) throw new TypeError("site.hooks.watch must be an array of paths")
+    for (const path of watch) resolveDirectory(path, "hooks.watch")
+    hooks = { module: site.hooks.module, watch }
+  }
   const assetsDirectory =
     site.assets === undefined ? undefined : resolveDirectory(site.assets, "assets", site.assets)
   const publicDirectory =
@@ -653,6 +854,12 @@ function normalizeSettings(config, root) {
     throw new TypeError("site.data must be an object")
   }
   if (
+    site.includeDocumentsInTemplates !== undefined &&
+    typeof site.includeDocumentsInTemplates !== "boolean"
+  ) {
+    throw new TypeError("site.includeDocumentsInTemplates must be a boolean")
+  }
+  if (
     site.defaultLayout !== undefined &&
     site.defaultLayout !== false &&
     (typeof site.defaultLayout !== "string" || !site.defaultLayout)
@@ -673,10 +880,12 @@ function normalizeSettings(config, root) {
         ? undefined
         : normalizeRoute(site.notFound, format, "site.notFound"),
     markdown: site.markdown,
+    hooks,
     defaultLayout: site.defaultLayout === undefined ? false : site.defaultLayout,
     format,
     basePath,
     data: site.data ?? {},
+    includeDocumentsInTemplates: site.includeDocumentsInTemplates ?? true,
   }
 }
 

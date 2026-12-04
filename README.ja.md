@@ -165,6 +165,9 @@ __all__ = ["value"]
 部品を定義でき、ページ・layoutから`Card({ title: "見出し" }, [p { "本文" }])`として再利用できます。
 部品は通常のHTMLへ展開され、FrontMatterやShadow DOMは不要です。
 
+`matra site build`と`matra site dev`では、信頼できるJSモジュールを設定してページの直接登録や
+Markdown変換を行えます。設定・監視・安全上の注意は[フックの契約](./spec/site-generation.ja.md#cliのページmarkdownフック)を参照してください。
+
 JavaScriptでページデータを管理する場合は、`@matra/site-generation`の`generateSite()`へ
 直接渡せます。設定ファイル・ページごとのFrontMatter・中間Markdownは不要です。
 

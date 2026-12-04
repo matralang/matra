@@ -169,6 +169,10 @@ Set `site.components` to a directory of `.matra` files defining components such 
 `fn Card(props, children) { ... }`. Pages and layouts can reuse them with
 `Card({ title: "Heading" }, [p { "Body" }])`. Components produce ordinary HTML without FrontMatter or Shadow DOM.
 
+`matra site build` and `matra site dev` can also load an explicitly configured, trusted JavaScript module
+to register pages and transform Markdown. See the [hook contract](./spec/site-generation.md#cli-page-and-markdown-hooks)
+for configuration, watching and security considerations.
+
 When managing page data in JavaScript, pass it directly to `generateSite()` from `@matra/site-generation`.
 No configuration file, per-page FrontMatter, or intermediate Markdown is needed.
 

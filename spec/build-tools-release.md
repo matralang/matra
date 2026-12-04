@@ -663,3 +663,25 @@ Cancelled macOS jobs in npm and portable CI were rerun.
 On macOS arm64 / Node.js 24, an isolated installation of the published CLI verified markup
 attribute member references and HTML escaping. Registry installation and interactive operations
 on physical Windows hardware remain unverified. No Git tag, GitHub Release, or ZIP was published.
+
+### npm preview candidates for site hooks
+
+The candidates are `@matra/site-generation@0.4.1-preview.0`,
+`@matra/markdown-unified@0.1.4-preview.0`, and `@matra/cli@0.5.2-preview.0`.
+Trusted JS hooks can register pages and transform Markdown in both `site build` and `site dev`.
+The preset peer range includes the generator preview while retaining compatibility with stable releases.
+Core, HTML, Command and Styles are not republished.
+
+On macOS arm64 / Node.js 24, isolated installation of the candidates with published dependencies
+verified build, dev, output preservation on hook failure, and the preset/generator peer resolution.
+Candidate integrities:
+
+```text
+site-generation:  sha512-uDXOS/nNrhusc7hoB+W6IAoEW9SxOVOQrdxZuWtwMbyQHCFCt0W6jYF8guBW7gDYuDPDo7iZxS5PL37X5x/7LQ==
+markdown-unified: sha512-RZcCRJrKFE00YyufxiCkzT6lVlddMyL7TlgB64uMnQlqFsZxmIps5ChrYKOZoTdShnOwL6Y/9aBMMuU3gLf6RQ==
+cli:              sha512-LwJBosMwO03k9OrIjXWTK+z4+ZOY5mc7LgQCgy01QfYrtO7qQN3PI+hp9mpdja1x5b+V2elQbqN59x+TIt/rpA==
+```
+
+After isolated package verification and candidate-commit CI, publish the generator, preset and CLI,
+in that order, to npm's `preview` tag. Do not change `latest`, Git tags, GitHub Releases, ZIPs or the website.
+Verify registry integrity, dist-tags and an isolated installation after publication.

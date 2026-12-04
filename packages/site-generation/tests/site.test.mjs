@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { getLiterateDependencyDirectory } from "@matra/core/experimental/literate"
-import { buildSite, getSiteProgramDocuments } from "../src/site.mjs"
+import { buildSite, buildSitePreview, getSiteProgramDocuments } from "../src/site.mjs"
 
 const layout = `---
 matra:
@@ -59,6 +59,102 @@ async function enableComponents(root) {
     config.replace("  layouts: layouts", "  layouts: layouts\n  components: components"),
   )
 }
+
+test("configured hooks merge registered and file pages and share Markdown conversion", async t => {
+  const root = await project(t)
+  await writeFile(join(root, "pages/index.md"), "---\ntitle: File\n---\nFile body")
+  await writeFile(
+    join(root, "matra.site.yaml"),
+    `${await readFile(join(root, "matra.site.yaml"), "utf8")}  includeDocumentsInTemplates: false\n  hooks:\n    module: hooks.mjs\n    watch: [content]\n`,
+  )
+  await writeFile(
+    join(root, "hooks.mjs"),
+    `export async function pages({ root }) {
+  if (!root) throw new Error("missing root")
+  return [{ kind: "markdown", route: "/generated/", document: "virtual/generated.md",
+    source: "Generated body", data: { title: "Generated" } }]
+}
+export async function markdown({ body }) {
+  return { content: [{ tag: "p", props: {}, children: [body.trim()] }] }
+}
+`,
+  )
+  await buildSite(root)
+  assert.match(await readFile(join(root, "dist/index.html"), "utf8"), /<p>File body<\/p>/)
+  const generated = await readFile(join(root, "dist/generated/index.html"), "utf8")
+  assert.match(generated, /<title>Generated<\/title>/)
+  assert.match(generated, /<p>Generated body<\/p>/)
+  assert.doesNotMatch(generated, /<span>virtual\/generated\.md<\/span>/)
+
+  const manifest = await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8")
+  await assert.rejects(
+    buildSitePreview(root, path => {
+      if (path === join(root, "content")) throw new Error("monitor failed")
+    }),
+    /monitor failed/,
+  )
+  assert.equal(await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8"), manifest)
+  await writeFile(
+    join(root, "hooks.mjs"),
+    `export function pages() {
+  return [{ kind: "markdown", route: "/", source: "Duplicate" }]
+}`,
+  )
+  await assert.rejects(buildSite(root), /Duplicate route: \//)
+  assert.equal(await readFile(join(root, "dist/generated/index.html"), "utf8"), generated)
+  assert.equal(await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8"), manifest)
+
+  await writeFile(
+    join(root, "hooks.mjs"),
+    `export function pages() {
+  return {
+    templates: { post: { source: 'p { page.data.title }' } },
+    pages: [{ kind: "matra", route: "/templated/", template: "post", data: { title: "Template" } }]
+  }
+}`,
+  )
+  await buildSite(root)
+  assert.match(await readFile(join(root, "dist/templated/index.html"), "utf8"), /<p>Template<\/p>/)
+  const updatedManifest = await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8")
+
+  await writeFile(
+    join(root, "hooks.mjs"),
+    `export function markdown() { throw new Error("conversion failed") }`,
+  )
+  await assert.rejects(
+    buildSite(root),
+    /pages\/index\.md:4 \(route \/\): markdown hook.*conversion failed/,
+  )
+  assert.equal(
+    await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8"),
+    updatedManifest,
+  )
+})
+
+test("hook-only sites and invalid hook configuration are handled explicitly", async t => {
+  const root = await project(t)
+  await rm(join(root, "pages"), { recursive: true })
+  await writeFile(
+    join(root, "matra.site.json"),
+    JSON.stringify({ version: 1, site: { hooks: { module: "hooks.mjs" } } }),
+  )
+  await rm(join(root, "matra.site.yaml"))
+  await writeFile(
+    join(root, "hooks.mjs"),
+    `export function pages() {
+  return [{ kind: "matra", route: "/", source: 'html { head {}; body { "Hook" } }' }]
+}`,
+  )
+  await buildSite(root)
+  assert.match(await readFile(join(root, "dist/index.html"), "utf8"), /<body>Hook<\/body>/)
+  await writeFile(join(root, "hooks.mjs"), `export const pages = "not a function"`)
+  await assert.rejects(buildSite(root), /hooks\.mjs: pages must be a function/)
+  await writeFile(
+    join(root, "matra.site.json"),
+    JSON.stringify({ version: 1, site: { hooks: { module: "../outside.mjs" } } }),
+  )
+  await assert.rejects(buildSite(root), /hooks\.module must stay inside/)
+})
 
 test("reuses function components in program pages and Markdown layouts without intermediate files", async t => {
   const root = await project(t)

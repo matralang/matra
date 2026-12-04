@@ -628,3 +628,23 @@ npmとportableのCIはキャンセルされたmacOSジョブを再実行しま�
 macOS arm64 / Node.js 24で公開済みCLIを隔離導入し、markup属性のmember参照とHTML escapingを
 確認しました。Windows実機でのregistry導入と対話操作は未確認です。
 Gitタグ・GitHub Release・ZIPの公開は行っていません。
+
+### サイトフックのnpm preview候補
+
+対象は`@matra/site-generation@0.4.1-preview.0`、`@matra/markdown-unified@0.1.4-preview.0`、
+`@matra/cli@0.5.2-preview.0`です。信頼するJSモジュールによるページ登録とMarkdown変換を
+`site build`・`site dev`で利用できます。プリセットのpeer範囲に生成器の候補版を追加し、
+既存の安定版との互換性を維持します。Core・HTML・Command・Stylesは再公開しません。
+
+macOS arm64 / Node.js 24で候補tarballと公開済み依存を隔離導入し、build・dev・フックの失敗時の
+出力保持、候補生成器とプリセットのpeer解決を検証しました。候補のintegrityは次のとおりです。
+
+```text
+site-generation:  sha512-uDXOS/nNrhusc7hoB+W6IAoEW9SxOVOQrdxZuWtwMbyQHCFCt0W6jYF8guBW7gDYuDPDo7iZxS5PL37X5x/7LQ==
+markdown-unified: sha512-RZcCRJrKFE00YyufxiCkzT6lVlddMyL7TlgB64uMnQlqFsZxmIps5ChrYKOZoTdShnOwL6Y/9aBMMuU3gLf6RQ==
+cli:              sha512-LwJBosMwO03k9OrIjXWTK+z4+ZOY5mc7LgQCgy01QfYrtO7qQN3PI+hp9mpdja1x5b+V2elQbqN59x+TIt/rpA==
+```
+
+候補commitのCIを確認してから、生成器、プリセット、CLIの順にnpmの`preview`へ公開します。
+`latest`、Gitタグ、GitHub Release、ZIP、websiteは変更しません。
+公開後はregistryのintegrity・dist-tagと、公開版の隔離導入を確認します。

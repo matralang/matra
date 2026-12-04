@@ -187,7 +187,7 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
 - `includeDocumentsInTemplates`はbooleanで、既定値は`true`です。テンプレートとlayoutで
   `site.documents`を使わない場合、`false`にすると両方に空配列を渡し、描画時の文書一覧のコピーを避けます。
   Markdown変換、ページのdataとcontent、route登録、リンク検証、出力管理は変わりません。
-  このoptionは`generateSite()`専用です。
+  ファイル方式では`site.includeDocumentsInTemplates`で同じ設定を指定できます。
 - 既定ではMarkdown sourceは本文そのものです。FrontMatterをデータやrouteの指示として解釈せず、
   fence内のMatra・JavaScriptも実行しません。ページ制御とdataはAPI引数に一本化します。
 - 未知のoption・入力key、不正data・route・layout参照は診断にします。
@@ -199,8 +199,8 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
   同じroute・source・dataからはファイル方式と同じHTMLを生成します。
 
 これはsite-generationとCore host APIの追加で、Matra Program・compiler sourceの文法、
-AST/data model、compiler ABIは変更しません。JS設定ファイルの自動実行、CLIからの新APIの自動検出、
-ファイル方式との暗黙merge、watch、JS/Python fenceの直接登録は対象外です。
+AST/data model、compiler ABIは変更しません。このAPI自体は設定ファイルの読み込み、
+ファイル方式との暗黙merge、watch、JS/Python fenceの直接登録を行いません。
 
 ## ブログ公開のための拡張
 
@@ -229,6 +229,56 @@ AST/data model、compiler ABIは変更しません。JS設定ファイルの自�
   診断時にはYAMLを含む元の行に戻します。フラグメントや外部URLの取得は行いません。フック失敗時は公開しません。
 - `matra site dev [--port PORT]`はファイル方式の入力を監視し、生成したルート・ファイルだけを配信します。
   `matra init --template blog DIRECTORY`で動作する雛形を作れます。既存のディレクトリは上書きしません。
+
+## CLIのページ・Markdownフック
+
+ファイル方式と直接登録を組み合わせるには、信頼できるプロジェクトの設定で明示的にモジュールを指定します。
+JSは任意のコードを実行でき、OS sandboxやtimeoutはありません。信頼できないプロジェクトでは実行しないでください。
+
+```yaml
+version: 1
+site:
+  defaultLayout: default
+  hooks:
+    module: scripts/site-hooks.mjs
+    watch: [content, scripts]
+```
+
+```js
+// scripts/site-hooks.mjs
+export async function pages({ root }) {
+  return [{
+    kind: "markdown",
+    route: "/generated/",
+    document: "virtual/generated.md",
+    source: "# Generated",
+    data: { title: "Generated" },
+  }]
+}
+
+export async function markdown({ body, document, metadata }) {
+  return [{ tag: "p", props: {}, children: [body] }]
+}
+```
+
+- `site.hooks.module`はproject root相対の`.mjs`ファイルです。TypeScriptの直接実行は対象外です。
+  `pages`と`markdown`はそれぞれ省略可能で、指定時は関数でなければなりません。
+  `pages`は `{ root }`（絶対パス）を受け取り、ページ配列、または
+  `{ pages: ページ配列, templates: 名前付きテンプレート }`を返します。どちらも非同期にできます。
+- ページ・テンプレートの入力は`generateSite()`と同じです。ただしlayout・部品はファイル方式のものを使います。
+  ファイルページと登録ページは併用し、routeや論理パスの重複はエラーです。
+  フック指定時はページディレクトリが存在しなくても構いません。存在する場合は通常どおり収集します。
+- `pages`を実行して全ページを確定した後、Markdownフックを各公開ページ・参照文書に一度ずつ実行します。
+  入力、戻り値、データの優先順位、リンク検証は上記の`generateSite()`のMarkdownフックと同じです。
+  `site.markdown: unified`と`markdown`フックの併用はエラーです。
+- `site.hooks.watch`はフックが読むファイル・ディレクトリのproject root相対パスの配列です。
+  モジュール自体は常に監視しますが、import先やフックが読むファイルは自動検出しません。
+  必要なものを`watch`に列挙してください。監視対象は存在し、通常ファイルまたはディレクトリである必要があります。
+  入力内のsymlink、project root外、outputとの重複は拒否します。
+- `build`と`dev`は同じ生成処理を使います。`dev`は変更時に全体を再buildし、
+  モジュールとimport先を新しい実行環境で読み直します。ブラウザの再読み込みは手動です。
+  フックの例外・不正な戻り値はフック名と利用可能な文書・routeを含む診断にし、旧出力を維持します。
+  初回失敗時は起動せず、起動後の失敗時はHTTP 503を返し、成功後に配信を再開します。
 
 `if`の分岐は最後の値だけを返します。テンプレート内で途中のタグ式を捨てる書き方には警告を出します。
 複数のタグを条件付きで出力するには、分岐で配列を返します。HTML出力時は子の配列を

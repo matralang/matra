@@ -210,6 +210,58 @@ test("site dev watches articles, templates and public files, serves only publish
   await waitFor(async () => (await get("/posts/hello/")).status === 200)
 })
 
+test("site dev rebuilds hook inputs and imported modules, reports failures, and recovers", async t => {
+  const parent = await mkdtemp(join(tmpdir(), "matra-hooks-dev-"))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  const root = join(parent, "site")
+  await mkdir(join(root, "scripts"), { recursive: true })
+  await mkdir(join(root, "content"))
+  await writeFile(
+    join(root, "matra.site.json"),
+    JSON.stringify({
+      version: 1,
+      site: { hooks: { module: "scripts/hooks.mjs", watch: ["scripts", "content"] } },
+    }),
+  )
+  await writeFile(join(root, "content/title.txt"), "First")
+  await writeFile(join(root, "scripts/value.mjs"), 'export const suffix = " A"')
+  await writeFile(
+    join(root, "scripts/hooks.mjs"),
+    `import { readFile } from "node:fs/promises"
+import { suffix } from "./value.mjs"
+export async function pages({ root }) {
+  const title = await readFile(root + "/content/title.txt", "utf8")
+  return [{ kind: "matra", route: "/", source: 'html { head {}; body { page.data.title } }',
+    data: { title: title.trim() + suffix } }]
+}`,
+  )
+  const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url))
+  execFileSync(process.execPath, [cli, "site", "build"], { cwd: root })
+  const built = await readFile(join(root, "dist/index.html"), "utf8")
+  const dev = await preview(t, root, true)
+  assert.equal(await (await fetch(dev.url)).text(), built)
+  assert.match(built, /First A/)
+  await writeFile(join(root, "content/title.txt"), "Second")
+  await waitFor(async () => (await (await fetch(dev.url)).text()).includes("Second A"))
+  await writeFile(join(root, "scripts/value.mjs"), 'export const suffix = " B"')
+  await waitFor(async () => (await (await fetch(dev.url)).text()).includes("Second B"))
+  const previous = await readFile(join(root, "dist/index.html"), "utf8")
+  await writeFile(
+    join(root, "scripts/hooks.mjs"),
+    `export function pages() { throw new Error("oops") }`,
+  )
+  await waitFor(() => dev.errors.some(message => /pages hook.*hooks\.mjs.*oops/.test(message)))
+  assert.equal((await fetch(dev.url)).status, 503)
+  assert.equal((await fetch(new URL("missing", dev.url))).status, 503)
+  assert.equal(await readFile(join(root, "dist/index.html"), "utf8"), previous)
+  await writeFile(
+    join(root, "scripts/hooks.mjs"),
+    `export function pages() { return [{ kind: "matra", route: "/",
+      source: 'html { head {}; body { "Recovered" } }' }] }`,
+  )
+  await waitFor(async () => (await (await fetch(dev.url)).text()).includes("Recovered"))
+})
+
 test("startup reports missing inputs and an occupied port and releases resources", async t => {
   const root = await project(t)
   await assert.rejects(startDev(join(root, "missing"), { port: 0 }), /ENOENT/)

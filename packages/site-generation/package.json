@@ -1,6 +1,6 @@
 {
   "name": "@matra/site-generation",
-  "version": "0.4.0",
+  "version": "0.4.1-preview.0",
   "description": "Declarative static site generation for Matra",
   "type": "module",
   "exports": {
@@ -10,7 +10,7 @@
     "src"
   ],
   "scripts": {
-    "build": "node --check src/index.mjs && node --check src/site.mjs && node --check src/markdown.mjs",
+    "build": "node --check src/index.mjs && node --check src/site.mjs && node --check src/site-worker.mjs && node --check src/markdown.mjs",
     "check": "pnpm run build",
     "test": "pnpm run build && node --test"
   },

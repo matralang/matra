@@ -191,7 +191,7 @@ Passing `page.data` into props and between components requires no serialization.
 - `includeDocumentsInTemplates` is a boolean, defaulting to `true`. Set it to `false` when templates
   and layouts do not need `site.documents`: both receive an empty array, avoiding copies of the document
   list during rendering. Markdown conversion, page data and content, route registration, link validation,
-  and output management remain unchanged. This option applies only to `generateSite()`.
+  and output management remain unchanged.   File-based configuration accepts the same setting as `site.includeDocumentsInTemplates`.
 - By default Markdown source is body text, not a FrontMatter container. FrontMatter is not interpreted as data or
   route controls, and Matra/JavaScript fences are never executed. API arguments own all page controls/data.
 - Unknown options/entry keys and invalid data, routes, or layout references are diagnosed.
@@ -203,8 +203,8 @@ Passing `page.data` into props and between components requires no serialization.
   Equivalent routes, sources, and data generate the same HTML as file-based builds.
 
 This adds site-generation/Core host APIs without changes to Matra Program/compiler source grammar,
-AST/data model, or compiler ABI. Automatic JS configuration execution, CLI discovery, implicit merging with
-file-based input, watching, and direct JS/Python fence registration are excluded.
+AST/data model, or compiler ABI. The API itself does not read configuration, implicitly merge file-based input,
+watch files, or register JS/Python fences directly.
 
 ## Blog publishing extensions
 
@@ -235,6 +235,56 @@ file-based input, watching, and direct JS/Python fence registration are excluded
   Diagnostics add the YAML line offset. Fragments and external URLs are not fetched. Hook failure aborts publication.
 - `matra site dev [--port PORT]` watches file-based inputs and serves only generated files and routes.
   `matra init --template blog DIRECTORY` creates a working example; it does not overwrite existing directories.
+
+## CLI page and Markdown hooks
+
+To combine file-based pages and direct registrations, explicitly configure a module in a trusted project.
+JavaScript can execute arbitrary code without an OS sandbox or timeout. Never run untrusted projects.
+
+```yaml
+version: 1
+site:
+  defaultLayout: default
+  hooks:
+    module: scripts/site-hooks.mjs
+    watch: [content, scripts]
+```
+
+```js
+// scripts/site-hooks.mjs
+export async function pages({ root }) {
+  return [{
+    kind: "markdown",
+    route: "/generated/",
+    document: "virtual/generated.md",
+    source: "# Generated",
+    data: { title: "Generated" },
+  }]
+}
+
+export async function markdown({ body, document, metadata }) {
+  return [{ tag: "p", props: {}, children: [body] }]
+}
+```
+
+- `site.hooks.module` is a project-relative `.mjs` file. Direct TypeScript execution is not supported.
+  `pages` and `markdown` are independently optional and must be functions when present.
+  `pages` receives `{ root }` (an absolute path) and returns an array of pages or
+  `{ pages: pageArray, templates: namedTemplates }`. Both hooks may be asynchronous.
+- Page and template inputs follow `generateSite()`, but layouts and components come from file-based configuration.
+  Registered and file pages are combined; duplicate routes or logical paths are errors.
+  With hooks configured, a missing pages directory is allowed; if present, its pages are collected normally.
+- After `pages` determines all routes, the Markdown hook runs once per public page or reference document.
+  Its inputs, outputs, data precedence and link validation follow the `generateSite()` Markdown hook above.
+  Configuring both `site.markdown: unified` and the `markdown` hook is an error.
+- `site.hooks.watch` lists project-relative files and directories read by hooks. The module itself is always
+  watched, but imports and files read by hooks are not detected automatically: list them explicitly.
+  Entries must exist and be regular files or directories. Symlinks within inputs, paths outside the project root,
+  and paths overlapping output are rejected.
+- `build` and `dev` share the generation pipeline. On changes, `dev` performs a full rebuild and reloads the
+  module and its imports in a fresh execution environment. Browser refresh is manual.
+  Hook exceptions and invalid results produce diagnostics naming the hook and available document/route and
+  preserve old output. Initial failure prevents startup; later failures return HTTP 503 until a build succeeds.
 
 An `if` branch returns its last value, not every tag. Templates warn about discarded tag expressions.
 To emit several conditional siblings, return an array from the branch. HTML output recursively flattens
