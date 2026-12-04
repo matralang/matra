@@ -660,3 +660,17 @@ registryのtarballは検証済み候補とbyte単位で一致し、各`latest`�
 macOS arm64 / Node.js 24で公開済みCLIを単独導入し、フックによるbuild・dev・監視再buildを確認しました。
 生成器とプリセットの公開版もstrict peer解決で導入しました。
 Windows実機でのregistry導入と対話操作は未確認です。Gitタグ・GitHub Release・ZIPの公開は行っていません。
+
+### サイトフック改善のnpm preview
+
+2026-12-04、候補commit `0273ab6`から次の3 packageをnpmの`preview`へ公開しました。
+追加認証は利用者がターミナルで完了しました。
+
+- `@matra/site-generation@0.4.1-preview.1`
+- `@matra/markdown-unified@0.1.4-preview.1`
+- `@matra/cli@0.5.2-preview.1`
+
+ローカルのlint・関連testと候補tarballの隔離検証に成功しました。registryのintegrityと
+tarballは検証済み候補と一致し、各`latest`は変更されていません。macOS arm64 / Node.js 24で
+公開済みCLIのbuild・dev・素材監視・転送と、生成器とプリセットのstrict peer解決を確認しました。
+Windows実機でのregistry導入と対話操作は未確認です。Gitタグ・GitHub Release・ZIPは公開していません。

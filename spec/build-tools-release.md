@@ -698,3 +698,18 @@ On macOS arm64 / Node.js 24, an isolated registry installation of the CLI alone 
 dev and watched rebuilds. The published generator and preset also installed with strict peer resolution.
 Registry installation and interactive operations on physical Windows hardware remain unverified.
 No Git tag, GitHub Release or ZIP was published.
+
+### Site hook improvements npm preview
+
+On 2026-12-04, the following three packages from candidate commit `0273ab6` were published
+to npm's `preview` tag. The user completed additional authentication in a terminal.
+
+- `@matra/site-generation@0.4.1-preview.1`
+- `@matra/markdown-unified@0.1.4-preview.1`
+- `@matra/cli@0.5.2-preview.1`
+
+Local lint, related tests, and isolated candidate tarball verification passed. Registry integrity
+and tarballs match the verified candidates, and each `latest` tag remains unchanged. On macOS arm64 /
+Node.js 24, the published CLI's build, dev, asset watching and redirects were verified, as was strict
+peer resolution for the generator and preset. Registry installation and interactive operations on
+physical Windows hardware remain unverified. No Git tag, GitHub Release or ZIP was published.
