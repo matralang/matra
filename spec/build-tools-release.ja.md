@@ -648,3 +648,15 @@ cli:              sha512-LwJBosMwO03k9OrIjXWTK+z4+ZOY5mc7LgQCgy01QfYrtO7qQN3PI+h
 候補commitのCIを確認してから、生成器、プリセット、CLIの順にnpmの`preview`へ公開します。
 `latest`、Gitタグ、GitHub Release、ZIP、websiteは変更しません。
 公開後はregistryのintegrity・dist-tagと、公開版の隔離導入を確認します。
+
+#### 公開結果
+
+2026-12-04、候補commit `f71d992694d7066cf45c1205e6f7b50694571efa`の3 packageをnpmの
+`preview`へ公開しました。追加認証は利用者がターミナルで完了しました。
+registryのtarballは検証済み候補とbyte単位で一致し、各`latest`は変更されていません。
+[npm CI](https://github.com/matralang/matra/actions/runs/47273441403)、
+[配布CI](https://github.com/matralang/matra/actions/runs/47273441497)、
+[portable CI](https://github.com/matralang/matra/actions/runs/47273441622)が成功しました。
+macOS arm64 / Node.js 24で公開済みCLIを単独導入し、フックによるbuild・dev・監視再buildを確認しました。
+生成器とプリセットの公開版もstrict peer解決で導入しました。
+Windows実機でのregistry導入と対話操作は未確認です。Gitタグ・GitHub Release・ZIPの公開は行っていません。

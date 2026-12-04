@@ -685,3 +685,16 @@ cli:              sha512-LwJBosMwO03k9OrIjXWTK+z4+ZOY5mc7LgQCgy01QfYrtO7qQN3PI+h
 After isolated package verification and candidate-commit CI, publish the generator, preset and CLI,
 in that order, to npm's `preview` tag. Do not change `latest`, Git tags, GitHub Releases, ZIPs or the website.
 Verify registry integrity, dist-tags and an isolated installation after publication.
+
+#### Publication result
+
+On 2026-12-04, the three packages from candidate commit `f71d992694d7066cf45c1205e6f7b50694571efa`
+were published to npm's `preview` tag. The user completed additional authentication in a terminal.
+Registry tarballs match the verified candidates byte for byte; each `latest` tag remains unchanged.
+[npm CI](https://github.com/matralang/matra/actions/runs/47273441403),
+[distribution CI](https://github.com/matralang/matra/actions/runs/47273441497), and
+[portable CI](https://github.com/matralang/matra/actions/runs/47273441622) passed.
+On macOS arm64 / Node.js 24, an isolated registry installation of the CLI alone verified hook build,
+dev and watched rebuilds. The published generator and preset also installed with strict peer resolution.
+Registry installation and interactive operations on physical Windows hardware remain unverified.
+No Git tag, GitHub Release or ZIP was published.
