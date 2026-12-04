@@ -24,10 +24,11 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @matra/core run build:types
-      - name: Pack candidates and fetch unchanged published dependencies
+      - name: Pack candidates
         shell: bash
         run: |
-          npm pack @matra/core@0.3.1 @matra/command@0.1.0 --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          pnpm --filter @matra/core pack --out "$RUNNER_TEMP/core.tgz"
+          pnpm --filter @matra/command pack --out "$RUNNER_TEMP/command.tgz"
           pnpm --filter @matra/html pack --out "$RUNNER_TEMP/html.tgz"
           pnpm --filter @matra/styles pack --out "$RUNNER_TEMP/styles.tgz"
           pnpm --filter @matra/site-generation pack --out "$RUNNER_TEMP/site-generation.tgz"
@@ -39,8 +40,8 @@ jobs:
           npm run verify:npm-cli -- \
             "$RUNNER_TEMP/cli.tgz" \
             "$RUNNER_TEMP/styles.tgz" \
-            "$RUNNER_TEMP/matra-command-0.1.0.tgz" \
-            "$RUNNER_TEMP/matra-core-0.3.1.tgz" \
+            "$RUNNER_TEMP/command.tgz" \
+            "$RUNNER_TEMP/core.tgz" \
             "$RUNNER_TEMP/site-generation.tgz" \
             "$RUNNER_TEMP/html.tgz" \
             "$RUNNER_TEMP/markdown-unified.tgz"

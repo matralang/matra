@@ -1,14 +1,14 @@
 # @matra/markdown-unified
 
-The official, optional Markdown preset for `@matra/site-generation` **0.2.x** and **0.3.x**.
+The official, optional Markdown preset for `@matra/site-generation` **0.2.x**, **0.3.x**, and **0.4.x**.
 Install the preset **in the site project**, not in the language core or globally alongside the CLI:
 
 ```sh
-npm install @matra/markdown-unified@^0.1.2
+npm install @matra/markdown-unified@^0.1.3
 ```
 
 The global CLI provides the generator: installing this preset alone does not install a second copy.
-For the JavaScript API, also install `@matra/site-generation@^0.3.0` locally.
+For the JavaScript API, also install `@matra/site-generation@^0.4.0` locally.
 In a file-based site, set `site.markdown: unified`. In JavaScript, pass `markdown: "unified"` to
 `generateSite()`, or use the factory to add trusted plugins:
 

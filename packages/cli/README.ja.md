@@ -126,14 +126,14 @@ contentを置いて、`matra site install`と`matra site build`を実行する�
 `dist/`配下にrouteが生成されます。設定schemaと制限は
 [site-generation契約](../../spec/site-generation.ja.md)を参照してください。
 
-CLI `0.4.0`では`matra init --template blog my-blog`でブログを開始できます。`cd my-blog`して
+CLI `0.5.0`では`matra init --template blog my-blog`でブログを開始できます。`cd my-blog`して
 `matra site dev`を実行してください。記事一覧・共通レイアウト・記事テンプレート・
 本文専用のCSS・公開ファイル・ルートの`404.html`を含むCloudflare Pages設定がそろいます。
 プレビューは設定、記事、テンプレート、部品、画像などの追加・変更・削除を監視します。
 `basePath`と404を反映し、生成したルートとファイルだけを配信します。
 出力先にある未追跡ファイルは配信しません。編集後はブラウザーを再読み込みしてください。
-CLIはsite-generation `0.3.0`とstyles `0.2.0`に依存しますが、unifiedは同梱しません。
-利用する場合だけ**ブログ内**で`npm install @matra/markdown-unified@^0.1.2`を実行し、`site.markdown: unified`を指定します。
+CLIはsite-generation `0.4.0`とstyles `0.2.1`に依存しますが、unifiedは同梱しません。
+利用する場合だけ**ブログ内**で`npm install @matra/markdown-unified@^0.1.3`を実行し、`site.markdown: unified`を指定します。
 
 ## セキュリティ上の注意
 

@@ -87,8 +87,7 @@ console.log(`Generated ${outputs.length} files`)
 
 両APIはlayout、asset、base path、再利用可能なMatra部品に対応します。
 Matra部品は`fn Name(props, children) { ... }`で定義し、単一の文書nodeを返します。
-子要素なしの呼び出しは`Name(props, [])`と書きます。第2引数の省略には、公開済みの
-Core `0.3.1`より新しいruntimeが必要です。
+子要素なしの呼び出しは`Name(props)`または`Name(props, [])`と書きます。
 設定schema、入力規則、部品の動作、出力保証の詳細は
 [サイト生成の契約](../../spec/site-generation.ja.md)を参照してください。
 
@@ -98,7 +97,7 @@ HTML出力では子要素の配列を再帰的に平坦化するため、条件�
 
 ## Markdownとブログの出力
 
-既定のMarkdown変換はそのままです。site-generation `0.3.x`で、サイトに`npm install @matra/markdown-unified@^0.1.2`し、
+既定のMarkdown変換はそのままです。site-generation `0.4.x`で、サイトに`npm install @matra/markdown-unified@^0.1.3`し、
 `markdown: "unified"`（ファイル設定では`site.markdown`）を指定すると、
 YAML frontmatter・GFM・数式（MathML）・見出しID・目次・抜粋を利用できます。
 目次は`page.data.toc`、抜粋は`page.data.excerpt`から参照できます。

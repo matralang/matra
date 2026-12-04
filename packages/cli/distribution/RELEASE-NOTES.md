@@ -1,18 +1,19 @@
-# Matra build tools 0.4.0
+# Matra build tools 0.5.0
 
 ## 日本語
 
-CLI `0.4.0`はHTML `0.4.0`、site-generation `0.3.0`、markdown-unified `0.1.2`と共に準備します。
-Core `0.3.1`、Command `0.1.0`、styles `0.2.0`はnpmの既公開版を使用します。
+CLI `0.5.0`はCore `0.4.0`、Command `0.2.0`、HTML `0.4.1`、site-generation `0.4.0`、
+styles `0.2.1`、markdown-unified `0.1.3`と共に準備します。
 ZIPは別途checkoutから組み立てる実験的配布です。
 npm公開、Gitタグ作成、ZIP公開は別の操作です。
 
 ### 今回の変更
 
-- HTML出力時に子配列を再帰的に平坦化します。従来JSONとして出力された子配列は表示が変わります。
-- `if`の分岐は最後の式の値を返します。複数の子を条件付きで出力するには配列を返します。
-- npm公開後は`npm install --global @matra/cli@0.4.0`で導入できます。プリセットはCLI・ZIPには含めず、
-  必要なサイトでのみ`npm install @matra/markdown-unified@0.1.2`して`site.markdown: unified`を指定します。
+- markup属性で非引用の変数参照を受け付けます。本文中の`{}`は引き続きテキストです。
+- Coreの未公開変更には破壊的な文法変更が含まれます。詳細は[文法仕様](../../../spec/grammar.ja.md)を参照してください。
+- stylesにキーボード操作時のフォーカス表示を追加します。
+- npm公開後は`npm install --global @matra/cli@0.5.0`で導入できます。プリセットはCLI・ZIPには含めず、
+  必要なサイトでのみ`npm install @matra/markdown-unified@0.1.3`して`site.markdown: unified`を指定します。
 
 ### Windowsの既知のダウンロード警告
 
@@ -43,17 +44,18 @@ checksumを確認して展開してください。展開したフォルダーを
 
 ## English
 
-CLI `0.4.0` is prepared alongside HTML `0.4.0`, site-generation `0.3.0`, and markdown-unified `0.1.2`.
-The npm channel uses published Core `0.3.1`, Command `0.1.0`, and styles `0.2.0`.
+CLI `0.5.0` is prepared alongside Core `0.4.0`, Command `0.2.0`, HTML `0.4.1`,
+site-generation `0.4.0`, styles `0.2.1`, and markdown-unified `0.1.3`.
 An experimental ZIP is assembled separately from checkout sources.
 Publishing to npm, creating a Git tag, and releasing a ZIP are separate operations.
 
 ### Changes in this release
 
-- HTML output recursively flattens child arrays instead of rendering them as JSON.
-- An `if` branch returns its last expression; return an array to emit multiple conditional children.
-- After npm publication, install `npm install --global @matra/cli@0.4.0`. The preset is not bundled with the CLI or ZIP.
-  Only sites that choose `site.markdown: unified` need `npm install @matra/markdown-unified@0.1.2` in the site directory.
+- Markup attributes accept unquoted variable references; `{}` in markup content remains text.
+- Previously unpublished Core changes include breaking grammar changes. See the [grammar specification](../../../spec/grammar.md).
+- Styles adds a visible focus indicator for keyboard navigation.
+- After npm publication, install `npm install --global @matra/cli@0.5.0`. The preset is not bundled with the CLI or ZIP.
+  Only sites that choose `site.markdown: unified` need `npm install @matra/markdown-unified@0.1.3` in the site directory.
 
 ### Known Windows download warning
 
@@ -90,15 +92,15 @@ Save the ZIP and checksum together and adjust filenames for your target.
 
 ```sh
 # macOS arm64
-shasum -a 256 -c matra-0.4.0-darwin-arm64.zip.sha256
+shasum -a 256 -c matra-0.5.0-darwin-arm64.zip.sha256
 # Linux x64
-sha256sum -c matra-0.4.0-linux-x64.zip.sha256
+sha256sum -c matra-0.5.0-linux-x64.zip.sha256
 ```
 
 Windows PowerShell（x64の例 / x64 example）：
 
 ```powershell
-$zip = "matra-0.4.0-win32-x64.zip"
+$zip = "matra-0.5.0-win32-x64.zip"
 $expected = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
     throw "Checksum mismatch"
@@ -111,12 +113,12 @@ if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected)
 
 ```sh
 # macOS arm64 example
-export PATH="/absolute/path/to/matra-0.4.0-darwin-arm64:$PATH"
+export PATH="/absolute/path/to/matra-0.5.0-darwin-arm64:$PATH"
 ```
 
 ```powershell
 # Windows x64 example
-$env:Path = "C:\path\to\matra-0.4.0-win32-x64;$env:Path"
+$env:Path = "C:\path\to\matra-0.5.0-win32-x64;$env:Path"
 ```
 
 ```sh

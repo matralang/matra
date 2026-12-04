@@ -1,6 +1,6 @@
 {
   "name": "@matra/markdown-unified",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Official unified Markdown preset for Matra site generation",
   "type": "module",
   "exports": "./src/index.mjs",
@@ -28,7 +28,7 @@
     "@matra/site-generation": "workspace:^"
   },
   "peerDependencies": {
-    "@matra/site-generation": "^0.2.0 || ^0.3.0"
+    "@matra/site-generation": "^0.2.0 || ^0.3.0 || ^0.4.0"
   },
   "peerDependenciesMeta": {
     "@matra/site-generation": {

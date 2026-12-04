@@ -4,7 +4,7 @@
 
 ドメイン非依存なMatra ASTにHTMLのセマンティクスを与えるパッケージです。
 
-Coreの`^0.3.0 || ^0.3.1-site.0`をoptional peerとして受理します。
+Coreの`^0.3.0 || ^0.3.1-site.0 || ^0.4.0`をoptional peerとして受理します。
 `^0.3.0`だけでは`0.3.1-site.*`のprereleaseを受理しないため、範囲を維持しています。
 
 ```ts

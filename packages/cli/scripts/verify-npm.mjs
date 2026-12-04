@@ -98,6 +98,9 @@ try {
   const styles = JSON.parse(
     await readFile(new URL("../../styles/package.json", import.meta.url), "utf8"),
   )
+  const command = JSON.parse(
+    await readFile(new URL("../../command/package.json", import.meta.url), "utf8"),
+  )
   const preset = JSON.parse(
     await readFile(new URL("../../markdown-unified/package.json", import.meta.url), "utf8"),
   )
@@ -106,7 +109,7 @@ try {
     ["cli", cli.version],
     ["core", core.version],
     ["site-generation", generator.version],
-    ["command", "0.1.0"],
+    ["command", command.version],
     ["styles", styles.version],
   ]) {
     installed[name] = JSON.parse(
@@ -144,7 +147,7 @@ try {
   launch(["build"], project)
   assert.match(launch(["install"], project), /No dependencies declared/)
   assert.match(await readFile(join(project, "dist/index.html"), "utf8"), /Hello, Matra!/)
-  assert.ok((await readFile(join(project, "dist/matra.css"))).length > 0)
+  assert.match(await readFile(join(project, "dist/matra.css"), "utf8"), /:focus-visible/)
   assert.ok((await readFile(join(project, "dist/matra.css.LICENSE"))).length > 0)
 
   const site = join(work, "site")
@@ -195,7 +198,8 @@ site:
     title: "<Packed component>"
 ---
 \`\`\`main.matra
-Card({ title: page.data.title }, [p { "<Body>" }])
+let target = "/docs/"
+Card({ title: page.data.title }, [p { "<Body>" }, <a href=target>Documentation</a>])
 \`\`\`
 `,
   )
@@ -210,6 +214,7 @@ Card({ title: page.data.title }, [p { "<Body>" }])
   assert.match(home, /<article class="card"><h2>Layout<\/h2>/)
   assert.match(about, /<h2>&lt;Packed component&gt;<\/h2>/)
   assert.match(about, /<p>&lt;Body&gt;<\/p>/)
+  assert.match(about, /<a href="\/preview\/docs\/">Documentation<\/a>/)
   assert.match(about, /href="\/preview\/guide\/"/)
   assert.match(about, /<em>one<\/em><strong>two<\/strong>/)
   assert.doesNotMatch(about, /&amp;lt;/)

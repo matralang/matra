@@ -1,6 +1,6 @@
 {
   "name": "@matra/styles",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Classless base stylesheet for semantic HTML rendered by Matra",
   "type": "module",
   "exports": {
