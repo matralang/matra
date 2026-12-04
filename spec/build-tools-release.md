@@ -613,7 +613,7 @@ candidate integrities are:
 ```text
 core:             sha512-mdXijtl8FfkM8r3ZkGMBJRfWbEen1xKZv0urN37OFePMKvdkne3tNxMaRXkI0BJoiESqmbfdGO6umykflLqRig==
 command:          sha512-8WiJITr+iMLVOP71cfeI+yIv5yfRzYj3Pfb1BYito2ad+j84p1iVpQUHp6rZM09e0omgsuSA3CMLKeH2F2gTLg==
-html:             sha512-nru93+omTSAm9G4PAbV+nkVrfwzibdbbEzJqYal/GvBGxRLzxskqJunKfXAmAvc1fErNn9gUfnFsgp657GewJQ==
+html:             sha512-WxtNOD7NR+HG0StfGPJBDmSdLVKYYfgllQItgFkeG8+1VpfhNx+wWPDMsrT1t53GKTmxhnxKntfqXufOFoojlQ==
 styles:           sha512-szkYV2i9Q2qEEVde+z4hZVQnlK4YSmxC63GBiLFH3DcoAYndn/ly7rP0j77Ta8tFfN5LMwIPOnTivinlKqubbg==
 site-generation:  sha512-ej4OwMkLs1cGQoGhCwhvMGEjQK/Qp6T1O3LIOL//JelynDoi9DO6935gW1n7vhb5AmZVWB/DhXJIlltTr7CHaQ==
 markdown-unified: sha512-oyXXxkPKLxNou0pKIlhQTShjEGA9v0WPpi24BnQgTH6JJkgSCgJGn4i2poJJriHCp0pPqE/NisCUn7LtiiZgOw==

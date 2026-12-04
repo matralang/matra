@@ -141,6 +141,10 @@ try {
     )
     assert.equal(installedHtml.version, html.version)
   }
+  assert.match(
+    await readFile(join(modules, "@matra/html/examples/form.matra"), "utf8"),
+    /autocomplete/,
+  )
   assert.equal(launch(["--version"]).trim(), cli.version)
   launch(["init", "hello"])
   const project = join(work, "hello")
