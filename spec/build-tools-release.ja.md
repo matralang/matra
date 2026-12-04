@@ -601,3 +601,18 @@ Graphics候補と公開済みCore `0.3.1`、候補Core `0.4.0`の組み合わせ
 macOS arm64 / Node.js 24で公開済みCLIを単独導入し、init/build、markup属性の変数参照、
 フォーカス表示を確認しました。GraphicsとMarkdownプリセットも公開版で検証しました。
 Windows実機でのregistry導入と対話操作は未確認です。Gitタグ・GitHub Release・ZIPの公開は行っていません。
+
+### markup属性のmember参照のnpm候補
+
+Core `0.4.1`とCLI `0.5.1`を候補とします。Coreはmarkup属性のドットによるmember参照を
+互換拡張し、CLIは新しいCoreを固定します。site-generation `0.4.0`は既存のCore依存範囲で
+新versionを受理します。候補tarballの隔離検証と候補commitのCI確認後、Core、CLIの順に
+`latest`へ公開します。Gitタグ・GitHub Release・ZIP公開は対象外です。
+
+macOS arm64 / Node.js 24で候補tarballと公開済み依存を隔離導入し、CLIのサイトbuild、
+markup属性のmember参照とHTML escapingを検証しました。候補のintegrityは次のとおりです。
+
+```text
+core: sha512-gF/e/xTFzzAY8SDbHNmlFUBERmt9YdPGh3lrl1tUziPMImvMjKNAGxgjacbmcPj7NhZghwIv5RZO0C/EPY8F2Q==
+cli:  sha512-nBMIWlTRol86WkEr+1oCWaM/IPIRZa2V++EKLuxyqRWqsRgxsYLwl88knulOhkcNXEGykg1cMvw80K+CXdkS9A==
+```

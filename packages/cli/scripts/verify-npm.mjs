@@ -122,7 +122,6 @@ try {
   assert.equal(installed.cli.dependencies["@matra/html"], html.version)
   assert.equal(installed.cli.dependencies["@matra/command"], installed.command.version)
   assert.equal(installed.cli.dependencies["@matra/styles"], installed.styles.version)
-  assert.equal(installed["site-generation"].dependencies["@matra/core"], `^${core.version}`)
   assert.equal(installed["site-generation"].dependencies["@matra/html"], `^${html.version}`)
   assert.equal(installed.cli.dependencies[preset.name], undefined)
   assert.equal(installed["site-generation"].dependencies[preset.name], undefined)
@@ -203,7 +202,7 @@ site:
 ---
 \`\`\`main.matra
 let target = "/docs/"
-Card({ title: page.data.title }, [p { "<Body>" }, <a href=target>Documentation</a>])
+Card({ title: page.data.title }, [p { "<Body>" }, <a href=target title=page.data.title>Documentation</a>])
 \`\`\`
 `,
   )
@@ -218,7 +217,10 @@ Card({ title: page.data.title }, [p { "<Body>" }, <a href=target>Documentation</
   assert.match(home, /<article class="card"><h2>Layout<\/h2>/)
   assert.match(about, /<h2>&lt;Packed component&gt;<\/h2>/)
   assert.match(about, /<p>&lt;Body&gt;<\/p>/)
-  assert.match(about, /<a href="\/preview\/docs\/">Documentation<\/a>/)
+  assert.match(
+    about,
+    /<a href="\/preview\/docs\/" title="&lt;Packed component&gt;">Documentation<\/a>/,
+  )
   assert.match(about, /href="\/preview\/guide\/"/)
   assert.match(about, /<em>one<\/em><strong>two<\/strong>/)
   assert.doesNotMatch(about, /&amp;lt;/)

@@ -634,3 +634,19 @@ On macOS arm64 / Node.js 24, a registry installation of the CLI alone verified i
 markup attribute references, and the focus indicator. Published Graphics and the Markdown preset
 were also verified. Registry installation and interactive operations on physical Windows hardware
 remain unverified. No Git tag, GitHub Release, or ZIP was published.
+
+### npm candidates for markup attribute member references
+
+The candidates are Core `0.4.1` and CLI `0.5.1`. Core compatibly extends markup attributes
+with dotted member references, and the CLI pins the new Core. The existing Core dependency
+range in site-generation `0.4.0` accepts the new version. After isolated tarball verification
+and candidate-commit CI, publish Core and then CLI to `latest`. Git tags, GitHub Releases,
+and ZIP publication are out of scope.
+
+On macOS arm64 / Node.js 24, isolated installation of the candidates with published dependencies
+verified CLI site builds, markup attribute member references, and HTML escaping. Candidate integrities:
+
+```text
+core: sha512-gF/e/xTFzzAY8SDbHNmlFUBERmt9YdPGh3lrl1tUziPMImvMjKNAGxgjacbmcPj7NhZghwIv5RZO0C/EPY8F2Q==
+cli:  sha512-nBMIWlTRol86WkEr+1oCWaM/IPIRZa2V++EKLuxyqRWqsRgxsYLwl88knulOhkcNXEGykg1cMvw80K+CXdkS9A==
+```
