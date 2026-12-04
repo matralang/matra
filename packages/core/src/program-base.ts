@@ -808,7 +808,14 @@ class MarkupParser {
       if (!reference || reserved.has(reference[0]))
         this.fail("Expected a quoted value or variable reference")
       this.offset += reference[0].length
-      attributes.push({ key, value: { kind: "reference", name: reference[0] } })
+      let value: MatraExpression = { kind: "reference", name: reference[0] }
+      while (this.take(".")) {
+        const member = this.source.slice(this.offset).match(/^[A-Za-z_][A-Za-z0-9_-]*/)
+        if (!member) this.fail("Expected a member name")
+        this.offset += member[0].length
+        value = { kind: "member", object: value, name: member[0] }
+      }
+      attributes.push({ key, value })
     }
     const body: MatraStatement[] = []
     while (!this.take("</")) {

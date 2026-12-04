@@ -211,7 +211,7 @@ markup = "<", markup-tag, { ".", markup-class }, { markup-space, markup-attribut
          ( "/>" | ">", { markup-text | markup }, "</", markup-tag, [ markup-space ], ">" ) ;
 markup-attribute = markup-name, [ markup-space ], "=", [ markup-space ],
                    ( markup-string | markup-variable-reference ) ;
-markup-variable-reference = identifier ;
+markup-variable-reference = identifier, { ".", member-name } ;
 markup-space = ( " " | tab | CR | LF ), { " " | tab | CR | LF } ;
 ```
 
@@ -237,23 +237,25 @@ literal なドット付き tag 名は markup で表現できず、MatraJSON な�
 影響範囲は共通 fixtures のドット付き tag、markup parser、README・文書例で、
 native compiler source の文法や過去の archive は変更しない。
 
-既存の受理済みsourceの意味は変えない。従来拒否していた非引用の変数参照を追加する互換拡張である。
+既存の受理済みsourceの意味は変えない。非引用の変数参照とドットによるmember参照を許す互換拡張である。
 属性間には space/tab/CR/LF が必要で、`=` の前後にもこれらの空白を許す。値は単一または
-二重引用符で囲む string、または Matra の非予約変数名とする。変数名は現在の lexical scope で解決し、
-通常の Matra reference と同じ値を属性に設定する。`href="target"` は文字列リテラル、
-`href=target` は変数参照である。markup 属性では単一の変数参照だけを許し、演算・call などの式には
-Matra node 記法を使う。同名属性は拒否する。
+二重引用符で囲む string、または Matra の非予約変数名から始まるmember参照とする。変数名は現在の
+lexical scope で解決し、通常の Matra reference・member参照と同じ値を属性に設定する。
+`href="target"` は文字列リテラル、`href=target` は変数参照、`href=page.data.url` はmember参照である。
+ドットの前後に空白・commentは許さず、member名には予約語も許す。空のmember名や数字で始まるmember名、
+添字・演算・callは拒否し、それらの式には Matra node 記法を使う。同名属性は拒否する。
 本文は text と子要素の列で、引用符、`{}`、`//`、改行は通常の text である。
 空白・改行・字下げは変換せず保持する。連続した text と文字参照は一つの string child にする。
 空の text child は作らない。markup 本文では Matra 式を補間しない。`{}` は通常の text のまま扱う。
 
 ```matra
 let target = "/docs/"
-<a href=target>ドキュメント</a>
+let page = {data: {url: target}}
+<a href=page.data.url>ドキュメント</a>
 ```
 
-上記は `href` が `"/docs/"` の node を生成する。未解決 variable reference は通常の評価規則に従い、
-`evaluateStatic()` では静的取得できない場合に `EvaluationRequired` とする。
+上記は `href` が `"/docs/"` の node を生成する。未解決 reference は通常の評価規則に従い、
+`evaluateStatic()` はmember参照を含む場合、通常のmember参照と同じく `EvaluationRequired` とする。
 
 本文と属性では `amp`、`lt`、`gt`、`quot`、`apos` の entity と十進・十六進の数値文字参照を
 復号する。数値は XML 1.0 の文字範囲（tab/LF/CR、U+0020–D7FF、U+E000–FFFD、
@@ -261,13 +263,14 @@ U+10000–10FFFF）に限る。literal の文字にも同じ範囲を適用す�
 属性内の literal `<`、本文内の `]]>` は拒否する。
 
 コメント、CDATA、処理命令、XML 宣言、DOCTYPE、外部 entity、HTML の補正規則は初期範囲外で、
-遭遇した場合は構文エラーにする。`<br>`、boolean 属性、変数参照以外の引用符なし属性、終了 tag の省略、
+遭遇した場合は構文エラーにする。`<br>`、boolean 属性、参照以外の引用符なし属性、終了 tag の省略、
 `tag /`、`<tag(attrs) />` は受理しない。`script`/`style` も通常の XML-style 本文として扱う。
 隣接する markup 式には既存の文区切りが必要で、`<a /><b />` を暗黙 fragment にはしない。
 
 診断は最初の不正文字・参照の `&`・重複属性名・一致しない終了名の開始位置を指す。
 空・不正な class は class 名を期待する位置、終了 tag の `.class` は `.` を指す。
 不足 delimiter は次の不正文字または EOF を指す。別の構文への fallback はしない。
+ドットの後にmember名がない場合はmember名を期待する位置を指す。
 共通 fixtures は TypeScript、Rust seed、Stage 1/2/3 の実行結果まで検証する。
 
 ## parse と値モデル

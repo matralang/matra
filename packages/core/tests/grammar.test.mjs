@@ -58,6 +58,12 @@ describe("Matra parser", () => {
     assert.deepEqual(evaluateStatic(markup), evaluate(markup))
   })
 
+  it("normalizes markup member references to ordinary member expressions", () => {
+    const markup = parse("<meta content=page.data.title />")
+    assert.deepEqual(markup, parse("meta(content=page.data.title) {}"))
+    assert.throws(() => evaluateStatic(markup), EvaluationRequiredError)
+  })
+
   it("reports markup failures at the offending source offset", () => {
     for (const { source, offset } of conformance.markupDiagnostics) {
       assert.throws(() => parse(source), new RegExp(`at offset ${offset}\\.$`), source)

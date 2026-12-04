@@ -19,6 +19,10 @@
     { "source": "<p a='<'/>", "offset": 6 },
     { "source": "<p a=123/>", "offset": 5 },
     { "source": "<p a=true/>", "offset": 5 },
+    { "source": "<p a=x./>", "offset": 7 },
+    { "source": "<p a=x.1/>", "offset": 7 },
+    { "source": "<p a=x. y/>", "offset": 7 },
+    { "source": "<p a=x..y/>", "offset": 7 },
     { "source": "<p>]]></p>", "offset": 3 },
     { "source": "<p>", "offset": 3 },
     { "source": "<p a='x", "offset": 7 },
@@ -218,6 +222,16 @@
         "props": { "href": "/docs/", "title": "target" },
         "children": ["Documentation"]
       }
+    },
+    {
+      "name": "markup member references use ordinary member semantics",
+      "source": "let page = {data: {title: \"Title\", if: \"reserved\"}}\nlet site = {data: {name: \"Site\"}}\nlet node = p(title=\"node title\") {}\n[<meta content=page.data.title other=page.data.if />, <link href=site.data.name />, <p title=node.title tag=node.tag />, <p title=\"page.data.title\" />]",
+      "value": [
+        { "tag": "meta", "props": { "content": "Title", "other": "reserved" }, "children": [] },
+        { "tag": "link", "props": { "href": "Site" }, "children": [] },
+        { "tag": "p", "props": { "title": "node title", "tag": "p" }, "children": [] },
+        { "tag": "p", "props": { "title": "page.data.title" }, "children": [] }
+      ]
     },
     {
       "name": "markup mixed content and whitespace",
@@ -678,6 +692,15 @@
     "<p><b></p></b>",
     "<p a='1' a='2' />",
     "<p a=1 />",
+    "<p a=x./>",
+    "<p a=x.1/>",
+    "<p a=x..y/>",
+    "<p a=x. y/>",
+    "<p a=x .y/>",
+    "<p a=x.//comment\ny/>",
+    "<p a=x[0]/>",
+    "<p a=x.y()/>",
+    "<p a=x.y+z/>",
     "<input disabled />",
     "<p a='1'b='2' />",
     "<p / >",

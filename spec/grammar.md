@@ -220,7 +220,7 @@ markup = "<", markup-tag, { ".", markup-class }, { markup-space, markup-attribut
          ( "/>" | ">", { markup-text | markup }, "</", markup-tag, [ markup-space ], ">" ) ;
 markup-attribute = markup-name, [ markup-space ], "=", [ markup-space ],
                    ( markup-string | markup-variable-reference ) ;
-markup-variable-reference = identifier ;
+markup-variable-reference = identifier, { ".", member-name } ;
 markup-space = ( " " | tab | CR | LF ), { " " | tab | CR | LF } ;
 ```
 
@@ -247,12 +247,13 @@ Dots in attribute names are unchanged. Full XML subset/superset compatibility is
 Affected surfaces are dotted-tag shared fixtures, markup parsers, READMEs, and document examples;
 the native compiler-source grammar and historical archives are unchanged.
 
-This is a compatible extension: previously accepted source keeps its meaning, and unquoted variable references
-that were previously rejected are now accepted. Attributes require separating space/tab/CR/LF; these characters are also allowed around `=`.
-Values are single- or double-quoted strings or non-reserved Matra variable names. Variable names resolve
-in the current lexical scope and set the attribute to the same value as an ordinary Matra reference.
-`href="target"` is a string literal; `href=target` is a variable reference. Markup attributes accept only
-a single variable reference, not operators or calls; use Matra node syntax for other expressions.
+This is a compatible extension: previously accepted source keeps its meaning, and unquoted variable and
+dotted member references are accepted. Attributes require separating space/tab/CR/LF; these characters are also allowed around `=`.
+Values are single- or double-quoted strings or references starting with a non-reserved Matra variable name.
+Names resolve in the current lexical scope and use ordinary Matra reference and member semantics.
+`href="target"` is a string literal; `href=target` is a variable reference; `href=page.data.url` is a member reference.
+Whitespace and comments are not allowed around dots; member names may be reserved words. Empty or digit-starting
+member names, indexing, operators, and calls are rejected; use Matra node syntax for those expressions.
 Duplicate attributes are rejected. Content consists of text and child elements; quotes, `{}`, `//`,
 and newlines are ordinary text. Whitespace, newlines, and indentation are retained without normalization.
 Contiguous text and character references form one string child; empty text children are omitted.
@@ -260,11 +261,12 @@ Matra expressions are not interpolated in markup content; `{}` remains ordinary 
 
 ```matra
 let target = "/docs/"
-<a href=target>Documentation</a>
+let page = {data: {url: target}}
+<a href=page.data.url>Documentation</a>
 ```
 
-This creates a node whose `href` is `"/docs/"`. Unresolved variable references follow ordinary evaluation rules;
-`evaluateStatic()` reports `EvaluationRequired` when the reference cannot be retrieved statically.
+This creates a node whose `href` is `"/docs/"`. Unresolved references follow ordinary evaluation rules;
+`evaluateStatic()` reports `EvaluationRequired` for member references, as for ordinary member expressions.
 
 Text and attributes decode the five entities `amp`, `lt`, `gt`, `quot`, `apos` and decimal/hexadecimal
 character references. References and literal characters must belong to the XML 1.0 character ranges:
@@ -273,13 +275,14 @@ literal `<` in attributes, and `]]>` in text are rejected.
 
 Comments, CDATA, processing instructions, XML declarations, DOCTYPE, external entities, and HTML
 tree-repair rules are initially unsupported and produce syntax errors. `<br>`, boolean attributes, unquoted values
-other than variable references, omitted closing tags, `tag /`, and `<tag(attrs) />` are not accepted. `script`/`style` use ordinary
+other than references, omitted closing tags, `tag /`, and `<tag(attrs) />` are not accepted. `script`/`style` use ordinary
 XML-style content rules. Adjacent markup expressions still require statement separators:
 `<a /><b />` does not implicitly construct a fragment.
 
 Diagnostics point at the first invalid character, a reference's `&`, a duplicate attribute name,
 or the start of a mismatched closing name. Missing delimiters point at the next invalid character or EOF.
 An empty/invalid class points at the expected class name; `.class` in a closing tag points at its `.`.
+An absent member name after a dot points at the expected name.
 Parsing never falls back to another syntax. Shared fixtures verify execution through TypeScript,
 Rust seed, and compiler Stages 1/2/3.
 

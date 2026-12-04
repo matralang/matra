@@ -73,6 +73,33 @@ test("direct JS page registration reuses components without a config, front matt
   assert.equal(await text(root, "products/first/index.html"), first)
 })
 
+test("renders markup attributes from page and site member references", async t => {
+  const root = await project(t)
+  await generateSite({
+    root,
+    data: { name: "Site & Co" },
+    pages: [
+      {
+        kind: "matra",
+        route: "/",
+        data: { description: 'A "description"', canonical: "/docs/" },
+        source: `html {
+          head {
+            <meta name="description" content=page.data.description />
+            <meta property="og:site_name" content=site.data.name />
+            <link rel="canonical" href=page.data.canonical />
+          }
+          body {}
+        }`,
+      },
+    ],
+  })
+  const html = await text(root, "index.html")
+  assert.match(html, /<meta name="description" content="A &quot;description&quot;">/)
+  assert.match(html, /<meta property="og:site_name" content="Site &amp; Co">/)
+  assert.match(html, /<link rel="canonical" href="\/docs\/">/)
+})
+
 test("renders conditional and nested child arrays without spread", async t => {
   const root = await project(t)
   const source = `html {

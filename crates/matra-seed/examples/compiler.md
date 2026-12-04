@@ -7219,6 +7219,19 @@ fn markup_variable_reference(source: bytes, state: [i32], nodes: [i32]) -> i32 {
   let value = document_name(source, state, nodes)
   if (array_get(state, 9) != 0) { return 0 }
   array_set(state, 0, finish)
+  while (markup_byte(source, finish) == 46) {
+    let member_start = finish + 1
+    if (is_identifier(markup_byte(source, member_start)) == 0) {
+      return markup_error(state, member_start)
+    }
+    array_set(state, 0, member_start)
+    ignored = document_next(source, state)
+    finish = array_get(state, 0)
+    let member = document_property_name(source, state, nodes)
+    if (array_get(state, 9) != 0) { return 0 }
+    value = document_node(state, nodes, 5, value, member, 0, 0)
+    array_set(state, 0, finish)
+  }
   return value
 }
 

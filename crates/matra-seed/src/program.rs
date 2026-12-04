@@ -825,7 +825,22 @@ impl Parser<'_> {
                 "Expected a quoted value or variable reference",
             ));
         }
-        Ok(Expr::Reference(token.text))
+        let mut value = Expr::Reference(token.text);
+        while self.source[*offset..].starts_with('.') {
+            *offset += 1;
+            let start = *offset;
+            if !self
+                .source
+                .as_bytes()
+                .get(start)
+                .is_some_and(|b| b.is_ascii_alphabetic() || *b == b'_')
+            {
+                return Err(error(self.source, start, "Expected a member name"));
+            }
+            let member = next_token(self.source, offset)?;
+            value = Expr::Member(Box::new(value), member.text);
+        }
+        Ok(value)
     }
 
     fn markup_name(&self, offset: &mut usize, kind: MarkupName) -> Result<String, CompileError> {
