@@ -589,3 +589,15 @@ macOS arm64 / Node.js 24で候補tarballの隔離導入を行い、CLIのbuild/d
 フォーカス表示、旧generatorとのプリセット互換性を確認しました。候補のintegrityは
 [英語版の一覧](./build-tools-release.md#npm-candidates-for-core-grammar-and-focus-indicators)を参照してください。
 Graphics候補と公開済みCore `0.3.1`、候補Core `0.4.0`の組み合わせも検証しました。
+
+#### 公開結果
+
+2026-12-04、候補commit `59b3cef1003d0674f96c624b8015f14b9f3dfdb8`の8 packageをnpmへ公開しました。
+追加認証は利用者がターミナルで完了しました。registryのintegrityは候補と一致し、
+各`latest`は候補versionを指します。
+[npm CI](https://github.com/matralang/matra/actions/runs/47241923569)、
+[配布CI](https://github.com/matralang/matra/actions/runs/47241923700)、
+[portable CI](https://github.com/matralang/matra/actions/runs/47241923647)は成功しました。
+macOS arm64 / Node.js 24で公開済みCLIを単独導入し、init/build、markup属性の変数参照、
+フォーカス表示を確認しました。GraphicsとMarkdownプリセットも公開版で検証しました。
+Windows実機でのregistry導入と対話操作は未確認です。Gitタグ・GitHub Release・ZIPの公開は行っていません。

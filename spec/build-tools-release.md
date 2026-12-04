@@ -621,3 +621,16 @@ site-generation:  sha512-ej4OwMkLs1cGQoGhCwhvMGEjQK/Qp6T1O3LIOL//JelynDoi9DO6935
 markdown-unified: sha512-oyXXxkPKLxNou0pKIlhQTShjEGA9v0WPpi24BnQgTH6JJkgSCgJGn4i2poJJriHCp0pPqE/NisCUn7LtiiZgOw==
 cli:              sha512-pL5Qc40qXQdEtg8VMenkzrH1QsFj9+cV7BGXNxRQiqVrLVrHnXPSLMTozpNxReb5CGpgwkIBDgoxn7omvhrVqg==
 ```
+
+#### Publication result
+
+On 2026-12-04, the eight packages were published to npm from candidate commit
+`59b3cef1003d0674f96c624b8015f14b9f3dfdb8`. The user completed additional authentication in a terminal.
+Registry integrities match the candidates, and each `latest` points to the candidate version.
+[npm CI](https://github.com/matralang/matra/actions/runs/47241923569),
+[distribution CI](https://github.com/matralang/matra/actions/runs/47241923700), and
+[portable CI](https://github.com/matralang/matra/actions/runs/47241923647) passed.
+On macOS arm64 / Node.js 24, a registry installation of the CLI alone verified init/build,
+markup attribute references, and the focus indicator. Published Graphics and the Markdown preset
+were also verified. Registry installation and interactive operations on physical Windows hardware
+remain unverified. No Git tag, GitHub Release, or ZIP was published.
