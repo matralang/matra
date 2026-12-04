@@ -248,20 +248,26 @@ Card({ title: page.data.title }, [p { "<Body>" }, <a href=target title=page.data
   await writeFile(join(hookSite, "pages/index.md"), "File page")
   await writeFile(
     join(hookSite, "layouts/default.matra.md"),
-    "---\nmatra:\n  entry: main.matra\n---\n```main.matra\nhtml { head {}; body { ...page.content } }\n```\n",
+    "---\nmatra:\n  entry: main.matra\n---\n```main.matra\nhtml { head {}; body { header { site.data.label }; ...page.content } }\n```\n",
   )
   const hookPath = join(hookSite, "scripts/hooks.mjs")
   const hookSource = `export async function pages() {
-  return [{ kind: "markdown", route: "/generated/", source: "Registered page" }]
+  return { data: { label: "Packed data" },
+    pages: [{ kind: "markdown", route: "/generated/", source: "Registered page" }] }
 }
 export async function markdown({ body }) {
   return [{ tag: "p", props: {}, children: [body.trim()] }]
+}
+export async function assets() {
+  return [{ path: "generated.bin", content: new Uint8Array([0, 128, 255]) }]
 }
 `
   await writeFile(hookPath, hookSource)
   launch(["site", "build"], hookSite)
   const generated = await readFile(join(hookSite, "dist/generated/index.html"), "utf8")
   assert.match(generated, /<p>Registered page<\/p>/)
+  assert.match(generated, /<header>Packed data<\/header>/)
+  assert.deepEqual(await readFile(join(hookSite, "dist/generated.bin")), Buffer.from([0, 128, 255]))
   assert.match(await readFile(join(hookSite, "dist/index.html"), "utf8"), /<p>File page<\/p>/)
   await writeFile(hookPath, 'export function pages() { throw new Error("packed hook failed") }')
   expectFailure(["site", "build"], hookSite, /pages hook.*hooks\.mjs.*packed hook failed/)

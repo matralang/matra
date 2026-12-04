@@ -18,6 +18,7 @@ export async function startDev(
 ) {
   const root = resolve(directory)
   let snapshot
+  let routes = new Set()
   let basePath = ""
   let fallback
   let failure
@@ -82,6 +83,7 @@ export async function startDev(
       )
     }
     snapshot = entries
+    routes = new Set([...result.routes.keys()].map(route => result.basePath + route))
     basePath = result.basePath
     fallback = result.notFound ? entries.get(`${basePath}/404.html`) : undefined
     failure = undefined
@@ -146,6 +148,18 @@ export async function startDev(
     const asset = snapshot?.get(!site && path === "/" ? "/index.html" : path)
     if (site && !failure && !asset && snapshot?.has(`${path}/`)) {
       response.writeHead(308, { Location: `${url}/${request.url.slice(url.length)}` })
+      response.end()
+      return
+    }
+    if (
+      site &&
+      !failure &&
+      !asset &&
+      url.endsWith("/") &&
+      path.length > 1 &&
+      routes.has(path.slice(0, -1))
+    ) {
+      response.writeHead(301, { Location: `${url.slice(0, -1)}${request.url.slice(url.length)}` })
       response.end()
       return
     }

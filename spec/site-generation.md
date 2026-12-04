@@ -253,38 +253,60 @@ site:
 ```js
 // scripts/site-hooks.mjs
 export async function pages({ root }) {
-  return [{
-    kind: "markdown",
-    route: "/generated/",
-    document: "virtual/generated.md",
-    source: "# Generated",
-    data: { title: "Generated" },
-  }]
+  return {
+    data: { tags: ["example"] },
+    pages: [{
+      kind: "markdown",
+      route: "/generated/",
+      document: "virtual/generated.md",
+      source: "# Generated",
+      data: { title: "Generated" },
+    }],
+  }
 }
 
 export async function markdown({ body, document, metadata }) {
   return [{ tag: "p", props: {}, children: [body] }]
 }
+
+export async function assets({ root }) {
+  return [
+    { path: "images/logo.png", source: "content/logo.png" },
+    { path: "robots.txt", content: "User-agent: *\n" },
+  ]
+}
 ```
 
 - `site.hooks.module` is a project-relative `.mjs` file. Direct TypeScript execution is not supported.
-  `pages` and `markdown` are independently optional and must be functions when present.
+  `pages`, `markdown` and `assets` are independently optional and must be functions when present.
   `pages` receives `{ root }` (an absolute path) and returns an array of pages or
-  `{ pages: pageArray, templates: namedTemplates }`. Both hooks may be asynchronous.
+  `{ pages: pageArray, templates?: namedTemplates, data?: object }`. Hooks may be asynchronous.
+  `data` is shallow-merged into `site.data` with configured keys taking precedence. Values must be plain data
+  and are copied before rendering.
 - Page and template inputs follow `generateSite()`, but layouts and components come from file-based configuration.
   Registered and file pages are combined; duplicate routes or logical paths are errors.
   With hooks configured, a missing pages directory is allowed; if present, its pages are collected normally.
-- After `pages` determines all routes, the Markdown hook runs once per public page or reference document.
-  Its inputs, outputs, data precedence and link validation follow the `generateSite()` Markdown hook above.
+- After `pages`, `assets({ root })` runs once, followed by the Markdown hook once per public page or reference document.
+  `assets` returns an array of entries with an output-root-relative `path` and exactly one of a project-root-relative
+  regular-file `source` or a string/`Uint8Array` `content`. Directories cannot be registered as a whole.
+  Absolute paths, empty segments, `.`, `..`, backslashes, invalid segments, symlinks in `source`, source/output
+  overlaps and duplicate source registrations are rejected. Files read by the hook from external packages
+  can be returned as `content`. `source` supports relative Markdown link resolution; `content` uses output URLs.
+  Existing asset collision checks, link validation, manifest and atomic publication apply. A later successful build
+  removes assets no longer registered according to the manifest.
+  The Markdown hook's inputs, outputs, data precedence and link validation follow `generateSite()` above.
   Configuring both `site.markdown: unified` and the `markdown` hook is an error.
 - `site.hooks.watch` lists project-relative files and directories read by hooks. The module itself is always
-  watched, but imports and files read by hooks are not detected automatically: list them explicitly.
+  watched, as are asset `source` files, but imports and files read directly by hooks are not detected automatically:
+  list them explicitly.
   Entries must exist and be regular files or directories. Symlinks within inputs, paths outside the project root,
   and paths overlapping output are rejected.
 - `build` and `dev` share the generation pipeline. On changes, `dev` performs a full rebuild and reloads the
   module and its imports in a fresh execution environment. Browser refresh is manual.
   Hook exceptions and invalid results produce diagnostics naming the hook and available document/route and
   preserve old output. Initial failure prevents startup; later failures return HTTP 503 until a build succeeds.
+  For registered non-root routes in `flat` format, a trailing slash redirects to the canonical route with HTTP 301,
+  preserving the query. Unknown routes are not redirected. Existing HTTP 308 redirects for `directory` format remain.
 
 An `if` branch returns its last value, not every tag. Templates warn about discarded tag expressions.
 To emit several conditional siblings, return an array from the branch. HTML output recursively flattens

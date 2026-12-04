@@ -134,8 +134,26 @@ files, and Cloudflare Pages configuration for `dist/404.html`. Preview watches t
 and its article, template, component and asset directories, including additions and deletions.
 Only generated routes and files are served (including the configured `basePath` and custom 404);
 untracked files in the output directory are not exposed. Refresh the browser after editing.
-The CLI includes site-generation `0.4.0` and styles `0.2.1`, but not unified. For the preset,
+The CLI includes site-generation and styles, but not unified. For the preset,
 run `npm install @matra/markdown-unified@^0.1.3` **inside the blog**, then set `site.markdown: unified`.
+
+### JavaScript hooks
+
+Explicitly configure a trusted `.mjs` module as `site.hooks.module` to use `pages`, `markdown`,
+and `assets` hooks with both `matra site build` and `matra site dev`. See the
+[site-generation contract](../../spec/site-generation.md#cli-page-and-markdown-hooks) for configuration,
+execution order, and watching.
+The `assets` hook and shared `data` returned by `pages` require generator `0.4.1-preview.1` or later.
+
+To install the published generator preview and preset in the same project, use both matching versions.
+The stable preset `0.1.3` peer range does not include the generator preview.
+
+```sh
+npm install --save-dev @matra/site-generation@0.4.1-preview.1 @matra/markdown-unified@0.1.4-preview.1
+npm ls @matra/site-generation @matra/markdown-unified
+```
+
+Use `npm install` to update the lockfile; `npm ci` alone does not update dependencies.
 
 ## Security notes
 

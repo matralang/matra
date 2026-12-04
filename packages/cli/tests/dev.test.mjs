@@ -167,6 +167,10 @@ test("site dev watches articles, templates and public files, serves only publish
     await (await get("posts/hello.html")).text(),
     await (await get("posts/hello")).text(),
   )
+  const redirect = await fetch(new URL("posts/hello/?a=1", dev.url), { redirect: "manual" })
+  assert.equal(redirect.status, 301)
+  assert.equal(redirect.headers.get("location"), "/preview/posts/hello?a=1")
+  assert.equal((await fetch(new URL("missing/", dev.url), { redirect: "manual" })).status, 404)
   for (const path of [
     "missing",
     "pages/posts/hello.md",
@@ -208,6 +212,11 @@ test("site dev watches articles, templates and public files, serves only publish
   await waitFor(async () => (await get("posts/new/post")).status === 404)
   await writeFile(join(root, "matra.site.yaml"), config)
   await waitFor(async () => (await get("/posts/hello/")).status === 200)
+  const directoryRedirect = await fetch(new URL("/posts/hello?x=1", dev.url), {
+    redirect: "manual",
+  })
+  assert.equal(directoryRedirect.status, 308)
+  assert.equal(directoryRedirect.headers.get("location"), "/posts/hello/?x=1")
 })
 
 test("site dev rebuilds hook inputs and imported modules, reports failures, and recovers", async t => {
@@ -216,6 +225,7 @@ test("site dev rebuilds hook inputs and imported modules, reports failures, and 
   const root = join(parent, "site")
   await mkdir(join(root, "scripts"), { recursive: true })
   await mkdir(join(root, "content"))
+  await mkdir(join(root, "images"))
   await writeFile(
     join(root, "matra.site.json"),
     JSON.stringify({
@@ -224,6 +234,7 @@ test("site dev rebuilds hook inputs and imported modules, reports failures, and 
     }),
   )
   await writeFile(join(root, "content/title.txt"), "First")
+  await writeFile(join(root, "images/photo.bin"), Buffer.from([1, 2]))
   await writeFile(join(root, "scripts/value.mjs"), 'export const suffix = " A"')
   await writeFile(
     join(root, "scripts/hooks.mjs"),
@@ -233,6 +244,9 @@ export async function pages({ root }) {
   const title = await readFile(root + "/content/title.txt", "utf8")
   return [{ kind: "matra", route: "/", source: 'html { head {}; body { page.data.title } }',
     data: { title: title.trim() + suffix } }]
+}
+export function assets() {
+  return [{ path: "photo.bin", source: "images/photo.bin" }]
 }`,
   )
   const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url))
@@ -241,11 +255,35 @@ export async function pages({ root }) {
   const dev = await preview(t, root, true)
   assert.equal(await (await fetch(dev.url)).text(), built)
   assert.match(built, /First A/)
+  assert.deepEqual(
+    Buffer.from(await (await fetch(new URL("photo.bin", dev.url))).arrayBuffer()),
+    Buffer.from([1, 2]),
+  )
+  await writeFile(join(root, "images/photo.bin"), Buffer.from([3, 4]))
+  await waitFor(async () =>
+    Buffer.from(await (await fetch(new URL("photo.bin", dev.url))).arrayBuffer()).equals(
+      Buffer.from([3, 4]),
+    ),
+  )
   await writeFile(join(root, "content/title.txt"), "Second")
   await waitFor(async () => (await (await fetch(dev.url)).text()).includes("Second A"))
   await writeFile(join(root, "scripts/value.mjs"), 'export const suffix = " B"')
   await waitFor(async () => (await (await fetch(dev.url)).text()).includes("Second B"))
   const previous = await readFile(join(root, "dist/index.html"), "utf8")
+  await rm(join(root, "images/photo.bin"))
+  await waitFor(() =>
+    dev.errors.some(message =>
+      /assets hook.*photo\.bin.*ENOENT|assets hook.*ENOENT.*photo\.bin/.test(message),
+    ),
+  )
+  assert.equal((await fetch(new URL("photo.bin", dev.url))).status, 503)
+  assert.deepEqual(await readFile(join(root, "dist/photo.bin")), Buffer.from([3, 4]))
+  await writeFile(join(root, "images/photo.bin"), Buffer.from([5, 6]))
+  await waitFor(async () =>
+    Buffer.from(await (await fetch(new URL("photo.bin", dev.url))).arrayBuffer()).equals(
+      Buffer.from([5, 6]),
+    ),
+  )
   await writeFile(
     join(root, "scripts/hooks.mjs"),
     `export function pages() { throw new Error("oops") }`,

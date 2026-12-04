@@ -247,38 +247,59 @@ site:
 ```js
 // scripts/site-hooks.mjs
 export async function pages({ root }) {
-  return [{
-    kind: "markdown",
-    route: "/generated/",
-    document: "virtual/generated.md",
-    source: "# Generated",
-    data: { title: "Generated" },
-  }]
+  return {
+    data: { tags: ["example"] },
+    pages: [{
+      kind: "markdown",
+      route: "/generated/",
+      document: "virtual/generated.md",
+      source: "# Generated",
+      data: { title: "Generated" },
+    }],
+  }
 }
 
 export async function markdown({ body, document, metadata }) {
   return [{ tag: "p", props: {}, children: [body] }]
 }
+
+export async function assets({ root }) {
+  return [
+    { path: "images/logo.png", source: "content/logo.png" },
+    { path: "robots.txt", content: "User-agent: *\n" },
+  ]
+}
 ```
 
 - `site.hooks.module`はproject root相対の`.mjs`ファイルです。TypeScriptの直接実行は対象外です。
-  `pages`と`markdown`はそれぞれ省略可能で、指定時は関数でなければなりません。
+  `pages`、`markdown`、`assets`はそれぞれ省略可能で、指定時は関数でなければなりません。
   `pages`は `{ root }`（絶対パス）を受け取り、ページ配列、または
-  `{ pages: ページ配列, templates: 名前付きテンプレート }`を返します。どちらも非同期にできます。
+  `{ pages: ページ配列, templates?: 名前付きテンプレート, data?: object }`を返します。フックは非同期にできます。
+  `data`は`site.data`に浅くmergeし、同名キーは設定の値を優先します。値はplain dataに限定し、描画前に複製します。
 - ページ・テンプレートの入力は`generateSite()`と同じです。ただしlayout・部品はファイル方式のものを使います。
   ファイルページと登録ページは併用し、routeや論理パスの重複はエラーです。
   フック指定時はページディレクトリが存在しなくても構いません。存在する場合は通常どおり収集します。
-- `pages`を実行して全ページを確定した後、Markdownフックを各公開ページ・参照文書に一度ずつ実行します。
-  入力、戻り値、データの優先順位、リンク検証は上記の`generateSite()`のMarkdownフックと同じです。
+- `pages`の後に`assets({ root })`を一度実行し、その後Markdownフックを各公開ページ・参照文書に一度ずつ実行します。
+  `assets`は配列を返し、各項目は出力root相対の`path`と、project root相対の通常ファイル`source`、
+  または文字列・`Uint8Array`の`content`のいずれか一方を指定します。directoryの一括登録は行いません。
+  `path`・`source`の絶対パス、空segment、`.`・`..`、backslash、不正segmentを拒否します。
+  `source`のsymlink・outputとの重複・同一sourceの重複登録も拒否します。
+  フックで読み込んだ外部packageのファイルなどは`content`として返せます。
+  `source`は相対Markdownリンクの解決元として使用し、`content`は出力URLで参照します。
+  出力衝突・リンク検証・manifest・失敗時の旧出力保護は既存assetと共通です。
+  正常な次回buildで登録されなかった旧assetはmanifestに従い削除します。
+  Markdownフックの入力、戻り値、データの優先順位、リンク検証は上記の`generateSite()`と同じです。
   `site.markdown: unified`と`markdown`フックの併用はエラーです。
 - `site.hooks.watch`はフックが読むファイル・ディレクトリのproject root相対パスの配列です。
-  モジュール自体は常に監視しますが、import先やフックが読むファイルは自動検出しません。
+  モジュール自体と`assets`の`source`は常に監視しますが、import先やフックが直接読むファイルは自動検出しません。
   必要なものを`watch`に列挙してください。監視対象は存在し、通常ファイルまたはディレクトリである必要があります。
   入力内のsymlink、project root外、outputとの重複は拒否します。
 - `build`と`dev`は同じ生成処理を使います。`dev`は変更時に全体を再buildし、
   モジュールとimport先を新しい実行環境で読み直します。ブラウザの再読み込みは手動です。
   フックの例外・不正な戻り値はフック名と利用可能な文書・routeを含む診断にし、旧出力を維持します。
   初回失敗時は起動せず、起動後の失敗時はHTTP 503を返し、成功後に配信を再開します。
+  `flat`形式の登録済み非rootルートでは、末尾slash付きURLをslashなしへHTTP 301で転送し、queryは維持します。
+  未登録ルートは転送せず404です。`directory`形式の既存のHTTP 308は変更しません。
 
 `if`の分岐は最後の値だけを返します。テンプレート内で途中のタグ式を捨てる書き方には警告を出します。
 複数のタグを条件付きで出力するには、分岐で配列を返します。HTML出力時は子の配列を

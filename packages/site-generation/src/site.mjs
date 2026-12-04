@@ -72,6 +72,7 @@ export async function buildSiteInProcess(root, onInputs, config, settings) {
     }
   }
   let templates = new Map()
+  let hookAssets = []
   if (settings.hooks) {
     const hooks = await loadHooks(root, settings, onInputs)
     if (hooks.markdown) {
@@ -98,7 +99,11 @@ export async function buildSiteInProcess(root, onInputs, config, settings) {
         assertPlainData(registrations, "pages hook result")
         const returned = Array.isArray(registrations) ? { pages: registrations } : registrations
         if (!isRecord(returned)) throw new TypeError("pages hook must return an array or object")
-        rejectUnknownKeys(returned, new Set(["pages", "templates"]), "pages hook result")
+        rejectUnknownKeys(returned, new Set(["pages", "templates", "data"]), "pages hook result")
+        if (returned.data !== undefined) {
+          if (!isRecord(returned.data)) throw new TypeError("pages hook data must be an object")
+          settings.data = { ...structuredClone(returned.data), ...settings.data }
+        }
         direct = normalizeDirectSite(
           {
             root,
@@ -133,8 +138,9 @@ export async function buildSiteInProcess(root, onInputs, config, settings) {
       sortAndValidateRoutes(site.pages)
       templates = direct.templates
     }
+    if (hooks.assets) hookAssets = await collectHookAssets(hooks.assets, root, settings, onInputs)
   }
-  const result = await generateLoadedSite({ ...site, components, templates })
+  const result = await generateLoadedSite({ ...site, components, templates, hookAssets })
   return {
     ...result,
     outputDirectory: settings.outputDirectory,
@@ -205,12 +211,91 @@ async function loadHooks(root, settings, onInputs) {
   } catch (error) {
     throw new Error(`hook module ${module}: ${error?.message ?? String(error)}`, { cause: error })
   }
-  for (const name of ["pages", "markdown"]) {
+  for (const name of ["pages", "markdown", "assets"]) {
     if (hooks[name] !== undefined && typeof hooks[name] !== "function") {
       throw new TypeError(`hook module ${module}: ${name} must be a function`)
     }
   }
   return hooks
+}
+
+async function collectHookAssets(hook, root, settings, onInputs) {
+  try {
+    const result = await hook({ root })
+    if (types.isProxy(result) || !Array.isArray(result)) {
+      throw new TypeError("assets must return an array")
+    }
+    const arrayDescriptors = Object.getOwnPropertyDescriptors(result)
+    if (
+      Reflect.ownKeys(arrayDescriptors).length !== result.length + 1 ||
+      Object.keys(arrayDescriptors).some(key => key !== "length" && !/^(0|[1-9]\d*)$/.test(key))
+    ) {
+      throw new TypeError("assets must return a dense array without extra properties")
+    }
+    const entries = Array.from({ length: result.length }, (_, index) => {
+      const descriptor = arrayDescriptors[index]
+      if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value")) {
+        throw new TypeError(`assets[${index}] must be a data property`)
+      }
+      const entry = descriptor.value
+      const label = `assets[${index}]`
+      if (types.isProxy(entry) || !isRecord(entry))
+        throw new TypeError(`${label} must be an object`)
+      const descriptors = Object.getOwnPropertyDescriptors(entry)
+      const keys = Reflect.ownKeys(descriptors)
+      for (const key of keys) {
+        const property = descriptors[key]
+        if (typeof key !== "string" || !property.enumerable || !Object.hasOwn(property, "value")) {
+          throw new TypeError(`${label} must contain enumerable string-keyed data properties`)
+        }
+      }
+      const values = Object.fromEntries(keys.map(key => [key, descriptors[key].value]))
+      rejectUnknownKeys(values, new Set(["path", "source", "content"]), label)
+      const safePath = (value, name) => {
+        if (
+          typeof value !== "string" ||
+          value.includes("\\") ||
+          value.split("/").some(part => !isSafeSegment(part))
+        ) {
+          throw new TypeError(`${label}.${name} must be a safe project-relative path`)
+        }
+        return value
+      }
+      const path = safePath(values.path, "path")
+      if (Object.hasOwn(values, "source") === Object.hasOwn(values, "content")) {
+        throw new TypeError(`${label} must specify exactly one of source or content`)
+      }
+      if (Object.hasOwn(values, "source")) {
+        const source = resolve(root, safePath(values.source, "source"))
+        assertInputOutputSeparation(source, settings.outputDirectory)
+        return { output: join(...path.split("/")), source }
+      }
+      if (
+        typeof values.content !== "string" &&
+        (!(values.content instanceof Uint8Array) || types.isProxy(values.content))
+      ) {
+        throw new TypeError(`${label}.content must be a string or Uint8Array`)
+      }
+      return {
+        output: join(...path.split("/")),
+        content: typeof values.content === "string" ? values.content : Buffer.from(values.content),
+      }
+    })
+    for (const entry of entries) {
+      if (!entry.source) continue
+      onInputs?.(entry.source)
+      await assertSafeHookPath(root, entry.source)
+      if (!(await lstat(entry.source)).isFile()) {
+        throw new Error(`asset source must be a regular file: ${entry.source}`)
+      }
+      entry.content = await readFile(entry.source)
+    }
+    return entries
+  } catch (error) {
+    throw new Error(`assets hook (${settings.hooks.module}): ${error?.message ?? String(error)}`, {
+      cause: error,
+    })
+  }
 }
 
 async function assertSafeHookPath(root, path) {
@@ -230,6 +315,7 @@ async function generateLoadedSite({
   pages,
   components,
   templates = new Map(),
+  hookAssets = [],
 }) {
   settings.components = []
   const names = new Set()
@@ -253,14 +339,20 @@ async function generateLoadedSite({
     ...(settings.publicDirectory
       ? await collectAssets(settings.publicDirectory, "", settings.observeDirectory)
       : []),
+    ...hookAssets,
   ]
   const outputPlan = planOutput(pages, assets, settings)
   settings.routes = new Map(pages.map(page => [page.path, page.route]))
   settings.routesByRoute = new Set(pages.map(page => page.route))
-  settings.assetFiles = new Map(
-    assets.map(asset => [asset.source, `/${asset.output.split(sep).join("/")}`]),
-  )
-  settings.assetOutputs = new Set(settings.assetFiles.values())
+  settings.assetFiles = new Map()
+  for (const asset of assets) {
+    if (!asset.source) continue
+    if (settings.assetFiles.has(asset.source)) {
+      throw new Error(`Asset source is registered more than once: ${asset.source}`)
+    }
+    settings.assetFiles.set(asset.source, `/${asset.output.split(sep).join("/")}`)
+  }
+  settings.assetOutputs = new Set(assets.map(asset => `/${asset.output.split(sep).join("/")}`))
   await validateOutput(root, settings.outputDirectory, { files: [] })
   const transform =
     settings.markdown === "unified" ? await loadUnifiedPreset(root) : settings.markdown

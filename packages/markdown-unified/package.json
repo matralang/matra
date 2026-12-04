@@ -1,6 +1,6 @@
 {
   "name": "@matra/markdown-unified",
-  "version": "0.1.4-preview.0",
+  "version": "0.1.4-preview.1",
   "description": "Official unified Markdown preset for Matra site generation",
   "type": "module",
   "exports": "./src/index.mjs",

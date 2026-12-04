@@ -132,8 +132,25 @@ CLI `0.5.0`では`matra init --template blog my-blog`でブログを開始でき
 プレビューは設定、記事、テンプレート、部品、画像などの追加・変更・削除を監視します。
 `basePath`と404を反映し、生成したルートとファイルだけを配信します。
 出力先にある未追跡ファイルは配信しません。編集後はブラウザーを再読み込みしてください。
-CLIはsite-generation `0.4.0`とstyles `0.2.1`に依存しますが、unifiedは同梱しません。
+CLIはsite-generationとstylesに依存しますが、unifiedは同梱しません。
 利用する場合だけ**ブログ内**で`npm install @matra/markdown-unified@^0.1.3`を実行し、`site.markdown: unified`を指定します。
+
+### JSフック
+
+信頼する`.mjs`を`site.hooks.module`に明示すると、`pages`・`markdown`・`assets`フックを
+`matra site build`と`matra site dev`の両方で使えます。設定・実行順・監視方法は
+[サイト生成の契約](../../spec/site-generation.ja.md#cliのページmarkdownフック)を参照してください。
+`assets`と`pages`の戻り値の共通`data`は生成器`0.4.1-preview.1`から利用できます。
+
+公開済みの生成器previewとプリセットを同じプロジェクトに入れる場合、両方の対応版を指定します。
+安定版プリセット`0.1.3`のpeer範囲には生成器previewは含まれません。
+
+```sh
+npm install --save-dev @matra/site-generation@0.4.1-preview.1 @matra/markdown-unified@0.1.4-preview.1
+npm ls @matra/site-generation @matra/markdown-unified
+```
+
+`npm install`でlockfileを更新してください。`npm ci`だけでは依存関係は更新されません。
 
 ## セキュリティ上の注意
 

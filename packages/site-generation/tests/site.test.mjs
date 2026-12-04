@@ -156,6 +156,95 @@ test("hook-only sites and invalid hook configuration are handled explicitly", as
   await assert.rejects(buildSite(root), /hooks\.module must stay inside/)
 })
 
+test("page hook site data and asset hook inputs use shared rendering and atomic publication", async t => {
+  const root = await project(t)
+  await writeFile(
+    join(root, "matra.site.yaml"),
+    `${await readFile(join(root, "matra.site.yaml"), "utf8")}  hooks:\n    module: hooks.mjs\n`,
+  )
+  await writeFile(
+    join(root, "layouts/default.matra.md"),
+    layout.replace(
+      "header { site.data.label }",
+      "header { site.data.label; ...for (tag in site.data.tags) { span { tag } } }",
+    ),
+  )
+  await writeFile(join(root, "content/picture.png"), Buffer.from([1, 2, 3]))
+  const hooks = `export function pages() {
+  return {
+    data: { label: "Hook", tags: ["dynamic"] },
+    pages: [{ kind: "markdown", route: "/", document: "virtual/post.md",
+      data: { title: "Page" }, source: "![Picture](../content/picture.png)" }]
+  }
+}
+export function assets() {
+  return [
+    { path: "images/picture.png", source: "content/picture.png" },
+    { path: "generated/data.bin", content: new Uint8Array([0, 128, 255]) },
+    { path: "robots.txt", content: "User-agent: *" },
+  ]
+}
+`
+  await writeFile(join(root, "hooks.mjs"), hooks)
+  await buildSite(root)
+  const html = await readFile(join(root, "dist/index.html"), "utf8")
+  assert.match(html, /<header>Shared<span>dynamic<\/span><\/header>/)
+  assert.match(html, /src="\/images\/picture\.png"/)
+  assert.deepEqual(await readFile(join(root, "dist/images/picture.png")), Buffer.from([1, 2, 3]))
+  assert.deepEqual(
+    await readFile(join(root, "dist/generated/data.bin")),
+    Buffer.from([0, 128, 255]),
+  )
+  assert.equal(await readFile(join(root, "dist/robots.txt"), "utf8"), "User-agent: *")
+  const manifest = await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8")
+
+  const invalid = [
+    [
+      hooks.replace('data: { label: "Hook", tags: ["dynamic"] }', 'data: ["bad"]'),
+      /pages hook.*data must be an object/,
+    ],
+    [
+      hooks.replace('source: "content/picture.png"', 'source: "../outside.png"'),
+      /assets hook.*source must be a safe/,
+    ],
+    [
+      hooks.replace('path: "robots.txt"', 'path: "../robots.txt"'),
+      /assets hook.*path must be a safe/,
+    ],
+    [
+      hooks.replace('content: "User-agent: *"', "content: {}"),
+      /assets hook.*content must be a string or Uint8Array/,
+    ],
+    [
+      hooks.replace(
+        "export function assets() {",
+        "export function assets() { return Array(1) }\nexport function unusedAssets() {",
+      ),
+      /assets hook.*dense array/,
+    ],
+    [
+      hooks.replace('content: "User-agent: *"', 'source: "content/picture.png"'),
+      /Asset source is registered more than once: .*picture\.png/,
+    ],
+    [hooks.replace('path: "robots.txt"', 'path: "index.html"'), /Output collision: index\.html/],
+    [hooks.replace('source: "content/picture.png"', 'source: "link.png"'), /assets hook.*symlink/],
+  ]
+  await symlink(join(root, "content/picture.png"), join(root, "link.png"))
+  for (const [source, expected] of invalid) {
+    await writeFile(join(root, "hooks.mjs"), source)
+    await assert.rejects(buildSite(root), expected)
+    assert.equal(await readFile(join(root, "dist/index.html"), "utf8"), html)
+    assert.equal(await readFile(join(root, "dist/.matra-site-manifest.json"), "utf8"), manifest)
+  }
+  await rm(join(root, "link.png"))
+  await writeFile(
+    join(root, "hooks.mjs"),
+    hooks.replace('{ path: "robots.txt", content: "User-agent: *" },', ""),
+  )
+  await buildSite(root)
+  await assert.rejects(readFile(join(root, "dist/robots.txt")), { code: "ENOENT" })
+})
+
 test("reuses function components in program pages and Markdown layouts without intermediate files", async t => {
   const root = await project(t)
   await enableComponents(root)

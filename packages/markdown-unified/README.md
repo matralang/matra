@@ -9,6 +9,16 @@ npm install @matra/markdown-unified@^0.1.3
 
 The global CLI provides the generator: installing this preset alone does not install a second copy.
 For the JavaScript API, also install `@matra/site-generation@^0.4.0` locally.
+To use the published site-generation preview and this preset together in one project, install matching previews:
+
+```sh
+npm install --save-dev @matra/site-generation@0.4.1-preview.1 @matra/markdown-unified@0.1.4-preview.1
+npm ls @matra/site-generation @matra/markdown-unified
+```
+
+The stable `@matra/markdown-unified@0.1.3` peer range does not include that prerelease.
+The install updates the lockfile; `npm ci` alone cannot change it.
+
 In a file-based site, set `site.markdown: unified`. In JavaScript, pass `markdown: "unified"` to
 `generateSite()`, or use the factory to add trusted plugins:
 

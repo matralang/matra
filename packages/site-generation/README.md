@@ -45,6 +45,11 @@ same versioned schema.
 `buildSitePreview(directory)` performs the same build and additionally returns its `files`,
 `outputDirectory`, `routes` (route to relative output path), `basePath`, and `notFound` for local serving.
 
+Set `site.hooks.module` to a trusted `.mjs` file to combine `pages`, `markdown`, and `assets` hooks with
+file-based generation. See the [hook contract](../../spec/site-generation.md#cli-page-and-markdown-hooks)
+for inputs, outputs, and watching. Hooks execute without an OS sandbox or timeout.
+The `assets` hook and shared `data` returned by `pages` require `0.4.1-preview.1` or later.
+
 ## Direct JavaScript API
 
 Use `generateSite()` when page data is already available in JavaScript and
