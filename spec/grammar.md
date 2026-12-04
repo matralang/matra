@@ -218,7 +218,9 @@ let image = <img src="image.png" />
 ```ebnf
 markup = "<", markup-tag, { ".", markup-class }, { markup-space, markup-attribute }, [ markup-space ],
          ( "/>" | ">", { markup-text | markup }, "</", markup-tag, [ markup-space ], ">" ) ;
-markup-attribute = markup-name, [ markup-space ], "=", [ markup-space ], markup-string ;
+markup-attribute = markup-name, [ markup-space ], "=", [ markup-space ],
+                   ( markup-string | markup-variable-reference ) ;
+markup-variable-reference = identifier ;
 markup-space = ( " " | tab | CR | LF ), { " " | tab | CR | LF } ;
 ```
 
@@ -245,12 +247,24 @@ Dots in attribute names are unchanged. Full XML subset/superset compatibility is
 Affected surfaces are dotted-tag shared fixtures, markup parsers, READMEs, and document examples;
 the native compiler-source grammar and historical archives are unchanged.
 
-Attributes require separating space/tab/CR/LF; these characters are also allowed around `=`.
-Values are single- or double-quoted strings without type inference or expression evaluation.
+This is a compatible extension: previously accepted source keeps its meaning, and unquoted variable references
+that were previously rejected are now accepted. Attributes require separating space/tab/CR/LF; these characters are also allowed around `=`.
+Values are single- or double-quoted strings or non-reserved Matra variable names. Variable names resolve
+in the current lexical scope and set the attribute to the same value as an ordinary Matra reference.
+`href="target"` is a string literal; `href=target` is a variable reference. Markup attributes accept only
+a single variable reference, not operators or calls; use Matra node syntax for other expressions.
 Duplicate attributes are rejected. Content consists of text and child elements; quotes, `{}`, `//`,
 and newlines are ordinary text. Whitespace, newlines, and indentation are retained without normalization.
 Contiguous text and character references form one string child; empty text children are omitted.
-Matra expressions are not interpolated inside markup.
+Matra expressions are not interpolated in markup content; `{}` remains ordinary text.
+
+```matra
+let target = "/docs/"
+<a href=target>Documentation</a>
+```
+
+This creates a node whose `href` is `"/docs/"`. Unresolved variable references follow ordinary evaluation rules;
+`evaluateStatic()` reports `EvaluationRequired` when the reference cannot be retrieved statically.
 
 Text and attributes decode the five entities `amp`, `lt`, `gt`, `quot`, `apos` and decimal/hexadecimal
 character references. References and literal characters must belong to the XML 1.0 character ranges:
@@ -258,8 +272,8 @@ tab/LF/CR, U+0020–D7FF, U+E000–FFFD, U+10000–10FFFF. Unknown or incomplete
 literal `<` in attributes, and `]]>` in text are rejected.
 
 Comments, CDATA, processing instructions, XML declarations, DOCTYPE, external entities, and HTML
-tree-repair rules are initially unsupported and produce syntax errors. `<br>`, boolean/unquoted attributes,
-omitted closing tags, `tag /`, and `<tag(attrs) />` are not accepted. `script`/`style` use ordinary
+tree-repair rules are initially unsupported and produce syntax errors. `<br>`, boolean attributes, unquoted values
+other than variable references, omitted closing tags, `tag /`, and `<tag(attrs) />` are not accepted. `script`/`style` use ordinary
 XML-style content rules. Adjacent markup expressions still require statement separators:
 `<a /><b />` does not implicitly construct a fragment.
 

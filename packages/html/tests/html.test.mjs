@@ -32,6 +32,11 @@ describe("@matra/html", () => {
     assert.equal(toHTML(parseStaticDocument('p { "Hello" }')), "<p>Hello</p>")
   })
 
+  it("renders Matra variable references in markup attributes", () => {
+    const ast = parseStaticDocument('let target = "/docs/"\n<a href=target>Documentation</a>')
+    assert.equal(toHTML(ast), '<a href="/docs/">Documentation</a>')
+  })
+
   it("renders the form example with associated labels and hints", () => {
     const html = toHTML(parseStaticDocument(formExample))
     assert.match(html, /<form action="\/contact" method="post">/)

@@ -17,6 +17,8 @@
     { "source": "<p a='1' a='2'/>", "offset": 9 },
     { "source": "<p>&missing;</p>", "offset": 3 },
     { "source": "<p a='<'/>", "offset": 6 },
+    { "source": "<p a=123/>", "offset": 5 },
+    { "source": "<p a=true/>", "offset": 5 },
     { "source": "<p>]]></p>", "offset": 3 },
     { "source": "<p>", "offset": 3 },
     { "source": "<p a='x", "offset": 7 },
@@ -206,6 +208,15 @@
         "tag": "img",
         "props": { "src": "image.png", "width": "640", "enabled": "true", "empty": "" },
         "children": []
+      }
+    },
+    {
+      "name": "markup variable reference attributes",
+      "source": "let target = \"/docs/\"\n<a href=target title=\"target\">Documentation</a>",
+      "value": {
+        "tag": "a",
+        "props": { "href": "/docs/", "title": "target" },
+        "children": ["Documentation"]
       }
     },
     {

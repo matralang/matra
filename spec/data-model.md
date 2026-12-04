@@ -145,9 +145,10 @@ encoding. Object-shaped ASTs preserve it as an object-shaped node.
 ## Equality
 
 XML-style markup in the standard grammar constructs the same nodes. `<hr />`, `<hr></hr>`,
-and `hr {}` are equivalent. Markup attributes are strings; content becomes strings and child nodes,
-with character references decoded. Quote style and self-closing spelling are not retained.
-Namespace names are retained as strings without URI resolution.
+and `hr {}` are equivalent. Quoted markup attributes are strings; unquoted variable-reference
+attributes contain the referenced value. Content becomes strings and child nodes, with character references
+decoded. Quote style and self-closing spelling are not retained. Namespace names are retained as strings
+without URI resolution.
 In `<a.button>Link</a>`, `.button` is class shorthand, not part of the tag name;
 it is equivalent to `a.button { "Link" }`.
 See the [grammar specification](./grammar.md).

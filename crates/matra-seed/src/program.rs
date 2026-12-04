@@ -135,6 +135,32 @@ struct Token {
     offset: usize,
 }
 
+fn reserved_word(name: &str) -> bool {
+    matches!(
+        name,
+        "let"
+            | "fn"
+            | "if"
+            | "else"
+            | "else_if"
+            | "for"
+            | "in"
+            | "return"
+            | "while"
+            | "do"
+            | "until"
+            | "break"
+            | "module"
+            | "import"
+            | "export"
+            | "struct"
+            | "set"
+            | "true"
+            | "false"
+            | "null"
+    )
+}
+
 fn error(source: &str, offset: usize, message: impl AsRef<str>) -> CompileError {
     let before = &source[..offset];
     let line = before.bytes().filter(|&b| b == b'\n').count() + 1;
@@ -308,31 +334,7 @@ impl Parser<'_> {
         }
     }
     fn word(&mut self) -> Result<String, CompileError> {
-        if self.token().kind != Kind::Word
-            || matches!(
-                self.token().text.as_str(),
-                "let"
-                    | "fn"
-                    | "if"
-                    | "else"
-                    | "else_if"
-                    | "for"
-                    | "in"
-                    | "return"
-                    | "while"
-                    | "do"
-                    | "until"
-                    | "break"
-                    | "module"
-                    | "import"
-                    | "export"
-                    | "struct"
-                    | "set"
-                    | "true"
-                    | "false"
-                    | "null"
-            )
-        {
+        if self.token().kind != Kind::Word || reserved_word(&self.token().text) {
             return Err(self.fail("Expected an identifier"));
         }
         self.property_word()
@@ -813,6 +815,19 @@ impl Parser<'_> {
         Ok(())
     }
 
+    fn markup_variable_reference(&self, offset: &mut usize) -> Result<Expr, CompileError> {
+        let start = *offset;
+        let token = next_token(self.source, offset)?;
+        if token.offset != start || token.kind != Kind::Word || reserved_word(&token.text) {
+            return Err(error(
+                self.source,
+                start,
+                "Expected a quoted value or variable reference",
+            ));
+        }
+        Ok(Expr::Reference(token.text))
+    }
+
     fn markup_name(&self, offset: &mut usize, kind: MarkupName) -> Result<String, CompileError> {
         let start = *offset;
         let bytes = self.source.as_bytes();
@@ -920,26 +935,35 @@ impl Parser<'_> {
             self.markup_space(offset);
             self.markup_expect(offset, "=")?;
             self.markup_space(offset);
-            let quote = match self.source.as_bytes().get(*offset) {
-                Some(b @ (b'\'' | b'"')) => *b,
-                _ => return Err(error(self.source, *offset, "Expected a quoted attribute")),
-            };
-            *offset += 1;
-            let mut value = String::new();
-            loop {
-                match self.source.as_bytes().get(*offset) {
-                    Some(b) if *b == quote => {
-                        *offset += 1;
-                        break;
+            let value = match self.source.as_bytes().get(*offset) {
+                Some(b @ (b'\'' | b'"')) => {
+                    let quote = *b;
+                    *offset += 1;
+                    let mut value = String::new();
+                    loop {
+                        match self.source.as_bytes().get(*offset) {
+                            Some(b) if *b == quote => {
+                                *offset += 1;
+                                break;
+                            }
+                            Some(b'<') => {
+                                return Err(error(
+                                    self.source,
+                                    *offset,
+                                    "Literal '<' in attribute",
+                                ));
+                            }
+                            None => {
+                                return Err(error(self.source, *offset, "Unterminated attribute"));
+                            }
+                            _ => value.push(self.markup_character(offset)?),
+                        }
                     }
-                    Some(b'<') => {
-                        return Err(error(self.source, *offset, "Literal '<' in attribute"));
-                    }
-                    None => return Err(error(self.source, *offset, "Unterminated attribute")),
-                    _ => value.push(self.markup_character(offset)?),
+                    Expr::Literal(Value::String(value))
                 }
-            }
-            attributes.push((name, Expr::Literal(Value::String(value))));
+                _ => self.markup_variable_reference(offset)?,
+            };
+            attributes.push((name, value));
         };
         let mut body = Vec::new();
         if !empty {
@@ -1191,11 +1215,36 @@ mod tests {
     }
 
     #[test]
+    fn markup_variable_reference_attributes_resolve_like_node_attributes() {
+        let source = "let target = \"/docs/\"\n<a href=target>Documentation</a>";
+        assert_eq!(
+            static_value(source),
+            Value::Node {
+                tag: "a".into(),
+                props: vec![("href".into(), Value::String("/docs/".into()))],
+                children: vec![Value::String("Documentation".into())],
+            }
+        );
+        assert_eq!(
+            static_value("let target = \"/docs/\"\n<a href=target title=\"target\" />"),
+            Value::Node {
+                tag: "a".into(),
+                props: vec![
+                    ("href".into(), Value::String("/docs/".into())),
+                    ("title".into(), Value::String("target".into())),
+                ],
+                children: vec![],
+            }
+        );
+    }
+
+    #[test]
     fn markup_reports_precise_invalid_character_and_delimiter_offsets() {
         let cases = [
             ("<p a='x'a='y'/>", 8),
             ("<p a='x' a='y'/>", 9),
-            ("<p a=word/>", 5),
+            ("<p a=123/>", 5),
+            ("<p a=true/>", 5),
             ("<p a/>", 4),
             ("<p a='<'>", 6),
             ("<p a='x", 7),

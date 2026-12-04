@@ -7210,6 +7210,18 @@ fn markup_text(source: bytes, state: [i32], nodes: [i32], end: i32) -> i32 {
   return document_node(state, nodes, 15, start, finish - start, 0, 0)
 }
 
+fn markup_variable_reference(source: bytes, state: [i32], nodes: [i32]) -> i32 {
+  let start = array_get(state, 0)
+  let ignored = document_next(source, state)
+  if (array_get(state, 9) != 0) { return 0 }
+  if (array_get(state, 2) != start) { return markup_error(state, start) }
+  let finish = array_get(state, 0)
+  let value = document_name(source, state, nodes)
+  if (array_get(state, 9) != 0) { return 0 }
+  array_set(state, 0, finish)
+  return value
+}
+
 fn markup_node(source: bytes, state: [i32], nodes: [i32]) -> i32 {
   let ignored = markup_expect(source, state, 60)
   let name = markup_name(source, state, nodes, 1)
@@ -7257,12 +7269,19 @@ fn markup_node(source: bytes, state: [i32], nodes: [i32]) -> i32 {
     ignored = markup_space(source, state)
     let quote_position = array_get(state, 0)
     let quote = markup_byte(source, quote_position)
-    if (quote != 34) {
-      if (quote != 39) { return markup_error(state, quote_position) }
+    let value = 0
+    let quoted = 0
+    if (quote == 34) { quoted = 1 }
+    else { if (quote == 39) { quoted = 1 } }
+    if (quoted == 1) {
+      array_set(state, 0, quote_position + 1)
+      value = markup_text(source, state, nodes, quote)
+      ignored = markup_expect(source, state, quote)
     }
-    array_set(state, 0, quote_position + 1)
-    let value = markup_text(source, state, nodes, quote)
-    ignored = markup_expect(source, state, quote)
+    else {
+      value = markup_variable_reference(source, state, nodes)
+      if (array_get(state, 9) != 0) { return 0 }
+    }
     let entry = document_node(state, nodes, 14, key, value, 0, 0)
     if (attributes == 0) { attributes = entry }
     else { array_set(nodes, tail * 8 + 5, entry) }

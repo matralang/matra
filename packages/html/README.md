@@ -19,13 +19,21 @@ toHTML(ast)
 
 Markup suits static text, links, and empty elements. Since `parse()` returns syntax,
 retrieve its static value and convert it to a document AST before rendering.
-Markup attributes are strings; whitespace and newlines in content are retained as children.
+Quoted markup attributes are strings; unquoted markup attributes are Matra variable references.
+Whitespace and newlines in content are retained as children.
 `<a.button.primary>` uses the existing Matra `.class` shorthand. Close it with `</a>`, without classes.
 Classes are deduplicated and joined with spaces, overriding an explicit `class` attribute.
-Use existing node construction for expressions, numeric attributes, and boolean attributes;
+Use existing node construction for operators, function calls, numeric attributes, and boolean attributes;
 both forms can be mixed.
 Parenthesized node attributes also accept HTML-like whitespace/newline separators; commas remain supported.
 Commas are still required in function arguments, arrays, and objects.
+
+```matra
+let target = "/docs/"
+<a href=target>Documentation</a>
+```
+
+Quoted `href="target"` remains a string literal. Unquoted markup attribute values are limited to variable references.
 
 HTML output recursively flattens child arrays without changing the Matra document value.
 This changes previous HTML output that rendered child arrays as JSON; attributes and object values are unchanged.

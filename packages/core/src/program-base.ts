@@ -797,11 +797,18 @@ class MarkupParser {
       this.expect("=")
       this.whitespace()
       const quote = this.source[this.offset]
-      if (quote !== '"' && quote !== "'") this.fail("Expected a quoted attribute")
-      this.offset++
-      const value = this.text(quote)
-      this.expect(quote)
-      attributes.push({ key, value: { kind: "literal", value } })
+      if (quote === '"' || quote === "'") {
+        this.offset++
+        const value = this.text(quote)
+        this.expect(quote)
+        attributes.push({ key, value: { kind: "literal", value } })
+        continue
+      }
+      const reference = this.source.slice(this.offset).match(/^[A-Za-z_][A-Za-z0-9_-]*/)
+      if (!reference || reserved.has(reference[0]))
+        this.fail("Expected a quoted value or variable reference")
+      this.offset += reference[0].length
+      attributes.push({ key, value: { kind: "reference", name: reference[0] } })
     }
     const body: MatraStatement[] = []
     while (!this.take("</")) {

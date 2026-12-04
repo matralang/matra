@@ -209,7 +209,9 @@ let image = <img src="image.png" />
 ```ebnf
 markup = "<", markup-tag, { ".", markup-class }, { markup-space, markup-attribute }, [ markup-space ],
          ( "/>" | ">", { markup-text | markup }, "</", markup-tag, [ markup-space ], ">" ) ;
-markup-attribute = markup-name, [ markup-space ], "=", [ markup-space ], markup-string ;
+markup-attribute = markup-name, [ markup-space ], "=", [ markup-space ],
+                   ( markup-string | markup-variable-reference ) ;
+markup-variable-reference = identifier ;
 markup-space = ( " " | tab | CR | LF ), { " " | tab | CR | LF } ;
 ```
 
@@ -235,11 +237,23 @@ literal なドット付き tag 名は markup で表現できず、MatraJSON な�
 影響範囲は共通 fixtures のドット付き tag、markup parser、README・文書例で、
 native compiler source の文法や過去の archive は変更しない。
 
+既存の受理済みsourceの意味は変えない。従来拒否していた非引用の変数参照を追加する互換拡張である。
 属性間には space/tab/CR/LF が必要で、`=` の前後にもこれらの空白を許す。値は単一または
-二重引用符で囲む string とし、型の推測・式評価は行わない。同名属性は拒否する。
+二重引用符で囲む string、または Matra の非予約変数名とする。変数名は現在の lexical scope で解決し、
+通常の Matra reference と同じ値を属性に設定する。`href="target"` は文字列リテラル、
+`href=target` は変数参照である。markup 属性では単一の変数参照だけを許し、演算・call などの式には
+Matra node 記法を使う。同名属性は拒否する。
 本文は text と子要素の列で、引用符、`{}`、`//`、改行は通常の text である。
 空白・改行・字下げは変換せず保持する。連続した text と文字参照は一つの string child にする。
-空の text child は作らない。markup 内で Matra 式を補間しない。
+空の text child は作らない。markup 本文では Matra 式を補間しない。`{}` は通常の text のまま扱う。
+
+```matra
+let target = "/docs/"
+<a href=target>ドキュメント</a>
+```
+
+上記は `href` が `"/docs/"` の node を生成する。未解決 variable reference は通常の評価規則に従い、
+`evaluateStatic()` では静的取得できない場合に `EvaluationRequired` とする。
 
 本文と属性では `amp`、`lt`、`gt`、`quot`、`apos` の entity と十進・十六進の数値文字参照を
 復号する。数値は XML 1.0 の文字範囲（tab/LF/CR、U+0020–D7FF、U+E000–FFFD、
@@ -247,7 +261,7 @@ U+10000–10FFFF）に限る。literal の文字にも同じ範囲を適用す�
 属性内の literal `<`、本文内の `]]>` は拒否する。
 
 コメント、CDATA、処理命令、XML 宣言、DOCTYPE、外部 entity、HTML の補正規則は初期範囲外で、
-遭遇した場合は構文エラーにする。`<br>`、boolean 属性、引用符なし属性、終了 tag の省略、
+遭遇した場合は構文エラーにする。`<br>`、boolean 属性、変数参照以外の引用符なし属性、終了 tag の省略、
 `tag /`、`<tag(attrs) />` は受理しない。`script`/`style` も通常の XML-style 本文として扱う。
 隣接する markup 式には既存の文区切りが必要で、`<a /><b />` を暗黙 fragment にはしない。
 
