@@ -3,6 +3,7 @@
 [English](./README.md) | [日本語](./README.ja.md)
 
 SVG renderer and vector graphics library for the Matra language.
+The Core peer dependency supports `^0.3.1` and `^0.4.0`.
 
 ## Matra source
 

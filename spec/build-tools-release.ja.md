@@ -573,17 +573,19 @@ Windows実機でのregistry導入と対話操作は未確認です。Gitタグ�
 
 ### Core文法とフォーカス表示のnpm候補
 
-Core `0.4.0`、Command `0.2.0`、HTML `0.4.1`、site-generation `0.4.0`、
+Core `0.4.0`、Command `0.2.0`、Graphics `0.2.2`、HTML `0.4.1`、site-generation `0.4.0`、
 styles `0.2.1`、markdown-unified `0.1.3`、CLI `0.5.0`を候補とします。
 Coreの未公開変更には、一般文書の文法・APIの破壊的変更が含まれます。
 markup属性の非引用変数参照、stylesのフォーカス表示も含みます。
 詳しくは[文法仕様](./grammar.ja.md)を参照してください。
 
 CLIが新しいCoreとstylesを使用するよう依存を更新します。HTMLのCore peerと
-Markdownプリセットのsite-generation peerは、既存範囲を保ちつつ新versionも受理します。
+Markdownプリセットのsite-generation peer、およびGraphicsのCore peerは、
+既存範囲を保ちつつ新versionも受理します。
 公開前に各tarballを隔離環境で検証し、候補commitのnpm CI、配布CI、portable CIを確認します。
 検証したtarballを依存先から順に`latest`へ公開します。Gitタグ・GitHub Release・ZIP公開は対象外です。
 
 macOS arm64 / Node.js 24で候補tarballの隔離導入を行い、CLIのbuild/dev、markup属性の変数参照、
 フォーカス表示、旧generatorとのプリセット互換性を確認しました。候補のintegrityは
 [英語版の一覧](./build-tools-release.md#npm-candidates-for-core-grammar-and-focus-indicators)を参照してください。
+Graphics候補と公開済みCore `0.3.1`、候補Core `0.4.0`の組み合わせも検証しました。

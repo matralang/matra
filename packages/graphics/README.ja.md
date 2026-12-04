@@ -3,6 +3,7 @@
 [English](./README.md) | [日本語](./README.ja.md)
 
 Matra言語向けのSVG rendererとvector graphics libraryです。Matraのdomain-neutralなASTを使いながら、SVG固有のserialize規則をこのパッケージに閉じ込めます。
+Coreのpeer依存は`^0.3.1`と`^0.4.0`を受理します。
 
 ## Matra source
 

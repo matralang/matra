@@ -69,7 +69,7 @@ try {
   const graphicsManifest = JSON.parse(
     await readFile(join(nodeModulesDirectory, "@matra/graphics/package.json"), "utf8"),
   )
-  assert.equal(graphicsManifest.peerDependencies["@matra/core"], "^0.3.1")
+  assert.equal(graphicsManifest.peerDependencies["@matra/core"], "^0.3.1 || ^0.4.0")
   for (const relativePath of [
     "language-configuration.json",
     "syntaxes/matra.tmLanguage.json",

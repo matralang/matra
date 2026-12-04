@@ -595,24 +595,26 @@ No Git tag, GitHub Release, or ZIP was published.
 
 ### npm candidates for Core grammar and focus indicators
 
-The candidates are Core `0.4.0`, Command `0.2.0`, HTML `0.4.1`, site-generation `0.4.0`,
+The candidates are Core `0.4.0`, Command `0.2.0`, Graphics `0.2.2`, HTML `0.4.1`, site-generation `0.4.0`,
 styles `0.2.1`, markdown-unified `0.1.3`, and CLI `0.5.0`. Previously unpublished Core changes
 include breaking changes to document grammar and APIs. They also add unquoted markup attribute
 references; styles adds a focus indicator. See the [grammar specification](./grammar.md).
 
 CLI dependencies are updated to use the new Core and styles. HTML's Core peer and the Markdown
-preset's site-generation peer retain their previous ranges and accept the new versions.
+preset's site-generation peer and Graphics' Core peer retain their previous ranges and accept the new versions.
 Before publication, verify each tarball in isolation and check npm, distribution, and portable CI
 for the candidate commit. Publish the verified tarballs to `latest` in dependency order.
 Git tags, GitHub Releases, and ZIP publication are out of scope.
 
 On macOS arm64 / Node.js 24, isolated installation verified CLI build/dev, markup attribute
 references, the focus indicator, and preset compatibility with the older generator. The verified
-candidate integrities are:
+Graphics candidate was also tested with both published Core `0.3.1` and candidate Core `0.4.0`.
+The verified candidate integrities are:
 
 ```text
 core:             sha512-mdXijtl8FfkM8r3ZkGMBJRfWbEen1xKZv0urN37OFePMKvdkne3tNxMaRXkI0BJoiESqmbfdGO6umykflLqRig==
 command:          sha512-8WiJITr+iMLVOP71cfeI+yIv5yfRzYj3Pfb1BYito2ad+j84p1iVpQUHp6rZM09e0omgsuSA3CMLKeH2F2gTLg==
+graphics:         sha512-cptnIE+B++21hbNsge0nZHlB5DZHiSJxca2adkzwQaKQAzZGrb+icZ9CimFTpWSuOUXqSr2d4RgleCW4Zk3rMQ==
 html:             sha512-WxtNOD7NR+HG0StfGPJBDmSdLVKYYfgllQItgFkeG8+1VpfhNx+wWPDMsrT1t53GKTmxhnxKntfqXufOFoojlQ==
 styles:           sha512-szkYV2i9Q2qEEVde+z4hZVQnlK4YSmxC63GBiLFH3DcoAYndn/ly7rP0j77Ta8tFfN5LMwIPOnTivinlKqubbg==
 site-generation:  sha512-ej4OwMkLs1cGQoGhCwhvMGEjQK/Qp6T1O3LIOL//JelynDoi9DO6935gW1n7vhb5AmZVWB/DhXJIlltTr7CHaQ==
