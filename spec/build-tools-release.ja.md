@@ -616,3 +616,15 @@ markup属性のmember参照とHTML escapingを検証しました。候補のinte
 core: sha512-gF/e/xTFzzAY8SDbHNmlFUBERmt9YdPGh3lrl1tUziPMImvMjKNAGxgjacbmcPj7NhZghwIv5RZO0C/EPY8F2Q==
 cli:  sha512-nBMIWlTRol86WkEr+1oCWaM/IPIRZa2V++EKLuxyqRWqsRgxsYLwl88knulOhkcNXEGykg1cMvw80K+CXdkS9A==
 ```
+
+#### 公開結果
+
+2026-12-04、候補commit `322a42aae33dbc48b9d2b9f73f632e7831070ac3`から両packageをnpmに公開しました。
+追加認証は利用者がターミナルで完了しました。registryのintegrityは候補と一致し、
+各`latest`は候補versionを指します。[npm CI](https://github.com/matralang/matra/actions/runs/47255155862)、
+[portable CI](https://github.com/matralang/matra/actions/runs/47255155868)、
+[配布CI](https://github.com/matralang/matra/actions/runs/47255155924)は成功しました。
+npmとportableのCIはキャンセルされたmacOSジョブを再実行しました。
+macOS arm64 / Node.js 24で公開済みCLIを隔離導入し、markup属性のmember参照とHTML escapingを
+確認しました。Windows実機でのregistry導入と対話操作は未確認です。
+Gitタグ・GitHub Release・ZIPの公開は行っていません。

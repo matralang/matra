@@ -650,3 +650,16 @@ verified CLI site builds, markup attribute member references, and HTML escaping.
 core: sha512-gF/e/xTFzzAY8SDbHNmlFUBERmt9YdPGh3lrl1tUziPMImvMjKNAGxgjacbmcPj7NhZghwIv5RZO0C/EPY8F2Q==
 cli:  sha512-nBMIWlTRol86WkEr+1oCWaM/IPIRZa2V++EKLuxyqRWqsRgxsYLwl88knulOhkcNXEGykg1cMvw80K+CXdkS9A==
 ```
+
+#### Publication result
+
+On 2026-12-04, both packages were published to npm from candidate commit
+`322a42aae33dbc48b9d2b9f73f632e7831070ac3`. The user completed additional authentication in a terminal.
+Registry integrities match the candidates and each `latest` points to the candidate version.
+[npm CI](https://github.com/matralang/matra/actions/runs/47255155862),
+[portable CI](https://github.com/matralang/matra/actions/runs/47255155868), and
+[distribution CI](https://github.com/matralang/matra/actions/runs/47255155924) passed.
+Cancelled macOS jobs in npm and portable CI were rerun.
+On macOS arm64 / Node.js 24, an isolated installation of the published CLI verified markup
+attribute member references and HTML escaping. Registry installation and interactive operations
+on physical Windows hardware remain unverified. No Git tag, GitHub Release, or ZIP was published.
