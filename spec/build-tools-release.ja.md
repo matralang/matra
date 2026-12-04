@@ -678,15 +678,16 @@ Windows実機でのregistry導入と対話操作は未確認です。Gitタグ�
 ### サイトフック改善のnpm安定版
 
 `@matra/site-generation@0.4.1`、`@matra/markdown-unified@0.1.4`、`@matra/cli@0.5.2`を
-安定版としてnpmの`latest`へ公開します。ディレクトリ単位のassets登録と`dev`の差分buildは
+安定版としてnpmの`latest`へ公開しました。ディレクトリ単位のassets登録と`dev`の差分buildは
 [サイト生成仕様の将来候補](./site-generation.ja.md#今後の改善候補)として記録し、今回の公開要件には含めません。
-生成器、プリセット、CLIの順で公開し、既存の`preview`タグは維持します。
+既存の`preview`タグは維持します。
 Git tag、GitHub Release、ZIP公開は対象外です。
 
 #### 公開結果
 
 2026-12-04、候補commit `254576527f2a284856af1823c42245984a578b4c`から3 packageをnpmへ公開しました。
-追加認証は利用者がターミナルで完了しました。registryのintegrityは候補tarballと一致し、
+追加認証は利用者がターミナルで完了しました。registry上で3 packageすべての公開を確認し、
+integrityは候補tarballと一致しました。
 各`latest`は安定版を指し、既存の`preview`タグも維持されています。
 
 ```text

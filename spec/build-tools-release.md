@@ -720,15 +720,15 @@ physical Windows hardware remain unverified. No Git tag, GitHub Release or ZIP w
 are published to npm's `latest` tag as stable releases. Directory registration in the assets hook
 and incremental builds in `dev` are recorded as
 [future site-generation improvements](./site-generation.md#potential-follow-up-improvements)
-and are not release requirements. The generator, preset and CLI were published in that order;
-the existing `preview` tags remain unchanged. Git tags, GitHub Releases and ZIPs are out of scope.
+and are not release requirements. The existing `preview` tags remain unchanged.
+Git tags, GitHub Releases and ZIPs are out of scope.
 
 #### Publication result
 
 On 2026-12-04, the three packages from candidate commit `254576527f2a284856af1823c42245984a578b4c`
-were published to npm. The user completed additional authentication in a terminal. Registry integrity
-matches the candidate tarballs, each `latest` tag points to the stable version, and the existing
-`preview` tags remain unchanged.
+were published to npm. The user completed additional authentication in a terminal. Registry verification
+confirmed all three packages; their integrity values match the candidate tarballs, each `latest` tag
+points to the stable version, and the existing `preview` tags remain unchanged.
 
 ```text
 site-generation:  sha512-IGqjKFYjHaiBNxHre5ERyTr0dB5SDvXfdsECr17ZamSh+v4lgb/07RRcz7vpcXCtm8dfa4r3ub0ZHI3vjA/eTw==
