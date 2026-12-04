@@ -46,7 +46,7 @@ same versioned schema.
 `outputDirectory`, `routes` (route to relative output path), `basePath`, and `notFound` for local serving.
 
 Set `site.hooks.module` to a trusted `.mjs` file to combine `pages`, `markdown`, and `assets` hooks with
-file-based generation. See the [hook contract](../../spec/site-generation.md#cli-page-and-markdown-hooks)
+file-based generation. See the [hook contract](https://github.com/matralang/matra/blob/main/spec/site-generation.md#cli-page-and-markdown-hooks)
 for inputs, outputs, and watching. Hooks execute without an OS sandbox or timeout.
 The `assets` hook and shared `data` returned by `pages` require `0.4.1-preview.1` or later.
 
@@ -96,7 +96,7 @@ link validation, page data and content, routes, and output management are unaffe
 Both APIs support layouts, assets, a base path, and reusable Matra components.
 Matra components are defined as `fn Name(props, children) { ... }` and return
 one document node. Use `Name(props)` or `Name(props, [])` when there are no children. See the
-[site-generation contract](../../spec/site-generation.md)
+[site-generation contract](https://github.com/matralang/matra/blob/main/spec/site-generation.md)
 for the complete configuration schema, input rules, component behavior, and
 output guarantees.
 
@@ -107,7 +107,7 @@ The document value retains its array structure, but child arrays previously rend
 ## Markdown and blog outputs
 
 The default Markdown behavior is unchanged. For frontmatter, GFM, math, heading IDs, TOC and
-excerpts, use site-generation `0.4.x` and install the [optional unified preset](../markdown-unified/README.md) (`@matra/markdown-unified@^0.1.3`) in the site
+excerpts, use site-generation `0.4.x` and install the [optional unified preset](https://github.com/matralang/matra/blob/main/packages/markdown-unified/README.md) (`@matra/markdown-unified@^0.1.3`) in the site
 and set `markdown: "unified"` (under `site` in file configuration).
 `generateSite({ markdown: async ({ body, document, metadata }) => ..., ... })` also accepts a
 custom hook returning a node sequence or `{ content: nodes, data: derivedFields }`.
