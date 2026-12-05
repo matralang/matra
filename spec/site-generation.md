@@ -105,17 +105,22 @@ fn Card(props, children) {
 }
 ```
 
-Executable pages and layouts use ordinary function calls:
+Executable pages, layouts, and components can use registered components like nodes:
 
 ```matra
 main {
-  Card({ title: page.data.title }, [
-    p { "Body" }
-  ])
-  Card({ title: "No children" })
+  Card(title=page.data.title) { p { "Body" } }
+  <Card title="No children" />
 }
 ```
 
+- Names match registrations exactly and case-sensitively. Unregistered names still produce document
+  nodes; ordinary functions and local variables are not invoked by this syntax. A registered
+  component takes precedence over a local variable with the same name.
+- Attributes and children are evaluated in the normal node order and rules before the call.
+  `Card {}` and `<Card />` pass empty props and children. XML-style text does not interpolate
+  expressions and preserves whitespace according to the existing markup rules.
+- Ordinary calls such as `Card({ title: "Title" }, [p { "Body" }])` remain available.
 - The first argument is a required plain props object; the optional second argument is a children array.
   Omitting it supplies an empty array, and `Card({}, [])` remains valid. No arguments, three or more
   arguments, or an explicitly supplied non-array children value produce a component argument error.
@@ -132,9 +137,10 @@ main {
   the calling document and component call chain.
   Component failures preserve the previous output and manifest without publishing partial output.
 
-This is a compatible site-generation extension, not a change to Matra Program/compiler source grammar,
-AST/data model, or compiler ABI. Component calls using `Card(title="...") { ... }` or `<Card>`,
-Shadow DOM and browser state management are out of scope.
+This is a breaking v0.x change for components registered with `runLiterate()`: existing nodes whose
+names match registrations become component calls. Execution without registrations, Matra Program
+and compiler-source grammar, AST/data model, and compiler ABI are unchanged. Shadow DOM and browser
+state management are out of scope.
 
 ## Direct page registration from JavaScript
 

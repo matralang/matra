@@ -101,17 +101,22 @@ fn Card(props, children) {
 }
 ```
 
-実行ページとlayoutは、既存の関数呼び出しで部品を使えます。
+実行ページ・layout・部品から、登録済みの部品をノードと同じ記法で使えます。
 
 ```matra
 main {
-  Card({ title: page.data.title }, [
-    p { "本文" }
-  ])
-  Card({ title: "子要素なし" })
+  Card(title=page.data.title) { p { "本文" } }
+  <Card title="子要素なし" />
 }
 ```
 
+- 登録名は大文字小文字を区別して完全一致させます。未登録名は従来どおり文書ノードとなり、
+  通常の関数やローカル変数をこの記法で呼び出すことはありません。登録名と一致するノードは、
+  スコープ内の同名変数にかかわらず部品を呼び出します。
+- 属性とchildrenは通常のノード構築と同じ順序・規則で評価し、その後に部品へ渡します。
+  `Card {}`と`<Card />`は空のpropsとchildrenを渡します。XML風本文では式の補間はなく、
+  空白も既存のmarkup規則どおり保持します。
+- `Card({ title: "見出し" }, [p { "本文" }])`のような既存の関数呼び出しも使えます。
 - 第1引数にはpropsのplain objectを必須とし、第2引数にはchildrenの配列を指定できます。
   第2引数を省略すると空配列になります。`Card({}, [])`も引き続き使えます。
   引数なし、3引数以上、明示したchildrenが配列でない場合は部品引数エラーです。
@@ -127,9 +132,9 @@ main {
 - 構文・定義・実行エラーは元の部品ファイルを示し、実行エラーには呼び出し元文書と部品の呼び出し経路を含めます。
   部品の失敗でも新しい出力は公開せず、旧出力とmanifestを維持します。
 
-これはsite-generationの互換拡張です。Matra Program・compiler sourceの文法、AST/data model、
-compiler ABIは変更しません。`Card(title="...") { ... }`や`<Card>`によるcomponent呼び出し、
-Shadow DOMとブラウザの状態管理は含みません。
+これは`runLiterate()`で登録された部品に適用するv0.xの破壊的変更です。登録名と同じ名前の
+既存ノードは部品呼び出しになります。登録のない実行経路、Matra Program・compiler sourceの
+文法、AST/data model、compiler ABIは変更しません。Shadow DOMとブラウザの状態管理は含みません。
 
 ## JavaScriptからの直接ページ登録
 

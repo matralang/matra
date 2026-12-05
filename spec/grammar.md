@@ -80,6 +80,17 @@ When class shorthand is present, its deduplicated names joined by spaces overwri
 Without shorthand, the explicit class attribute is retained unchanged.
 Passing a trailing block to an ordinary function is not accepted in v0.3.
 
+Only for components registered with `runLiterate()`, node construction whose name matches exactly
+invokes the component at runtime. This is host-specific document-profile behavior; grammar, AST,
+compiler source, and ABI are unchanged. Without a registration, construction still produces a node;
+ordinary functions and local variables do not become components. Both
+`Card(title="x") { p {} }` and `<Card title="x"><p /></Card>` pass evaluated props and children to
+`Card`. `Card {}` and `<Card />` pass an empty object and array. Attributes and children are
+evaluated before the call using normal node rules, including selectors, spreads, and XML text
+whitespace. Existing nodes with a registered name become calls: this is a breaking v0.x change.
+See the [site-generation specification](./site-generation.md#reusable-matra-components) for
+component restrictions and diagnostics.
+
 Parenthesized node attributes may be separated by whitespace/newlines as well as commas.
 This compatible extension applies to the document profile of ordinary Matra Programs;
 the native compiler-source grammar is unchanged. Values remain complete expressions, not just strings.

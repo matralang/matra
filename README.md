@@ -167,7 +167,8 @@ The [optional unified preset](./packages/markdown-unified/README.md) adds GFM, m
 the [scoped article stylesheet](./packages/styles/README.md) is independently themeable.
 Set `site.components` to a directory of `.matra` files defining components such as
 `fn Card(props, children) { ... }`. Pages and layouts can reuse them with
-`Card({ title: "Heading" }, [p { "Body" }])`. Components produce ordinary HTML without FrontMatter or Shadow DOM.
+`Card(title="Heading") { p { "Body" } }`. XML-style `<Card title="Heading" />` and ordinary
+function calls are also available. Components produce ordinary HTML without FrontMatter or Shadow DOM.
 
 `matra site build` and `matra site dev` can also load an explicitly configured, trusted JavaScript module
 to register pages and transform Markdown. See the [hook contract](./spec/site-generation.md#cli-page-and-markdown-hooks)

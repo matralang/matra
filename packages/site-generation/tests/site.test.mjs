@@ -262,12 +262,12 @@ test("reuses function components in program pages and Markdown layouts without i
   await writeFile(
     join(root, "components", "Frame.matra"),
     `fn Frame(props, children) {
-  main { Card(props, children) }
+  main { Card(title=props.title) { ...children } }
 }`,
   )
   await writeFile(
     join(root, "layouts", "default.matra.md"),
-    layout.replace("main { ...page.content }", "Frame({ title: page.data.title }, page.content)"),
+    layout.replace("main { ...page.content }", "Frame(title=page.data.title) { ...page.content }"),
   )
   const configPath = join(root, "matra.site.yaml")
   await writeFile(configPath, `${await readFile(configPath, "utf8")}  basePath: /preview\n`)
@@ -282,7 +282,10 @@ site:
     title: About
 ---
 \`\`\`main.matra
-Card({ title: page.data.title }, [p { "<Body>" }])
+Card(title=page.data.title) {
+  p { "<Body>" }
+  <Card title="Nested"><p>XML</p></Card>
+}
 \`\`\`
 `,
   )
@@ -295,8 +298,9 @@ Card({ title: page.data.title }, [p { "<Body>" }])
   assert.match(home, /<h1>Body<\/h1>/)
   assert.match(home, /href="\/preview\/guide\/"/)
   assert.doesNotMatch(home, /&amp;lt;/)
-  assert.equal((about.match(/<article class="card">/g) ?? []).length, 2)
+  assert.equal((about.match(/<article class="card">/g) ?? []).length, 3)
   assert.match(about, /<p>&lt;Body&gt;<\/p>/)
+  assert.match(about, /<h2>Nested<\/h2>.*<p>XML<\/p>/)
   assert.doesNotMatch(about, /Markdown/)
   assert.deepEqual(await getSiteProgramDocuments(root), [
     "layouts/default.matra.md",

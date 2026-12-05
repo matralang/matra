@@ -95,6 +95,113 @@ test("component bundles survive JSON round trips and compose with props and chil
   assert.deepEqual(options.globals, { page: { title: "<Title>" } })
 })
 
+test("registered component nodes evaluate props and children in both syntaxes", async () => {
+  const definition = await component("fn Card(props, children) { article { props; ...children } }")
+  const bundle = await page(`fn Other(props, children) { span {} }
+main {
+  Card {}
+  Card.featured#item(title=page.title) { p { "Body" }; ...page.extra }
+  <Card title=page.title> Hello <strong>world</strong> </Card>
+  <Card />
+  card {}
+  <Other />
+}`)
+  const result = await runLiterate(bundle, {
+    components: [definition],
+    globals: { page: { title: "Title", extra: ["extra"] } },
+  })
+  assert.deepEqual(result, {
+    tag: "main",
+    props: {},
+    children: [
+      { tag: "article", props: {}, children: [{}] },
+      {
+        tag: "article",
+        props: {},
+        children: [
+          { id: "item", title: "Title", class: "featured" },
+          { tag: "p", props: {}, children: ["Body"] },
+          "extra",
+        ],
+      },
+      {
+        tag: "article",
+        props: {},
+        children: [
+          { title: "Title" },
+          " Hello ",
+          { tag: "strong", props: {}, children: ["world"] },
+          " ",
+        ],
+      },
+      { tag: "article", props: {}, children: [{}] },
+      { tag: "card", props: {}, children: [] },
+      { tag: "Other", props: {}, children: [] },
+    ],
+  })
+  assert.deepEqual(await runLiterate(await page("Card {}")), {
+    tag: "Card",
+    props: {},
+    children: [],
+  })
+})
+
+test("component node calls compose, ignore local shadowing, and diagnose cycles", async () => {
+  const components = await Promise.all([
+    component("fn Card(props, children) { article { ...children } }"),
+    component(
+      "fn Panel(props, children) { section { let Card = 1; Card { ...children } } }",
+      "components/Panel.matra",
+    ),
+  ])
+  assert.deepEqual(await runLiterate(await page('Panel { p { "Body" } }'), { components }), {
+    tag: "section",
+    props: {},
+    children: [
+      { tag: "article", props: {}, children: [{ tag: "p", props: {}, children: ["Body"] }] },
+    ],
+  })
+  const recursive = await component("fn Card(props, children) { <Card /> }")
+  await assert.rejects(runLiterate(await page("Card {}"), { components: [recursive] }), {
+    code: "COMPONENT_CYCLE",
+  })
+  const invalid = await component('fn Card(props, children) { "not a node" }')
+  await assert.rejects(runLiterate(await page("<Card />"), { components: [invalid] }), {
+    code: "COMPONENT_RESULT",
+  })
+})
+
+test("component node attributes and children evaluate before the call in source order", async () => {
+  const definition = await component("fn Card(props, children) { article { props; ...children } }")
+  const bundle = await page(
+    'Card(first=mark("attribute") second=mark("attribute2")) { mark("child"); ...[mark("spread")] }',
+  )
+  const calls = []
+  assert.deepEqual(
+    await runLiterate(bundle, {
+      components: [definition],
+      hostFunctions: {
+        mark(value) {
+          calls.push(value)
+          return value
+        },
+      },
+    }),
+    {
+      tag: "article",
+      props: {},
+      children: [{ first: "attribute", second: "attribute2" }, "child", "spread"],
+    },
+  )
+  assert.deepEqual(calls, ["attribute", "attribute2", "child", "spread"])
+  for (const source of ["Card(title=) {}", "<Card title= />"]) {
+    await assert.rejects(page(source), { code: "MATRA_COMPILE" })
+  }
+  await assert.rejects(runLiterate(await page("Card { ...1 }"), { components: [definition] }), {
+    code: "MATRA_RUNTIME",
+  })
+})
+
 test("omitted component children default to an empty array, including nested calls", async () => {
   const components = await Promise.all([
     component(card),

@@ -1101,7 +1101,7 @@ function componentFunctions(components, caller, prototypes) {
         const globals = Object.fromEntries(
           Object.entries(functions).filter(([other]) => other !== name),
         )
-        const program = instantiateMatraSync(module, { globals })
+        const program = instantiateMatraSync(module, { globals, nodeComponents: functions })
         program.run()
         const fn = program.getBinding(name)
         if (typeof fn !== "function") {
@@ -1290,9 +1290,8 @@ export async function runLiterate(bundle, options = {}) {
       }
       globals[name] = value
     }
-    for (const [name, component] of Object.entries(
-      componentFunctions(components, bundle.entry, prototypes),
-    )) {
+    const nodeComponents = componentFunctions(components, bundle.entry, prototypes)
+    for (const [name, component] of Object.entries(nodeComponents)) {
       if (Object.hasOwn(globals, name)) {
         fail(
           "COMPONENT_COLLISION",
@@ -1303,7 +1302,7 @@ export async function runLiterate(bundle, options = {}) {
       globals[name] = component
     }
     try {
-      const program = await instantiateMatra(module, { globals })
+      const program = await instantiateMatra(module, { globals, nodeComponents })
       const result = program.run()
       return copyValue(result, { block: bundle.entry, prototypes, functions: false })
     } catch (error) {

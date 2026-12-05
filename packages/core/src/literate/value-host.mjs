@@ -1,12 +1,12 @@
 /** 標準文法の暫定 host value ABI。制御フローは生成 Wasm が実行する。 */
 import { getDocumentMorphionPart, getMatraMember } from "../ast/node-value.mjs"
 
-export async function instantiateMatra(bytes, { globals = {} } = {}) {
+export async function instantiateMatra(bytes, { globals = {}, nodeComponents = {} } = {}) {
   const module = bytes instanceof WebAssembly.Module ? bytes : await WebAssembly.compile(bytes)
-  return instantiateMatraSync(module, { globals })
+  return instantiateMatraSync(module, { globals, nodeComponents })
 }
 
-export function instantiateMatraSync(module, { globals = {} } = {}) {
+export function instantiateMatraSync(module, { globals = {}, nodeComponents = {} } = {}) {
   const values = [undefined]
   const intern = value => {
     values.push(value)
@@ -140,7 +140,13 @@ export function instantiateMatraSync(module, { globals = {} } = {}) {
         return intern(fn(...array(args)))
       },
       node(tag, props, children) {
-        return intern({ tag: value(tag), props: value(props), children: array(children) })
+        const name = value(tag)
+        const attributes = value(props)
+        const items = array(children)
+        if (Object.hasOwn(nodeComponents, name)) {
+          return intern(nodeComponents[name](attributes, items))
+        }
+        return intern({ tag: name, props: attributes, children: items })
       },
       length(target) {
         return array(target).length
