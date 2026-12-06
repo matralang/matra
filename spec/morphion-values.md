@@ -5,24 +5,49 @@
 ## Status and scope
 
 This document specifies a contract for future APIs that manipulate Morphion values.
-It distinguishes document Morphion from expression MorphionForm; it does not
-unify them into a first-class built-in type. It introduces no new grammar, Matra
-Program evaluation rules, compiler ABI, or interchange format. It does not claim
-that all validation, equality, interchange, and manipulation APIs below exist.
+It distinguishes current document Morphion from expression MorphionForm. Their
+relationship to the candidate families below is not yet defined. It introduces
+no new grammar, Matra Program evaluation rules, compiler ABI, or interchange
+format. It does not claim that all validation, equality, interchange, and
+manipulation APIs below exist.
 
 See the [Data Model](./data-model.md#morphion-correspondence) for the existing
 document correspondence and conversions, and
 [Matra Math](../packages/math/README.md#morphion) for current expression
 MorphionForm generation. If they differ from this future API contract, those
 current documents govern the behavior of the existing APIs.
-The runtime value for document Morphion in this contract is a `Map`. This does
-not change the term-array representation used by the current `astToMorphion()`
-and `morphionToAST()` APIs.
+The term-array representation used by the current `astToMorphion()` and
+`morphionToAST()` APIs is unchanged. JavaScript API representation and Matra
+Program surface syntax are separate design concerns. A future Matra Program API
+should allow concise value manipulation without requiring direct Map operations
+or JSON parsing.
+
+## Candidate Morphion families
+
+One proposal distinguishes Morphion kinds by the value domain used for
+addresses. The names and classification below are provisional. The address
+structures, operations, and relationship to current document Morphion and
+expression MorphionForm are not yet defined. Here, a domain means the set of
+values allowed as addresses, not a requirement that the values form an
+algebraic field.
+
+| Address domain | Candidate kind |
+| --- | --- |
+| Integers | Integer-domain Morphion — Polynarion |
+| Gaussian integers | Gaussian-integer-domain Morphion — Gridarion |
+| Real numbers | Real-domain Morphion — Linearion |
+| Complex numbers | Complex-domain Morphion — Planarion |
+| Unspecified generic domain | Generic Morphion — Generion |
+
+“Generic” does not mean that arbitrary JavaScript values are valid addresses.
+Each kind still needs its own address constraints, equality, normalization,
+and interchange rules.
 
 ## Common requirements
 
-- A value's kind MUST distinguish document Morphion from expression
-  MorphionForm. One MUST NOT be implicitly interpreted as the other.
+- A value's Morphion kind MUST be distinguishable. Different kinds, including
+  document Morphion and expression MorphionForm, MUST NOT be implicitly
+  interpreted as one another.
 - A value MUST be finite and MUST NOT contain cycles. Numbers MUST be finite.
   Functions, `undefined`, big integers, and other non-JSON values are excluded.
 - Construction, conversion, and manipulation MUST explicitly reject invalid
@@ -30,43 +55,46 @@ and `morphionToAST()` APIs.
 - APIs returning values MUST NOT mutate caller inputs. Mutating a returned value
   MUST NOT mutate an input or another independent result. Internal sharing is
   permitted only when it preserves this behavior.
+- Morphion values SHOULD be treated as immutable values. When accepting a
+  mutable JavaScript representation, APIs SHOULD NOT expose its mutable
+  internal state as the value model.
 - Equality below is **structural equality**, not reference identity or general
   mathematical equivalence. Equality checks MUST NOT mutate their inputs.
-- If interchange is provided, it MUST preserve and reconstruct kind, structure,
-  and values. It MUST explicitly reject unsupported or invalid formats. This
-  document does not specify a concrete encoding, version, or API name.
+- If interchange is provided, the reconstructed value MUST be structurally
+  equivalent to the original. Preserving information excluded from equality,
+  such as insertion order or source positions, is not required. Unsupported or
+  invalid formats MUST be explicitly rejected. This document does not specify
+  a concrete encoding, version, or API name.
 
 ## Document Morphion
 
-A document Morphion is a finite map from exponents to coefficients for one
-document node. Its JavaScript runtime representation in this contract is
-`Map<number | string, MatraASTChild>`. Numeric and string keys are distinct, so
-numeric `1` and string `"1"` are different keys. This does not allow arbitrary
-values as keys. Numeric keys MUST be non-negative safe integers, and string
-keys MUST be property keys.
+A document Morphion is a finite map from addresses to coefficients for one
+document node. This section follows the current document correspondence and
+limits addresses to non-negative safe integers or strings. JavaScript APIs may
+accept a `Map` or an entry array as input representations; neither is mandated
+as the value model. When using a `Map`, numeric and string keys are distinct,
+so numeric `1` and string `"1"` are different keys.
 
-Exponent `0` denotes a string tag, positive integer `n` denotes
-`children[n - 1]`, and string `key` denotes `props[key]`. Child exponents MUST
-be contiguous from `1`. Exactly one exponent `0` MUST exist and its
-coefficient MUST be a string. Negative, fractional, unsafe integer numeric
-keys, and all other key types MUST be rejected. A `Map` treats numeric `-0`
-and `0` as the same key. The mapping and coefficient acceptance and rejection
-rules follow the [Data Model](./data-model.md#morphion-correspondence).
+Numeric address `0` denotes a string tag, positive integer `n` denotes
+`children[n - 1]`, and string `key` denotes `props[key]`. Child addresses MUST
+be contiguous from `1`. Exactly one address `0` MUST exist and its coefficient
+MUST be a string. Negative, fractional, unsafe integer numeric addresses, and
+all other key types MUST be rejected. Numeric `-0` and `0` are the same
+address. The mapping and coefficient acceptance and rejection rules follow the
+[Data Model](./data-model.md#morphion-correspondence).
 
-Map insertion order is not part of the value. When constructing a `Map` from
-JSON or another entry sequence, each entry MUST be a two-element `[key, value]`
-array, and duplicate keys MUST be rejected before constructing the `Map`.
-The `Map` constructor overwrites duplicate keys, so duplicates MUST NOT be
-silently accepted by constructing the `Map` directly. `Array.from(map)`
-produces the entries in this pair-array form. Passing a `Map` directly to
-`JSON.stringify()` does not serialize its entries; convert it to an entry array
-first. This array form represents only the outer exponent mapping; it does not
-define a complete interchange format for distinguishing node coefficients
-from ordinary maps or other coefficient values.
+For APIs accepting a `Map` or entry array, each entry MUST be a two-element
+`[address, coefficient]` array, and duplicate addresses MUST be rejected before
+normalization. The `Map` constructor overwrites duplicate keys, so entries must
+be checked before converting them to a `Map`. Map insertion order and
+entry-array order are not part of the value. `Array.from(map)` produces an
+entry array when a `Map` is used, but passing a `Map` directly to
+`JSON.stringify()` does not serialize its entries. These are JavaScript
+representation conversions, not a complete interchange format.
 
-Two document Morphions are equal if and only if their key sets match and the
-coefficients at each key are structurally equal. Numeric and string keys are
-distinct, and Map insertion order is ignored. Coefficient comparison considers
+Two document Morphions are equal if and only if their address sets match and the
+coefficients at each address are structurally equal. Numeric and string
+addresses are distinct, and input representation order is ignored. Coefficient comparison considers
 scalar types and values, array order, map keys and values, and node tags, props,
 and children. Map key order is ignored. Node source positions are ignored.
 Numeric `-0` and `0` are equal. Node coefficients and ordinary maps are
@@ -82,13 +110,16 @@ addition and subtraction of positioned content as a separate value.
 Conversion from a document AST and round trips are unspecified.
 
 Interchange MUST distinguish a document node coefficient from an ordinary map or
-array. Source positions need not be preserved. Converting the outer `Map` to an
-entry array alone does not necessarily meet this interchange contract.
+array. Canonicalization SHOULD give structurally equivalent values the same
+canonical representation. Source positions need not be preserved. Converting
+the outer mapping to an entry array alone does not necessarily meet this
+interchange contract.
 Current conversions recognize a node-shaped object directly at a coefficient
 as a node; distinguishing an ordinary map of that shape there requires an
 additional representation.
 
-This example has a child at numeric key `1` and a property at string key `"1"`:
+This example has a child at numeric address `1` and a property at string
+address `"1"`:
 
 ```js
 const morphion = new Map([
@@ -108,9 +139,8 @@ but not `1`, is invalid.
 
 ## Expression MorphionForm
 
-This Map representation applies only to document Morphion. An expression
-MorphionForm has a sequence of bases and an ordered sequence of terms, each
-with a coefficient and an exponent vector. This example uses the existing
+An expression MorphionForm has a sequence of bases and an ordered sequence of
+terms, each with a coefficient and an exponent vector. This example uses the existing
 `MorphionForm` shape:
 
 ```json
