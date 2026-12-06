@@ -111,6 +111,12 @@ ranges is also undecided. No tolerance-based address equality is specified.
   such as insertion order or source positions, is not required. Unsupported or
   invalid formats MUST be explicitly rejected. This document does not specify
   a concrete encoding, version, or API name.
+- An interchange format for multiple Morphion kinds is expected to use a
+  shared envelope with a kind tag and a kind-specific payload. The tag values
+  and payload schemas are not yet defined.
+- Coefficient payloads are expected to use recursive tagged values that
+  distinguish scalars, ordered arrays, ordinary maps, and document nodes. The
+  tag names and JSON shape are not yet defined.
 
 ## Document Morphion
 

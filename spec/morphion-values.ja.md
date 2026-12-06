@@ -88,6 +88,10 @@ Gridarionはその範囲の整数成分からなるガウス整数とする案�
   （MUST）。挿入順やsource positionなど、等価性に含まれない情報の保持は要求しません。
   未対応・不正な形式は明示的に拒否しなければなりません（MUST）。交換形式の具体的な
   encoding、version、API名はこの文書では定めません。
+- 複数のMorphion種別を交換する形式は、共通envelopeに種別tagと種別固有payloadを持つ案です。
+  種別tagの値とpayloadのschemaは未定です。
+- 係数payloadは、scalar・順序付き配列・通常map・文書nodeを再帰的なtagged valueとして区別する案です。
+  tag名とJSON shapeは未定です。
 
 ## 文書Morphion
 
