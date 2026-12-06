@@ -43,6 +43,16 @@ algebraic field.
 Each kind still needs its own address constraints, equality, normalization,
 and interchange rules.
 
+The mathematical models for real- and complex-domain Morphions are the
+mathematical real and complex numbers. A practical initial representation may
+use finite IEEE 754 values. For complex numbers, one candidate is to represent
+the real and imaginary components as finite IEEE 754 values. This does not
+represent all mathematical real or complex numbers. Support for exact MathJSON
+values is desirable, but the supported exact subset, address equality,
+cross-representation comparison with IEEE 754 values, and normalization are
+undecided. Practical representations and ranges for integers and Gaussian
+integers are also undecided. No tolerance-based address equality is specified.
+
 ## Common requirements
 
 - A value's Morphion kind MUST be distinguishable. Different kinds, including
