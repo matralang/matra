@@ -13,6 +13,8 @@
 数式MorphionFormの現行の生成については
 [Matra Math](../packages/math/README.ja.md#morphion)を参照してください。
 両者の説明がこの将来のAPI契約と異なる場合、既存APIの動作はそれぞれの現行文書を正本とします。
+この契約で定める文書Morphionの実行時値はMapです。現行の`astToMorphion()`と
+`morphionToAST()`が使う項配列形式は変更しません。
 
 ## 共通の要件
 
@@ -33,17 +35,31 @@
 
 ## 文書Morphion
 
-文書Morphionは、1つの文書nodeについて指数から係数への有限写像です。指数と係数の
-対応、指数`0`のtag、childの連番、property key、受理・拒否条件は
-[Data Model](./data-model.ja.md#モーフィオンとの対応)に従います。項の列は写像の表現であり、
-入力順は値の意味を変えません。
+文書Morphionは、1つの文書nodeについて指数から係数への有限写像です。この契約での
+JavaScript実行時表現は`Map<number | string, MatraASTChild>`です。数値keyと文字列keyを
+別のkeyとして扱い、数値`1`と文字列`"1"`は区別します。任意の値をkeyとして許すものでは
+ありません。数値keyは非負の安全な整数、文字列keyはproperty keyでなければなりません。
 
-2つの文書Morphionは、指数の集合が一致し、各指数の係数が構造的に等しい場合に限り
-等価です。数値指数と文字列指数は区別します。係数の比較では、scalarの種類と値、
-配列の順序、mapのkeyと値、nodeのtag・props・childrenを比較します。mapのkey順は
-比較しません。nodeのsource positionは比較しません。数値の`-0`と`0`は等価です。
-node係数と通常のmapは区別し、配列やmapの内部にあるnodeに似たデータをnodeとして
-再解釈しません。
+指数`0`はstringのtag、正整数`n`は`children[n - 1]`、文字列`key`は`props[key]`を表します。
+childの指数は`1`から欠番なく続かなければなりません（MUST）。指数`0`はちょうど1つ必要で、
+係数はstringでなければなりません（MUST）。負数、小数、安全な整数範囲外の数値key、
+その他のkey型は拒否しなければなりません（MUST）。Mapでは数値の`-0`と`0`は同じkeyです。
+これらの対応と、係数の受理・拒否条件は
+[Data Model](./data-model.ja.md#モーフィオンとの対応)に従います。
+
+Mapの挿入順は値の意味を持ちません。JSONなどのentries配列からMapを構築する場合、
+各entryは`[key, value]`の2要素配列でなければならず、重複keyはMapに変換する前に
+拒否しなければなりません（MUST）。Mapのコンストラクターは重複keyを上書きするため、
+そのまま構築して重複を黙認してはなりません（MUST NOT）。`Array.from(map)`はMapのentriesを
+この配列形式で取得できます。Mapを`JSON.stringify()`に直接渡してもentriesはJSON化されないため、
+JSON化する場合はentries配列に変換します。この配列形式は外側の指数写像の表現であり、
+文書node係数と通常のmapなど、係数内部の値を区別する完全な交換形式を定めるものではありません。
+
+2つの文書Morphionは、keyの集合が一致し、各keyの係数が構造的に等しい場合に限り
+等価です。数値keyと文字列keyは区別し、Mapの挿入順は比較しません。係数の比較では、
+scalarの種類と値、配列の順序、mapのkeyと値、nodeのtag・props・childrenを比較します。
+mapのkey順は比較しません。nodeのsource positionは比較しません。数値の`-0`と`0`は等価です。
+node係数と通常のmapは区別し、配列やmapの内部にあるnodeに似たデータをnodeとして再解釈しません。
 
 `0`、`false`、`null`、空文字列を持つ項は存在しない項と異なります。文書項の加算、
 乗算、同類項の集約、零項の除去は定義しません。
@@ -52,18 +68,31 @@ node係数と通常のmapは区別し、配列やmapの内部にあるnodeに似
 参照してください。文書ASTからの変換と往復は未定義です。
 
 交換では、係数としての文書nodeと通常のmapや配列を区別できなければなりません（MUST）。
-source positionは保持対象ではありません。既存の項配列をそのままJSON化するだけで、
+source positionは保持対象ではありません。entries配列に変換するだけで、
 この区別を含む交換契約が満たされるとは限りません。
 現行変換では係数直下のnode形状のobjectをnodeとして認識するため、同じ形状の通常mapを
 そこで区別して表現するには、追加の表現が必要です。
 
-例として、`[{exponent: 0, val: "p"}, {exponent: 1, val: 0}]`は項の順序を
-逆にしても等価ですが、childの項を取り除いた値とは等価ではありません。
-指数`0`のtag項がない値、またはchild指数`1`がなく`2`がある値は不正です。
+```js
+const morphion = new Map([
+  [0, "p"],
+  [1, "Hello"],
+  [2, 0],
+  ["1", "property"],
+])
+
+JSON.stringify(Array.from(morphion))
+// [[0,"p"],[1,"Hello"],[2,0],["1","property"]]
+```
+
+この例では数値key`1`のchildと文字列key`"1"`のpropertyは別の項です。childの項を
+取り除いた値とは等価ではありません。指数`0`のtagがない値、またはchild指数`1`がなく
+`2`がある値は不正です。
 
 ## 数式MorphionForm
 
-数式MorphionFormは、基底列と、係数および指数vectorを持つ項列です。既存の
+このMap表現は文書Morphionだけに適用します。数式MorphionFormは、基底列と、係数および
+指数vectorを持つ順序付き項列です。既存の
 `MorphionForm`のshapeを使った例を示します。
 
 ```json
