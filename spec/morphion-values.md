@@ -110,13 +110,43 @@ ranges is also undecided. No tolerance-based address equality is specified.
   equivalent to the original. Preserving information excluded from equality,
   such as insertion order or source positions, is not required. Unsupported or
   invalid formats MUST be explicitly rejected. This document does not specify
-  a concrete encoding, version, or API name.
+  a concrete encoding, version, or API name. Structurally equivalent values
+  are not required to have byte-identical interchange representations.
 - An interchange format for multiple Morphion kinds is expected to use a
   shared envelope with a kind tag and a kind-specific payload. The tag values
   and payload schemas are not yet defined.
 - Coefficient payloads are expected to use recursive tagged values that
   distinguish scalars, ordered arrays, ordinary maps, and document nodes. The
   tag names and JSON shape are not yet defined.
+
+## Value normalization
+
+Normalization turns a valid Morphion into the normal form defined for its kind.
+A non-normal value is valid but does not meet the normal-form conditions;
+invalid input is not eligible for normalization. Apart from the document
+Morphion example below, normal forms and operation availability for each kind
+are not yet defined.
+
+A future normalization API (provisionally `normalizeMorphion`) MUST meet the
+following requirements. The name and concrete input and output types are not
+settled, and this does not imply the API is implemented.
+
+- Validate input before normalization and explicitly reject invalid values;
+  do not repair missing or duplicate terms.
+- Return a normal form of the same kind that is structurally equivalent to
+  the input.
+- Normalizing the result again does not change its normal-form representation.
+  Reference identity is not required.
+- Do not mutate input; mutating the result must not mutate the input or another
+  independent result.
+- Do not perform operations that change structural equality. In particular,
+  do not simplify MathJSON expressions based on mathematical equivalence,
+  combine coefficients, or change the Morphion kind.
+
+Value normal forms and interchange encoding are separate. Normalized values
+are not required to have byte-identical interchange representations when they
+are equivalent. Expression MorphionForm base and term order is part of
+structural equality, so normalization does not reorder them.
 
 ## Document Morphion
 
@@ -144,6 +174,16 @@ entry array when a `Map` is used, but passing a `Map` directly to
 `JSON.stringify()` does not serialize its entries. These are JavaScript
 representation conversions, not a complete interchange format.
 
+For document Morphion normalization, when entries are represented in order,
+numeric address `0` comes first, followed by child numeric addresses in
+ascending order, then string addresses in ascending UTF-16 code unit order.
+Numeric address `-0` is represented as `0`. This is a representation rule and
+does not affect value equality. Missing child positions, a missing tag, and
+duplicate addresses are invalid, not merely non-normal. For example, the
+entries `[["class", "lead"], [1, "Hello"], [-0, "p"]]` are valid and normalize
+to the address order `[[0, "p"], [1, "Hello"], ["class", "lead"]]`.
+`[[0, "p"], [-0, "q"]]` is rejected because the addresses are duplicates.
+
 Two document Morphions are equal if and only if their address sets match and the
 coefficients at each address are structurally equal. Numeric and string
 addresses are distinct, and input representation order is ignored. Coefficient comparison considers
@@ -162,10 +202,8 @@ addition and subtraction of positioned content as a separate value.
 Conversion from a document AST and round trips are unspecified.
 
 Interchange MUST distinguish a document node coefficient from an ordinary map or
-array. Canonicalization SHOULD give structurally equivalent values the same
-canonical representation. Source positions need not be preserved. Converting
-the outer mapping to an entry array alone does not necessarily meet this
-interchange contract.
+array. Source positions need not be preserved. Converting the outer mapping to
+an entry array alone does not necessarily meet this interchange contract.
 Current conversions recognize a node-shaped object directly at a coefficient
 as a node; distinguishing an ordinary map of that shape there requires an
 additional representation.
