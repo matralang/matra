@@ -20,7 +20,8 @@ The term-array representation used by the current `astToMorphion()` and
 `morphionToAST()` APIs is unchanged. JavaScript API representation and Matra
 Program surface syntax are separate design concerns. A future Matra Program API
 should allow concise value manipulation without requiring direct Map operations
-or JSON parsing.
+or JSON parsing. If canonical JSON text is defined, it is an interchange format
+only, not the Morphion value used by JavaScript APIs or Matra Programs.
 
 ## Candidate Morphion families
 
@@ -76,7 +77,10 @@ normalization for interchange are undecided. If both IEEE 754 and exact
 MathJSON values are accepted, they are distinct address key kinds even when
 they represent the same mathematical value. Equality between exact MathJSON
 addresses is structural equality of the MathJSON representation, not inferred
-mathematical equivalence.
+mathematical equivalence. Candidates are limited to forms that MathJSON
+defines as exact numeric values; arbitrary MathJSON expressions are excluded.
+The specific numeric syntax subset and validation as finite real or complex
+values are not yet defined.
 
 One candidate is to limit the initial practical representation for Polynarion
 to JavaScript safe integers and represent

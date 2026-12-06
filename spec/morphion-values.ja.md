@@ -17,6 +17,8 @@
 現行の`astToMorphion()`と`morphionToAST()`が使う項配列形式は変更しません。
 JavaScript APIの表現とMatra Programの表面構文は別の設計対象です。将来のMatra Program向け
 APIは、Map操作やJSON文字列の解析を直接要求せず、簡潔に値を扱える形にすることが望まれます。
+正規化JSON文字列を定める場合も、交換形式に限り、JavaScript APIやMatra ProgramでのMorphion値
+そのものとしては扱いません。
 
 ## Morphionの種別（検討案）
 
@@ -57,7 +59,9 @@ IEEE 754値とすることが考えられます。これは数学的な実数・
 ありません。MathJSONの厳密値も扱えることが理想ですが、対象とする厳密値の範囲と、等価性を
 保つ交換時の正規化は未定です。IEEE 754値とMathJSON厳密値の両方を受け付ける場合、同じ数学値を表しても番地key
 としては別種別とする方針です。厳密MathJSON値同士の等価性はMathJSON構造の構造的等価性とし、
-数学的同値性は推論しません。
+数学的同値性は推論しません。対象候補はMathJSONが厳密な数値値として定義する表現に限り、
+任意のMathJSON式は含めません。具体的な数値構文subsetと、有限の実数・複素数としての検証条件は
+未定です。
 
 Polynarionの初期の実用表現はJavaScriptの安全な整数に制限し、
 Gridarionはその範囲の整数成分からなるガウス整数とする案があります。これは整数・ガウス整数全体を
