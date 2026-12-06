@@ -25,11 +25,19 @@ or JSON parsing.
 ## Candidate Morphion families
 
 One proposal distinguishes Morphion kinds by the value domain used for
-addresses. The names and classification below are provisional. The address
-structures, operations, and relationship to current document Morphion and
-expression MorphionForm are not yet defined. Here, a domain means the set of
-values allowed as addresses, not a requirement that the values form an
-algebraic field.
+addresses. Each kind is expected to define address operations in addition to
+its address domain. Address operations and operations on Morphion as a finite
+mapping are separate layers; Morphion operations are not implicitly derived
+from the address operations. The names and classification below are
+provisional. Exact address representations, Morphion-level operations and
+their laws, and the relationship to current document Morphion and expression
+MorphionForm are not yet defined. The initial Morphion-level scope is limited
+to structural operations such as construction, validation, equality, lookup,
+and replacement; algebraic map operations such as pointwise operations and
+convolution are excluded. Address operations are intended to follow the
+standard algebraic structure of each number system below. Here, a domain means
+the set of values allowed as addresses; whether it has field axioms is
+determined separately by its algebraic structure.
 
 | Address domain | Candidate kind |
 | --- | --- |
@@ -39,19 +47,43 @@ algebraic field.
 | Complex numbers | Complex-domain Morphion — Planarion |
 | Unspecified generic domain | Generic Morphion — Generion |
 
+The abstract address operations are intended to follow the standard algebraic
+structure of each value domain. Polynarion corresponds to the ring of
+integers, Gridarion to the Gaussian integer ring, Linearion to the real field,
+and Planarion to the complex field. General division is not closed within the
+integer and Gaussian integer domains; division in the real and complex fields
+is defined only for nonzero divisors. The algebraic structure of Generion is
+unspecified. These address operations do not by themselves define operations
+on Morphion as a finite mapping. These operations belong to the abstract
+mathematical model; the initial APIs do not execute address arithmetic. The
+initial API scope is limited to structural operations such as construction,
+validation, equality, lookup, and replacement. Implementing address arithmetic
+using IEEE 754 or MathJSON is deferred.
+
 “Generic” does not mean that arbitrary JavaScript values are valid addresses.
 Each kind still needs its own address constraints, equality, normalization,
-and interchange rules.
+and interchange rules. Morphion-level operations must be defined separately.
+Any future pointwise or convolution operations need explicit semantics and
+coefficient operations.
 
 The mathematical models for real- and complex-domain Morphions are the
 mathematical real and complex numbers. A practical initial representation may
 use finite IEEE 754 values. For complex numbers, one candidate is to represent
 the real and imaginary components as finite IEEE 754 values. This does not
 represent all mathematical real or complex numbers. Support for exact MathJSON
-values is desirable, but the supported exact subset, address equality,
-cross-representation comparison with IEEE 754 values, and normalization are
-undecided. Practical representations and ranges for integers and Gaussian
-integers are also undecided. No tolerance-based address equality is specified.
+values is desirable, but the supported exact subset and equality-preserving
+normalization for interchange are undecided. If both IEEE 754 and exact
+MathJSON values are accepted, they are distinct address key kinds even when
+they represent the same mathematical value. Equality between exact MathJSON
+addresses is structural equality of the MathJSON representation, not inferred
+mathematical equivalence.
+
+One candidate is to limit the initial practical representation for Polynarion
+to JavaScript safe integers and represent
+Gridarion values with Gaussian integers whose components are in that range.
+This does not represent all integers or Gaussian integers; BigInt and MathJSON
+extensions are not specified. Handling operations whose results exceed these
+ranges is also undecided. No tolerance-based address equality is specified.
 
 ## Common requirements
 
