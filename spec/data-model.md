@@ -2,6 +2,10 @@
 
 [English](./data-model.md) | [日本語](./data-model.ja.md) | [Index](./README.md)
 
+See the [Morphion value contract](./morphion-values.md#future-node-representation-and-matra-program)
+for the future node interchange direction. It is not implemented and does not
+yet replace the current data model and MatraJSON below.
+
 ## Node
 
 A Matra document represents exactly one root node. A node is an ordered tuple

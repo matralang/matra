@@ -56,12 +56,13 @@ Polynarionは整数環、Gridarionはガウス整数環、Linearionは実数体�
 実数場・複素数場の数学モデルはそれぞれ数学的な実数・複素数ですが、初期の実用表現には
 有限のIEEE 754値を使う案があります。複素数の実用表現では、実部と虚部をそれぞれ有限の
 IEEE 754値とすることが考えられます。これは数学的な実数・複素数全体を表現できるものでは
-ありません。MathJSONの厳密値も扱えることが理想ですが、対象とする厳密値の範囲と、等価性を
-保つ交換時の正規化は未定です。IEEE 754値とMathJSON厳密値の両方を受け付ける場合、同じ数学値を表しても番地key
+ありません。MathJSONの厳密値も扱えることが理想ですが、等価性を保つ交換時の正規化は未定です。
+IEEE 754値とMathJSON厳密値の両方を受け付ける場合、同じ数学値を表しても番地key
 としては別種別とする方針です。厳密MathJSON値同士の等価性はMathJSON構造の構造的等価性とし、
 数学的同値性は推論しません。対象候補はMathJSONが厳密な数値値として定義する表現に限り、
-任意のMathJSON式は含めません。具体的な数値構文subsetと、有限の実数・複素数としての検証条件は
-未定です。
+任意のMathJSON式は含めません。初期の厳密番地の範囲は
+[将来の厳密な数値番地](#将来の厳密な数値番地)に記載します。具体的なencodingと、
+有限の実数・複素数としての検証条件は未定です。
 
 Polynarionの初期の実用表現はJavaScriptの安全な整数に制限し、
 Gridarionはその範囲の整数成分からなるガウス整数とする案があります。これは整数・ガウス整数全体を
@@ -113,6 +114,121 @@ Gridarionはその範囲の整数成分からなるガウス整数とする案�
 値の正規形と交換形式のencodingは別です。正規化された値であっても、等価な値の交換表現が
 byte単位で一致することは要求しません。数式MorphionFormの基底列と項列の順序は構造的等価性に
 含まれるため、正規化で並べ替えません。
+
+## 将来のnode表現とMatra Program
+
+この節は一般Matra Programの文書profileとそのnode交換表現に対する将来の仕様方針です。
+compiler sourceのnative profile、現行のcompiler ABI、既存APIの実装は変更しません。
+以下は現行の[文法](./grammar.ja.md)と[Data Model](./data-model.ja.md)をまだ置き換えず、
+実装済みの動作を示すものではありません。適用時はv0.xの破壊的変更になります。
+
+### Node、番地、JSON
+
+nodeのtag・props・childrenは同じMorphionの番地に直接対応します。数値`0`はtag、
+正整数`n`は`children[n - 1]`、文字列はpropsのkeyです。数値`0`と文字列`"0"`は別です。
+childの番地は`1`から連続し、`0`、`false`、`null`、空文字列を持つ項も省略しません。
+次のJSONと、番地・値の組は同じnodeを表します。後者は対応を示す概念的な組であり、
+Matra Programのnodeリテラルや交換形式としてのKV配列を定めるものではありません。
+
+```json
+[{"p": {"class": "lead", "0": "zero"}}, "Hello"]
+```
+
+```text
+0 → "p"
+1 → "Hello"
+"class" → "lead"
+"0" → "zero"
+```
+
+新しいJSON node表現は`[head, ...children]`です。headは非空stringのtag、または
+非空tagを唯一のkeyとし、propsの通常objectを値とするobjectです。空propsではstringを
+正規形とします。`[{"p": {}}, "Hello"]`も有効ですが、正規化すると`["p", "Hello"]`に
+なります。不正なheadを修復しません。交換時のbyte同一性は要求しません。
+
+JSON配列はnodeとして解釈し、配列値は`["List", ...elements]`で表します。
+head以外のobjectは通常mapであり、その値にも再帰的に同じ規則を適用します。
+headのobjectはtagとpropsを表し、子や文字列番地そのものではありません。
+
+| 入力例 | 意味 |
+| --- | --- |
+| `["Rational", 1, 2]` | tag `Rational`、children `1`と`2` |
+| `["p", ["em", "x"]]` | tag `p`、childは`em` node |
+| `["List", "a", "b"]` | tag `List`、children `"a"`と`"b"` |
+| `["hr"]` | tag `hr`、空のpropsとchildren |
+
+`[]`、`[1, 2]`、`[["a"], "b"]`、`[{}, "b"]`、
+`[{"a": {}, "b": {}}, "c"]`、`[{"p": 1}]`はheadの欠落または不正として拒否します。
+数値headは、`[0, "p"]`を含め将来の用途に備えて予約し、現時点では意味を与えません。
+JSON配列による値表現とJavaScript APIのentries配列は別です。entries自体が完全な
+交換形式であることを意味しません。
+
+### Matra Programの構築と参照
+
+`[...]`はnode構築の式です。各要素は通常の式として左から一度ずつ評価し、全要素の
+評価が成功してからheadを検証します。要素の評価が失敗した場合、後続の要素は評価しません。
+不正なheadは明示的にエラーにします。例えば`[1, effect()]`は`effect()`の評価が
+成功した後にheadを拒否します。
+
+```matra
+let tag = "p"
+let text = "Hello"
+let node = [tag, text]
+node[0] // "p"
+node[1] // "Hello"
+```
+
+`node[key]`はMorphion番地を参照します。`node.name`も文字列番地`"name"`を参照し、
+`tag`、`props`、`children`を予約memberとして扱いません。同名propは
+`node["children"]`と`node.children`のどちらでも参照できます。tagやchildrenの取得方法は
+別途提供しますが、関数名や具体的なAPIは未定です。存在しない番地と不正なkeyの診断は、
+現行規則からの変更要否を含め実装時に定めます。
+
+`List(...)`や`Rational(...)`は通常の関数呼び出しであり、対応するconstructorを提供する
+方針です。呼び出し自体を特別なnode文法にしません。constructorの提供方法やscopeは未定です。
+例えば`List("a", "b")`と`List { "a"; "b" }`は同じList nodeを構築します。
+`[...]`はListの省略形ではなく、`["a", "b"]`はtag `"a"`のnodeです。
+既存の配列リテラル、予約member参照、配列を返すコードへの影響を移行時に確認します。
+
+### Listとドメイン
+
+Listは共通のnodeで、数値`0`番地は`"List"`、正整数番地は要素です。propsのないListでは
+`length`はchildrenの数です。`for`とchild展開`...`はpropsのないListのchildrenを対象とし、
+props付きListにはエラーを出します。`for`式の結果は各完了反復の値をchildrenとする
+propsのないListで、反復ゼロなら空のListです。`break`した反復の値は含めません。
+List以外の値に対するこれらの操作や、`length`のその他の定義域はここでは定めません。
+
+Coreは共通の構造を扱い、MathとHTMLなどのdomainはそれぞれ意味と処理を定めます。
+MathではListを数式として扱えます。HTML内でMathを利用できるようにする方針ですが、
+連携APIや描画方法は未定です。別の汎用`Array`を導入するかは保留します。
+node構築と数式評価は別の操作です。
+
+MathJSONは交換先の一つであり、Matraの値モデルをMathJSONだけに依存させません。
+MathJSONの読み込みはMath側のconstructorで種類に応じて変換する方針です。
+文字列とsymbolは区別し、例えばMathJSONの`"x"`はsymbol、`{"str": "x"}`は文字列です。
+通常のMatra mapをMathJSONとして暗黙に解釈しません。`Symbol("x")`のような書き方と
+symbolのnodeによるラッパーは暫定案であり、具体的な表現は未定です。
+symbolと関数式が衝突する場合はエスケープして区別する方向ですが、その具体的な表現・
+変換・診断は未定です。未登録の関数とmetadataの扱いも未定です。
+対応できない値を黙って別の値に変換したり、情報を捨てたりしてはなりません。
+`entries`のMatra Program APIとKV配列の具体的な表現も未定です。
+
+### 将来の厳密な数値番地
+
+文書nodeの番地とは別に、LinearionとPlanarionの厳密な数値番地には有理数を用いる
+方針です。実数は正準有理数、複素数は正準有理数の実部と虚部の順序対とします。
+有理数は既約、分母は正、ゼロは`0/1`とし、整数成分は任意精度の正準10進文字列です。
+非既約の`2/4`などは不正として拒否し、正規化で修復しません。一般式の簡約は行いません。
+整数成分の文字列化は厳密番地の方針であり、通常のnode operandの数値を文字列に変える
+規則ではありません。
+
+IEEE 754番地と厳密番地は数学的に同じ値でも別の表現として区別します。複合番地は
+構造で比較し、重複は拒否します。JavaScript入力としてMapも受理する方針ですが、
+Map構築時に上書き済みの重複を復元することはできません。将来のJavaScript APIの出力は
+正規順のfreeze済みentries配列とする方針です。係数内の通常mapはstring keyに限り、
+tag付きのfreeze済みentriesで表し、入力順を保ちますが、等価性では順序を無視します。
+具体的なJavaScript型・tagged unionや新しいnode表現との整合は未定です。
+IEEE 754番地の`+0`と`-0`の関係も未定で、上記の文書nodeの数値番地とは別の問題です。
 
 ## 文書Morphion
 

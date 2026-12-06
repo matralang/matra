@@ -4,6 +4,10 @@
 
 ## Status and compatibility
 
+The future node representation and Matra Program direction are described in
+the [Morphion value contract](./morphion-values.md#future-node-representation-and-matra-program).
+That direction is not implemented and does not yet replace the current grammar below.
+
 This is the finalized v0.3 grammar specification for both general `.matra` programs and compiler source.
 Its rules and shared tests define conformance. Compatibility with old source is not guaranteed.
 Finalizing the grammar does not constitute a package release or stabilize the Wasm ABI.

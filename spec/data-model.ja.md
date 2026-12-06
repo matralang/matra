@@ -2,6 +2,10 @@
 
 [English](./data-model.md) | [日本語](./data-model.ja.md) | [索引](./README.ja.md)
 
+将来のnode交換表現の方針は
+[Morphion値の契約](./morphion-values.ja.md#将来のnode表現とmatra-program)を参照してください。
+その方針は未実装であり、以下の現行data modelとMatraJSONをまだ置き換えません。
+
 ## Node
 
 Matra文書はroot nodeをちょうど1つ表現します。nodeは次の順序付きtupleです。

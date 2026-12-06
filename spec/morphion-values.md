@@ -72,15 +72,17 @@ mathematical real and complex numbers. A practical initial representation may
 use finite IEEE 754 values. For complex numbers, one candidate is to represent
 the real and imaginary components as finite IEEE 754 values. This does not
 represent all mathematical real or complex numbers. Support for exact MathJSON
-values is desirable, but the supported exact subset and equality-preserving
-normalization for interchange are undecided. If both IEEE 754 and exact
+values is desirable, but equality-preserving normalization for interchange is
+undecided. If both IEEE 754 and exact
 MathJSON values are accepted, they are distinct address key kinds even when
 they represent the same mathematical value. Equality between exact MathJSON
 addresses is structural equality of the MathJSON representation, not inferred
 mathematical equivalence. Candidates are limited to forms that MathJSON
 defines as exact numeric values; arbitrary MathJSON expressions are excluded.
-The specific numeric syntax subset and validation as finite real or complex
-values are not yet defined.
+The initial direction for exact addresses is described under
+[future exact numeric addresses](#future-exact-numeric-addresses). Concrete
+encoding and validation conditions for finite real and complex values remain
+undecided.
 
 One candidate is to limit the initial practical representation for Polynarion
 to JavaScript safe integers and represent
@@ -147,6 +149,150 @@ Value normal forms and interchange encoding are separate. Normalized values
 are not required to have byte-identical interchange representations when they
 are equivalent. Expression MorphionForm base and term order is part of
 structural equality, so normalization does not reorder them.
+
+## Future node representation and Matra Program
+
+This section describes a future specification direction for the document
+profile of general Matra Program and its node interchange representation. It
+does not change the compiler source native profile, the current compiler ABI,
+or existing API implementations. It does not yet replace the current
+[grammar](./grammar.md) or [Data Model](./data-model.md) and does not describe
+implemented behavior. Applying it will be a breaking v0.x change.
+
+### Nodes, addresses, and JSON
+
+A node's tag, props, and children correspond directly to addresses of the same
+Morphion. Numeric `0` is the tag, positive integer `n` is `children[n - 1]`,
+and strings are prop keys. Numeric `0` and string `"0"` are distinct.
+Child addresses are contiguous from `1`, and entries containing `0`, `false`,
+`null`, or an empty string are not omitted. The following JSON and
+address-value pairs describe the same node. The pairs illustrate the
+correspondence; they do not define a Matra Program node literal or KV-array
+interchange format.
+
+```json
+[{"p": {"class": "lead", "0": "zero"}}, "Hello"]
+```
+
+```text
+0 → "p"
+1 → "Hello"
+"class" → "lead"
+"0" → "zero"
+```
+
+The new JSON node representation is `[head, ...children]`. The head is a
+non-empty string tag or an object whose sole key is a non-empty tag and whose
+value is an ordinary props object. A string is the normal form for empty
+props. `[{"p": {}}, "Hello"]` is also valid, but normalizes to
+`["p", "Hello"]`. Invalid heads are not repaired. Interchange does not require
+byte identity.
+
+JSON arrays are interpreted as nodes, and array values are represented as
+`["List", ...elements]`. Objects outside the head are ordinary maps; their
+values follow the same rules recursively. The head object represents the tag
+and props, not a child or string-addressed entry itself.
+
+| Input | Meaning |
+| --- | --- |
+| `["Rational", 1, 2]` | Tag `Rational`, children `1` and `2` |
+| `["p", ["em", "x"]]` | Tag `p`, child is an `em` node |
+| `["List", "a", "b"]` | Tag `List`, children `"a"` and `"b"` |
+| `["hr"]` | Tag `hr`, empty props and children |
+
+`[]`, `[1, 2]`, `[["a"], "b"]`, `[{}, "b"]`,
+`[{"a": {}, "b": {}}, "c"]`, and `[{"p": 1}]` are rejected for a missing
+or invalid head. Numeric heads, including `[0, "p"]`, are reserved for future
+uses and have no meaning here. JSON-array value representations are distinct
+from JavaScript API entry arrays. Entries alone are not necessarily a complete
+interchange format.
+
+### Matra Program construction and access
+
+`[...]` is a node construction expression. Its elements are ordinary expressions
+evaluated once each from left to right; the head is validated only after all
+elements evaluate successfully. If an element fails, later elements are not
+evaluated. An invalid head produces an explicit error. For example, in
+`[1, effect()]`, `effect()` is evaluated before the head is rejected if the
+call succeeds.
+
+```matra
+let tag = "p"
+let text = "Hello"
+let node = [tag, text]
+node[0] // "p"
+node[1] // "Hello"
+```
+
+`node[key]` accesses a Morphion address. `node.name` also accesses string
+address `"name"`; `tag`, `props`, and `children` are no longer reserved
+members. A prop of that name can be accessed by either `node["children"]` or
+`node.children`. Separate access to tags and children will be provided, but
+function names and concrete APIs are undecided. Diagnostics for missing
+addresses and invalid keys, including whether the current rules need to
+change, will be specified with the implementation.
+
+`List(...)` and `Rational(...)` remain ordinary function calls, with
+corresponding constructors to be provided. Calls do not become special node
+syntax. Constructor availability and scope are undecided. For example,
+`List("a", "b")` and `List { "a"; "b" }` construct the same List node.
+`[...]` is not shorthand for List: `["a", "b"]` is a node tagged `"a"`.
+Migration must account for existing array literals, reserved member access,
+and code returning arrays.
+
+### List and domains
+
+List is a shared node: numeric address `0` is `"List"` and positive integer
+addresses are elements. For a List without props, `length` is the number of
+children. `for` and child spread `...` operate on the children of Lists without
+props and reject Lists with props. A `for` expression returns a List without
+props whose children are the completed iteration values; zero iterations yield
+an empty List. An iteration terminated by `break` contributes no value. These
+operations on non-List values and other domains of `length` are not specified
+here.
+
+Core handles the shared structure; domains such as Math and HTML define their
+own meanings and operations. Math may treat List as a mathematical expression.
+The direction is to support Math within HTML, but integration APIs and
+rendering are undecided. Whether to introduce a separate general-purpose
+`Array` remains open. Node construction and mathematical evaluation are
+separate operations.
+
+MathJSON is one interchange target; Matra's value model is not defined solely
+by MathJSON. MathJSON input is to be interpreted by Math-side constructors
+according to its kinds. Strings and symbols are distinct: for example,
+MathJSON `"x"` is a symbol and `{"str": "x"}` is a string. An ordinary Matra
+map is not implicitly interpreted as MathJSON. A spelling such as
+`Symbol("x")` and a node wrapper for symbols are provisional; the concrete
+representation is undecided. The direction is to escape collisions between
+symbols and function expressions, but the concrete representation, conversion,
+and diagnostics are undecided. The handling of unregistered functions and
+metadata is also undecided. Unsupported values must not silently be
+converted to different values or lose information. The Matra Program `entries`
+API and a concrete KV-array representation are also undecided.
+
+### Future exact numeric addresses
+
+Separate from document node addresses, the direction for exact Linearion and
+Planarion numeric addresses is to use rationals. A real is a canonical
+rational, and a complex number is an ordered pair of canonical rational real
+and imaginary parts. A rational is reduced, has a positive denominator, and
+represents zero as `0/1`; integer components are canonical arbitrary-precision
+decimal strings. Unreduced `2/4`, for example, is invalid and is not repaired
+by normalization. General expression simplification is not performed.
+String encoding of integer components applies to exact addresses; it does not
+convert ordinary numeric node operands to strings.
+
+IEEE 754 and exact addresses remain distinct representations even when
+mathematically equal. Compound addresses are compared structurally, and
+duplicates are rejected. JavaScript input is to accept Maps as well, but
+duplicates already overwritten during Map construction cannot be recovered.
+Future JavaScript API output is to use frozen entry arrays in canonical order.
+Ordinary coefficient maps use string keys and tagged frozen entries; they
+preserve input order, but equality ignores it. Concrete JavaScript types, the
+tagged union, and alignment with the new node representation remain open.
+Whether IEEE 754 addresses distinguish `+0` and `-0` also remains open; this is
+separate from document node numeric addresses above.
 
 ## Document Morphion
 

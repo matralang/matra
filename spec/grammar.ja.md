@@ -4,6 +4,10 @@
 
 ## 状態と互換性
 
+将来のnode表現とMatra Programの変更方針は
+[Morphion値の契約](./morphion-values.ja.md#将来のnode表現とmatra-program)に記載する。
+その方針は未実装であり、以下の現行文法をまだ置き換えない。
+
 一般の `.matra` と compiler source の両方を対象とする正式な v0.3 文法仕様である。
 本書の規則と共通テストを適合性の基準とする。旧 source の互換性は保証しない。
 文法の正式化は、パッケージのリリースや Wasm ABI の安定化を意味しない。
