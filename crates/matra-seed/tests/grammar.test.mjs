@@ -47,17 +47,36 @@ test("Matra seed preserves the mixed markup document example", async () => {
   const source = await readFile(new URL("../examples/document.matra", import.meta.url), "utf8")
   assert.deepEqual(await run(source), {
     tag: "article",
-    props: { lang: "ja", class: "card" },
+    props: {
+      lang: "ja",
+      class: "card",
+    },
     children: [
-      { tag: "h1", props: {}, children: ["Matra"] },
+      {
+        tag: "h1",
+        props: {},
+        children: ["Matra"],
+      },
       {
         tag: "ul",
         props: {},
-        children: ["文書", "関数", "Wasm"].map(value => ({
-          tag: "li",
-          props: {},
-          children: [`${value}!`],
-        })),
+        children: [
+          {
+            tag: "li",
+            props: {},
+            children: ["文書!"],
+          },
+          {
+            tag: "li",
+            props: {},
+            children: ["関数!"],
+          },
+          {
+            tag: "li",
+            props: {},
+            children: ["Wasm!"],
+          },
+        ],
       },
     ],
   })
@@ -65,19 +84,45 @@ test("Matra seed preserves the mixed markup document example", async () => {
 
 test("Matra seed executes documents, member access, classes and data", async () => {
   assert.deepEqual(
-    await run(`let page = {title: "日本語", url: "/"}
-article.card.card(lang="ja", options={theme: "dark"}, series=[10, 20]) {
+    await run(
+      `let page = {title: "日本語", url: "/"}
+article.card.card(lang="ja", options={theme: "dark"}, series=["List", 10, 20]) {
   a.link(href=page.url) { page.title }
-  [1, 2]
+  ["List", 1, 2]
   {value: null}
-}`),
+}`,
+    ),
     {
       tag: "article",
-      props: { lang: "ja", options: { theme: "dark" }, series: [10, 20], class: "card" },
+      props: {
+        lang: "ja",
+        options: {
+          theme: "dark",
+        },
+        series: {
+          tag: "List",
+          props: {},
+          children: [10, 20],
+        },
+        class: "card",
+      },
       children: [
-        { tag: "a", props: { href: "/", class: "link" }, children: ["日本語"] },
-        [1, 2],
-        { value: null },
+        {
+          tag: "a",
+          props: {
+            href: "/",
+            class: "link",
+          },
+          children: ["日本語"],
+        },
+        {
+          tag: "List",
+          props: {},
+          children: [1, 2],
+        },
+        {
+          value: null,
+        },
       ],
     },
   )
@@ -85,20 +130,30 @@ article.card.card(lang="ja", options={theme: "dark"}, series=[10, 20]) {
 
 test("Matra seed emits explicitly expanded loop results", async () => {
   assert.deepEqual(
-    await run(`fn label(value) { return value + "!" }
+    await run(
+      `fn label(value) { return value + "!" }
 ul {
-  let items = ["one", "two"]
+  let items = ["List", "one", "two"]
   ...for (item in items) {
     if (item != "") { li { label(item) } }
     else { "unreachable" }
   }
-}`),
+}`,
+    ),
     {
       tag: "ul",
       props: {},
       children: [
-        { tag: "li", props: {}, children: ["one!"] },
-        { tag: "li", props: {}, children: ["two!"] },
+        {
+          tag: "li",
+          props: {},
+          children: ["one!"],
+        },
+        {
+          tag: "li",
+          props: {},
+          children: ["two!"],
+        },
       ],
     },
   )
@@ -106,7 +161,8 @@ ul {
 
 test("Matra seed uses lexical scopes, closures, recursion and null returns", async () => {
   assert.deepEqual(
-    await run(`let x = 10
+    await run(
+      `let x = 10
 fn outer(x) {
   fn inner(y) { return x + y }
   return inner
@@ -114,31 +170,46 @@ fn outer(x) {
 fn factorial(n) { if (n <= 1) { return 1 }; return n * factorial(n - 1) }
 fn empty() { if (true) { return null }; return "wrong" }
 let add = outer(2)
-[add(3), x, factorial(5), empty()]`),
-    [5, 10, 120, null],
+["List", add(3), x, factorial(5), empty()]`,
+    ),
+    {
+      tag: "List",
+      props: {},
+      children: [5, 10, 120, null],
+    },
   )
 })
 
 test("Matra seed evaluates precedence, decimals, unary and short circuit", async () => {
   assert.deepEqual(
     await run(
-      `[5 - 2, -2 + 3, 1 + 2 * 3 == 7, !(false || false) && true, -(.5 + .25), false && unknown(), true || unknown(), 0 || 9]`,
+      '["List", 5 - 2, -2 + 3, 1 + 2 * 3 == 7, !(false || false) && true, -(.5 + .25), false && unknown(), true || unknown(), 0 || 9]',
     ),
-    [3, 1, true, true, -0.75, false, true, 9],
+    {
+      tag: "List",
+      props: {},
+      children: [3, 1, true, true, -0.75, false, true, 9],
+    },
   )
 })
 
 test("Matra seed executes assignment, while, do-until and nested break", async () => {
   assert.deepEqual(
-    await run(`let n = 0
+    await run(
+      `let n = 0
 let total = 0
 while (n < 4) {
   n = n + 1
   do { total = total + 2; break } until (false)
 }
 do { total = total + 1 } until (total >= 10)
-[n, total]`),
-    [4, 10],
+["List", n, total]`,
+    ),
+    {
+      tag: "List",
+      props: {},
+      children: [4, 10],
+    },
   )
 })
 
@@ -146,12 +217,16 @@ test("Matra seed preserves string delimiters and prototype-shaped data keys", as
   assert.deepEqual(
     await run(`let value = {"__proto__": "safe", "constructor": "data"}
 p { "}"; ")"; "null"; "if"; value.__proto__; value.constructor }`),
-    { tag: "p", props: {}, children: ["}", ")", "null", "if", "safe", "data"] },
+    {
+      tag: "p",
+      props: {},
+      children: ["}", ")", "null", "if", "safe", "data"],
+    },
   )
 })
 
 test("Matra host rejects non-array loops and unknown assignments", async () => {
-  await assert.rejects(() => run("for (x in 1) { x }"), /Expected an array/)
+  await assert.rejects(() => run("for (x in 1) { x }"), /props-free List/)
   await assert.rejects(() => run("x = 2"), /Unknown name/)
   await assert.rejects(() => run("let value = {}\nvalue.constructor"), /Unknown member/)
 })
@@ -160,7 +235,15 @@ test("Matra host diagnoses invalid node parts and retains ordinary member semant
   await assert.rejects(() => run("let obj = p {}\nobj.missing"), RangeError)
   await assert.rejects(() => run("let obj = p {}\nobj[.5]"), TypeError)
   await assert.rejects(() => run("let obj = p {}\nobj[9007199254740992]"), TypeError)
-  assert.deepEqual(await run("let obj = {a: 1}\n[obj.a, obj.a]"), [1, 1])
+  assert.deepEqual(
+    await run(`let obj = {a: 1}
+["List", obj.a, obj.a]`),
+    {
+      tag: "List",
+      props: {},
+      children: [1, 1],
+    },
+  )
 })
 
 test("Matra seed compiles a named document fence and native module imports", async () => {
@@ -304,7 +387,7 @@ test("bootstrap CLI reserves document workspace and runs generated Wasm", async 
     const output = join(directory, "output.wasm")
     await writeFile(
       input,
-      `${"// document workspace\n".repeat(500)}fn value(x) { x * 2 }\np { ...for x in [1, 2] { value(x) } }`,
+      `${"// document workspace\n".repeat(500)}fn value(x) { x * 2 }\np { ...for x in ["List", 1, 2] { value(x) } }`,
     )
     const result = spawnSync(
       process.execPath,

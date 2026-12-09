@@ -5,6 +5,9 @@
 Matraはpnpm workspaceのmonorepoとして管理されています。公開パッケージは
 `@matra/*` scopeで提供します。
 
+Morphion nodeの構築とJSON交換表現は`[head, ...children]`、列はList nodeに統一しました。
+移行方法は[移行ガイド](spec/morphion-migration.ja.md)を参照してください。
+
 ## 仕様
 
 - [Matra Language White Paper v0.3（日本語）](spec/whitepaper-v0.3.ja.md) — 設計思想、
@@ -186,7 +189,7 @@ await generateSite({
   pages: [{
     kind: "matra",
     route: "/",
-    source: 'Card({ title: page.data.title }, [p { page.data.body }])',
+    source: 'Card({ title: page.data.title }, ["List", p { page.data.body }])',
     data: { title: "見出し", body: "本文" },
   }],
 })

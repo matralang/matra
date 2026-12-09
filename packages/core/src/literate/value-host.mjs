@@ -1,5 +1,11 @@
 /** 標準文法の暫定 host value ABI。制御フローは生成 Wasm が実行する。 */
-import { getDocumentMorphionPart, getMatraMember } from "../ast/node-value.mjs"
+import {
+  documentBuiltins,
+  getDocumentMorphionPart,
+  getMatraMember,
+  listItems,
+  nodeFromItems,
+} from "../ast/node-value.mjs"
 
 export async function instantiateMatra(bytes, { globals = {}, nodeComponents = {} } = {}) {
   const module = bytes instanceof WebAssembly.Module ? bytes : await WebAssembly.compile(bytes)
@@ -58,7 +64,13 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
       },
       scope(parent) {
         scopes.push({
-          parent: parent ? scope(parent) : undefined,
+          parent: parent
+            ? scope(parent)
+            : {
+                bindings: new Map(
+                  Object.entries(documentBuiltins).map(([name, item]) => [name, intern(item)]),
+                ),
+              },
           bindings: parent
             ? new Map()
             : new Map(Object.entries(globals).map(([name, item]) => [name, intern(item)])),
@@ -88,7 +100,7 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
         return target
       },
       spread(target, items) {
-        array(target).push(...array(items))
+        array(target).push(...listItems(value(items)))
         return target
       },
       object() {
@@ -104,7 +116,13 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
         return intern(getMatraMember(object, name))
       },
       unary(op, operand) {
-        return intern(value(op) === "!" ? !value(operand) : -Number(value(operand)))
+        const operator = value(op)
+        const item = value(operand)
+        if (operator === "node") return intern(nodeFromItems(array(operand)))
+        if (operator === "List") return intern(nodeFromItems(["List", ...array(operand)]))
+        if (operator === "!") return intern(!item)
+        if (operator === "-") return intern(-Number(item))
+        throw new TypeError("Unknown unary operator")
       },
       binary(op, left, right) {
         const a = value(left)
@@ -144,15 +162,17 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
         const attributes = value(props)
         const items = array(children)
         if (Object.hasOwn(nodeComponents, name)) {
-          return intern(nodeComponents[name](attributes, items))
+          return intern(nodeComponents[name](attributes, nodeFromItems(["List", ...items])))
         }
         return intern({ tag: name, props: attributes, children: items })
       },
       length(target) {
-        return array(target).length
+        return listItems(value(target)).length
       },
       item(target, index) {
-        return intern(array(target)[index] ?? null)
+        const targetValue = value(target)
+        const items = Array.isArray(targetValue) ? targetValue : listItems(targetValue)
+        return intern(items[index] ?? null)
       },
     },
   }

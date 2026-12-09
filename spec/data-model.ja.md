@@ -1,10 +1,10 @@
-# Matra Data Model v0.2
+# Matra Data Model v0.3
 
 [English](./data-model.md) | [日本語](./data-model.ja.md) | [索引](./README.ja.md)
 
-将来のnode交換表現の方針は
-[Morphion値の契約](./morphion-values.ja.md#将来のnode表現とmatra-program)を参照してください。
-その方針は未実装であり、以下の現行data modelとMatraJSONをまだ置き換えません。
+文書profileに以下のMorphion node表現を適用します。v0.xの破壊的変更です。
+[移行ガイド](./morphion-migration.ja.md)を参照してください。JavaScriptのASTと既存の
+文書Morphion項APIはobject形式・項配列形式を維持します。
 
 ## Node
 
@@ -65,7 +65,7 @@ property keyのUTF-16 code unit昇順で項を出力します。
 この文書モデルと、Compute Engine adapterの数式展開用`MorphionForm`は別の表現です。
 係数は文書data modelに従い、関数・非有限数・循環などは拒否します。
 相互変換は値をcopyし、nodeのsource positionを除外します。
-既存の文法、MatraJSON形式、評価規則、compiler ABIは変更しません。
+文書Morphion項APIとnative compiler ABIは変更しません。
 
 ## Value
 
@@ -101,38 +101,26 @@ circle(cx=Cos(theta))
 
 ## MatraJSON
 
-MatraJSONはdata modelの標準交換表現です。nodeを3要素のJSON配列で表します。
-
-```text
-[tag, props, children]
-```
-
-例:
+nodeの交換表現は`[head, ...children]`です。headは非空stringのtag、または非空tagを
+唯一のkeyとし通常objectのpropsを値とする通常objectでなければなりません（MUST）。
+空propsのobjectも受理しますが、出力ではstring headに正規化します。
+不正な入力は`TypeError`で拒否します。
 
 ```json
-["group", { "role": "list" }, [
-  ["item", {}, ["one"]],
-  ["item", {}, ["two"]]
-]]
+[{"group": {"role": "list"}}, ["item", "one"], ["item", "two"]]
 ```
 
-第1要素はstring、第2要素はmap、第3要素はlistでなければなりません（MUST）。
-childの順序とscalarの型を保持しなければなりません（MUST）。
+JSON配列はchildren・props・通常map内を含め再帰的にnodeを表します。
+列には`["List", ...elements]`を使います。head以外のobjectは通常mapです。
+`[]`、`[1, 2]`、`[["a"], "b"]`、`[{}, "b"]`、
+`[{"a": {}, "b": {}}, "c"]`、`[{"p": 1}]`は不正です。数値headは`[0, "p"]`も含め
+予約し拒否します。旧tupleへのfallbackはありません。`["p", {}, ["List"]]`は
+通常mapとListの2つのchildを持ち、旧tupleの意味ではありません。
 
-`children`の直下でこの形に一致する3要素配列はnodeとして解釈します。array value
-の内部は再帰的にnodeとして解釈してはなりません。したがって、node形式と同じvalue
-配列は、少なくとも1段のarrayまたはmapで包むことで保持できます。
-
-```json
-["div", {"attr": [["chart", {}, []]]}, []]
-```
-
-上の`attr`の値はarrayであり、その内部の3要素配列はnodeではありません。producerは
-このような包みを使わずにMatraJSON nodeと区別できないvalue配列を直接置くことを避ける
-べきです（SHOULD）。
-
-`props`内の式nodeも同じ3要素のMatraJSON形式を使います。object形式の
-ASTでは、object形式のnodeとして保持します。
+変換は有限・非循環のJSON値を検証し、変更可能な値をcopyしてsource positionを除外します。
+JavaScript APIはobject形式のASTを維持します。係数内の生JavaScript配列はList nodeとして
+出力し、復元時はobject形式のList nodeになります。安定した往復にはList nodeを使ってください。
+このJSON形式は既存の文書Morphion項配列APIを置き換えず、全Morphion種別の交換形式も定めません。
 
 ## 等価性
 
@@ -155,7 +143,7 @@ memberを保持できます（MAY）。各pointは0始まりの`offset`と1始�
 `line`、`column`を持ちます。positionにsource識別子を含めてもかまいません。
 
 source positionはparser metadataであり、data modelの等価性には含めません。
-標準の3要素MatraJSON形式では意図的に除外します。
+標準MatraJSON形式では意図的に除外します。
 
 ## ドメインの意味論
 

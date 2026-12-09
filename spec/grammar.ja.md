@@ -4,9 +4,9 @@
 
 ## 状態と互換性
 
-将来のnode表現とMatra Programの変更方針は
-[Morphion値の契約](./morphion-values.ja.md#将来のnode表現とmatra-program)に記載する。
-その方針は未実装であり、以下の現行文法をまだ置き換えない。
+文書profileに[Morphion値の契約](./morphion-values.ja.md#将来のnode表現とmatra-program)の
+node構築とList表現を適用する。v0.xの破壊的変更であり、native compiler sourceの文法は変更しない。
+移行方法は[移行ガイド](./morphion-migration.ja.md)を参照する。
 
 一般の `.matra` と compiler source の両方を対象とする正式な v0.3 文法仕様である。
 本書の規則と共通テストを適合性の基準とする。旧 source の互換性は保証しない。
@@ -63,6 +63,7 @@ iteration = identifier, "in", expression ;
 do-until = "do", block, "until", "(", expression, ")" ;
 call = expression, "(", [ expression, { ",", expression } ], ")" ;
 part = expression, "[", expression, "]" ;
+node-literal = "[", [ expression, { ",", expression } ], "]" ;
 node = identifier, { ( "." | "#" ), identifier }, [ "(", node-attributes, ")" ], block ;
 node-item = statement | "...", expression ;
 ```
@@ -127,25 +128,41 @@ a.link(href="/") { value.numerator }
 二項演算子は同じ優先順位では左結合する。`&&`/`||` は短絡する。
 number literal は符号を含まず、負数は prefix `-` として解析する。
 
+### Morphion nodeの構築
+
+`[...]`は配列値ではなくnodeを構築する。各要素は通常の式として左から一度ずつ評価し、
+全要素の評価後にheadを検証する。要素の評価に失敗した場合は後続を評価しない。
+headは非空stringのtag、または非空tagを唯一のkeyとし通常objectのpropsを値とする通常object。
+`["p", "Hello"]`と`[{p: {class: "lead"}}, "Hello"]`を受理する。
+`[]`、`[1, 2]`、`[["p"], "x"]`、`[{}]`、`[{a: {}, b: {}}]`、`[{p: 1}]`は
+評価時の`TypeError`とする。不正なheadに構文エラーのoffsetは付けない。
+commaは必須、末尾commaは禁止。空白・改行・line commentは既存のdelimiter規則に従い、
+delimiterの欠落は次tokenまたはEOFを指す。
+
+`node-literal = "[", [ expression, { ",", expression } ], "]" ;`
+
+`List(...)`と`Rational(...)`は同名tagのpropsなしnodeを構築する通常の組込み関数で、
+shadowingできる。数式を評価するものではない。`List { ... }`は通常のnode構文を使い、
+`List()`は空のListを作る。`length(list)`はpropsなしListのchild数を返し、`for`とchild展開も
+propsなしListのみを受理する。props付きListを含む他の入力は`TypeError`とする。
+組込みは明示的評価とWasm hostで利用でき、静的取得はcallを実行しない。
+
 ### 文書nodeのパート参照
 
 一般Matra Programの文書profileでは、文書nodeに対する`obj[key]`と`obj.name`を
 パート参照として扱う。compiler sourceのnative profileは変更しない。
-これはv0.xの互換拡張だが、nodeと同じ形状の通常objectにもnodeの規則が適用されるため、
-そのobjectで従来直接参照できた非予約memberの意味が変わり得る。
-nodeは既存Coreと同じく、stringの`tag`、objectの`props`、arrayの`children`を持つ
-形状で判定する。配列・map内部の値を事前にnodeへ変換するものではない。
+v0.xの破壊的変更として、nodeのドット参照はすべて文字列番地を表す。
+JavaScript APIのnodeはCoreの`{tag, props, children}`形状を維持する。
 
 `obj[key]`の`key`は式であり、対象、keyの順にそれぞれ一度だけ評価する。
 非負の安全な整数`0`はtag、正整数`n`は`children[n - 1]`、stringは`props[key]`を
-取得する。数値`0`と文字列`"0"`は別である。`obj.name`は`props["name"]`を取得するが、
-`tag`・`props`・`children`は既存互換のためnode自身のmemberを返す。
-同名のpropertyは`obj["tag"]`などで取得する。node以外へのドット参照は従来どおり
+取得する。数値`0`と文字列`"0"`は別である。`obj.name`は`props["name"]`を取得し、
+`tag`・`props`・`children`も同名propertyを参照する。予約memberは設けない。node以外へのドット参照は従来どおり
 自身のmemberのみを参照し、添字参照は`TypeError`とする。
 
 パート参照は文書Morphionの取得関数と同じ値とcopy・検証を提供する。存在しない指数・
 propertyは`RangeError`、負数・小数・安全整数範囲外の数値やstring以外のkeyは
-`TypeError`とする。予約memberを除くnodeのドット参照も同様である。prototype chainは
+`TypeError`とする。nodeのドット参照も同様である。prototype chainは
 検索しない。`obj[]`、不足する`]`、複数keyや末尾commaは構文エラーとし、次token
 またはEOFを指す。括弧内では改行・line commentを許す。添字とドット・callは同じ優先順位で
 左から連結できる。静的取得ではmemberと同様に`EvaluationRequired`とする。
@@ -182,7 +199,7 @@ else {
 属性・object key・member・class 名では引き続き使用できる。
 既存 examples・tests・README での同名 identifier の使用はない。
 
-for は完了した各反復の block の値を配列にして返す。反復ゼロなら空配列で、break した反復は追加しない。
+for は完了した各反復の block の値をpropsなしList nodeにして返す。反復ゼロなら空Listで、break した反復は追加しない。
 while/do-until の値は null。block/source の最後が式ならその値、空または最後が宣言・代入なら null。
 
 let は可変 binding を作る。各 block は lexical scope を持ち、同一 scope の重複宣言はエラー、
@@ -191,16 +208,17 @@ let は可変 binding を作る。各 block は lexical scope を持ち、同一
 return は最も内側の関数を、break は最も内側の loop を抜ける。関数外の return、loop 外の break は拒否する。
 
 node body は式ごとに child を一つ追加する。宣言・代入は child を追加しない。
-`...expression` は配列を一段だけ展開し、配列以外はエラー。通常の配列・object は単一の child として保持する。
+`...expression`はpropsなしListのchildrenを一段だけ展開し、それ以外はエラー。
+展開しないnode・mapは単一のchildとして保持する。
 null は値モデルに保持し、HTML/SVG renderer は出力しない。
 
 ```matra
-let (rows = for item in [1, 2] { li { item } })
+let (rows = for item in ["List", 1, 2] { li { item } })
 ul { ...rows }
 let label = if (true) { "yes" } else { "no" }
 ```
 
-受理例: `let x = 1`、`if ready {}`、`for (x in [1, 2]) { x }`。
+受理例: `let x = 1`、`if ready {}`、`for (x in ["List", 1, 2]) { x }`。
 拒否例: 条件を次行へ続ける `if x +`、`let (x = 1`、`f 1`、node 外の `...items`、
 `p { "a" "b" }`、body のない属性指定 `p(href="/")`。
 `if ready {}` の ready は変数参照であり、node 構築とは解釈しない。
@@ -347,6 +365,12 @@ host の値と scope は instance の寿命まで保持する。長時間の実�
 メンバー参照は自身の property のみを許可し、prototype chain は参照しない。
 添字参照は`binary`に演算子`"["`、対象、keyを渡す。既存helperのsignatureとnative ABIは
 変更しないが、この演算子を使う生成Wasmには対応するhostが必要である。
+
+内部の`array` bufferは引数列・node bodyのchildren列に使う。`unary("node", buffer)`は
+全要素の評価後にheadを検証して括弧nodeを確定し、`unary("List", buffer)`はforの結果を
+Listにする。`length`はpropsなしListを受理し、`item`はその0始まりのchild位置または内部引数
+bufferを参照する。`spread`はListのchildrenを内部bufferへ追加する。helperのsignatureと
+native ABIは維持するが、新operatorには対応hostが必要である。
 
 ## v0.3 の対象外
 

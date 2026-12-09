@@ -485,7 +485,9 @@ impl<'a> Writer<'a> {
                 self.branch(0x0c, 0);
                 self.end();
                 self.end();
+                self.string("List");
                 self.get(results);
+                self.call("unary");
             }
             Expr::Literal(value) => self.literal(value),
             Expr::Reference(name) => {
@@ -493,7 +495,11 @@ impl<'a> Writer<'a> {
                 self.string(name);
                 self.call("get");
             }
-            Expr::Array(items) => self.array(items)?,
+            Expr::Array(items) => {
+                self.string("node");
+                self.array(items)?;
+                self.call("unary");
+            }
             Expr::Object(items) => self.object(items)?,
             Expr::Member(value, name) => {
                 self.expression(value)?;

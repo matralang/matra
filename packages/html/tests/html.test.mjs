@@ -49,8 +49,10 @@ describe("@matra/html", () => {
     assert.match(html, /<label for="phone">電話番号 <span>任意<\/span><\/label>/)
   })
 
-  it("recursively renders child arrays without changing document values", () => {
-    const ast = parseStaticDocument('div { ["<", [span { "A & B" }, null, []], {value: 1}] }')
+  it("recursively renders child Lists without changing document values", () => {
+    const ast = parseStaticDocument(
+      'div { ["List", "<", ["List", span { "A & B" }, null, ["List"]], {value: 1}] }',
+    )
     const before = structuredClone(ast)
     assert.equal(toHTML(ast), "<div>&lt;<span>A &amp; B</span>{&quot;value&quot;:1}</div>")
     assert.deepEqual(ast, before)
@@ -60,13 +62,29 @@ describe("@matra/html", () => {
     )
   })
 
-  it("treats nested arrays like spread children in pretty output and scripts", () => {
-    const nested = parseStaticDocument('div { [[p { "one" }], p { "two" }] }')
+  it("treats nested Lists like spread children in pretty output and scripts", () => {
+    const nested = parseStaticDocument('div { ["List", ["List", p { "one" }], p { "two" }] }')
     const spread = parseStaticDocument('div { p { "one" }; p { "two" } }')
     assert.equal(toHTML(nested, { pretty: true }), toHTML(spread, { pretty: true }))
     assert.equal(
-      toHTML(parseStaticDocument('script { [["if (a < b) "], "run()"] }')),
+      toHTML(parseStaticDocument('script { ["List", ["List", "if (a < b) "], "run()"] }')),
       "<script>if (a < b) run()</script>",
+    )
+  })
+
+  it("renders root Lists and scalar attribute Lists and rejects List props", () => {
+    assert.equal(
+      toHTML(parseStaticDocument('["List", p { "one" }, p { "two" }]')),
+      "<p>one</p><p>two</p>",
+    )
+    assert.equal(
+      toHTML(parseStaticDocument('p(class=["List", "a", "b"]) {}')),
+      '<p class="a b"></p>',
+    )
+    assert.throws(() => toHTML(parseStaticDocument("List(a=1) {}")), /props-free List/)
+    assert.throws(
+      () => toHTML(parseStaticDocument('p(class=["List", p {}]) {}')),
+      /scalar children/,
     )
   })
 

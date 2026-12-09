@@ -89,20 +89,20 @@ logical document path used for diagnostics and relative links. `layouts` and
 `components` map names to `{ source, document? }` objects.
 
 When templates and layouts do not use `site.documents`, set
-`includeDocumentsInTemplates: false` to pass them an empty array and avoid copying
+`includeDocumentsInTemplates: false` to pass them an empty List and avoid copying
 the full document list during rendering. The default is `true`. Markdown conversion,
 link validation, page data and content, routes, and output management are unaffected.
 
 Both APIs support layouts, assets, a base path, and reusable Matra components.
 Matra components are defined as `fn Name(props, children) { ... }` and return
-one document node. Use `Name(props)` or `Name(props, [])` when there are no children. See the
+one document node. Use `Name(props)` or `Name(props, List())` when there are no children. See the
 [site-generation contract](https://github.com/matralang/matra/blob/main/spec/site-generation.md)
 for the complete configuration schema, input rules, component behavior, and
 output guarantees.
 
-HTML output recursively flattens child arrays, so arrays returned by conditional expressions do not need `...`.
-An `if` branch returns only its last expression, so group multiple elements in an array.
-The document value retains its array structure, but child arrays previously rendered as JSON produce different HTML.
+HTML output recursively flattens props-free List children, so List values returned by conditional expressions do not need `...`.
+An `if` branch returns only its last expression, so group multiple elements in `["List", ...elements]`.
+The document value retains its List nodes. Lists with props are rejected by the HTML renderer.
 
 ## Markdown and blog outputs
 
@@ -128,6 +128,9 @@ preserve the previous output. A manifest tracks generated files so obsolete
 generated files can be removed on a later successful build without deleting
 untracked files. Input symlinks and paths outside the project root are
 rejected.
+
+JavaScript/YAML arrays in template `page` and `site` data are converted recursively to List nodes.
+This includes `page.content` and `site.documents`; use `length(list)` for their size.
 
 ## License
 

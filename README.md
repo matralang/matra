@@ -5,6 +5,9 @@
 Matra is maintained as a pnpm workspace monorepo. Published packages keep the
 `@matra/*` scope.
 
+Morphion node construction and JSON interchange now use `[head, ...children]`;
+sequences use List nodes. See the [migration guide](spec/morphion-migration.md).
+
 ## Specification
 
 - [Matra Language White Paper v0.3](spec/whitepaper-v0.3.md) — design, document model,
@@ -191,7 +194,7 @@ await generateSite({
   pages: [{
     kind: "matra",
     route: "/",
-    source: 'Card({ title: page.data.title }, [p { page.data.body }])',
+    source: 'Card({ title: page.data.title }, ["List", p { page.data.body }])',
     data: { title: "Heading", body: "Body" },
   }],
 })

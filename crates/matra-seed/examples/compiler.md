@@ -8270,6 +8270,28 @@ fn markup_emit_text(source: bytes, data: bytes, code: bytes, state: [i32], start
   return document_ins(code, state, 16, 0)
 }
 
+// native profileではstring literalを値にできないため、operatorのJSONをdata bufferへ出力する。
+fn document_value_operator(data: bytes, code: bytes, state: [i32], list: i32) -> i32 {
+  let position = array_get(state, 20)
+  byte_set(data, position, 34)
+  if (list == 1) {
+    byte_set(data, position + 1, 76)
+    byte_set(data, position + 2, 105)
+    byte_set(data, position + 3, 115)
+    byte_set(data, position + 4, 116)
+  } else {
+    byte_set(data, position + 1, 110)
+    byte_set(data, position + 2, 111)
+    byte_set(data, position + 3, 100)
+    byte_set(data, position + 4, 101)
+  }
+  byte_set(data, position + 5, 34)
+  array_set(state, 20, position + 6)
+  let ignored = document_ins(code, state, 65, position)
+  ignored = document_ins(code, state, 65, 6)
+  return document_ins(code, state, 16, 0)
+}
+
 fn document_emit_expression(source: bytes, data: bytes, code: bytes, state: [i32], nodes: [i32], node: i32) -> i32 {
   let kind = document_get(nodes, node, 0)
   let a = document_get(nodes, node, 1)
@@ -8290,7 +8312,9 @@ fn document_emit_expression(source: bytes, data: bytes, code: bytes, state: [i32
     return document_ins(code, state, 16, 4)
   }
   if (kind == 3) {
-    return document_emit_list(source, data, code, state, nodes, a, 0)
+    ignored = document_value_operator(data, code, state, 0)
+    ignored = document_emit_list(source, data, code, state, nodes, a, 0)
+    return document_ins(code, state, 16, 10)
   }
   if (kind == 4) {
     return document_emit_list(source, data, code, state, nodes, a, 1)
@@ -8445,7 +8469,9 @@ fn document_emit_expression(source: bytes, data: bytes, code: bytes, state: [i32
     let argument_48 = array_get(state, 17)
     array_set(state, 17, argument_48 - 2)
     array_set(state, 18, outer_break)
-    return document_ins(code, state, 32, results)
+    ignored = document_value_operator(data, code, state, 1)
+    ignored = document_ins(code, state, 32, results)
+    return document_ins(code, state, 16, 10)
   }
   if (kind >= 12) {
     let condition = a

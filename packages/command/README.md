@@ -7,17 +7,21 @@ execution plans. Parsing and planning are side-effect free. A local process is
 started only after the plan has passed an explicit capability policy and the
 caller invokes `executePlan()`.
 
+Matra sequence props such as `args`, `requires`, and capability paths accept props-free List nodes.
+The JavaScript API also accepts arrays. Lists in `stdin` are converted recursively to JSON arrays
+when constructing the execution plan; other unevaluated nodes are rejected.
+
 ```matra
 command(
   program="python",
-  args=["scripts/solve.py", "--format", "json"],
+  args=["List", "scripts/solve.py", "--format", "json"],
   stdin={problem: 42},
   stdout="json",
   bind="solution",
   timeout=30000,
   capabilities={
-    read: ["./data"],
-    write: ["./out"],
+    read: ["List", "./data"],
+    write: ["List", "./out"],
     network: false
   }
 ) {}

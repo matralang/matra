@@ -4,9 +4,10 @@
 
 ## Status and compatibility
 
-The future node representation and Matra Program direction are described in
-the [Morphion value contract](./morphion-values.md#future-node-representation-and-matra-program).
-That direction is not implemented and does not yet replace the current grammar below.
+The document profile now applies the node construction and List representation in the
+[Morphion value contract](./morphion-values.md#future-node-representation-and-matra-program).
+This is a breaking v0.x change; the native compiler-source profile is unchanged.
+See the [migration guide](./morphion-migration.md).
 
 This is the finalized v0.3 grammar specification for both general `.matra` programs and compiler source.
 Its rules and shared tests define conformance. Compatibility with old source is not guaranteed.
@@ -63,6 +64,7 @@ iteration = identifier, "in", expression ;
 do-until = "do", block, "until", "(", expression, ")" ;
 call = expression, "(", [ expression, { ",", expression } ], ")" ;
 part = expression, "[", expression, "]" ;
+node-literal = "[", [ expression, { ",", expression } ], "]" ;
 node = identifier, { ( "." | "#" ), identifier }, [ "(", node-attributes, ")" ], block ;
 node-item = statement | "...", expression ;
 ```
@@ -130,29 +132,46 @@ relational comparisons `<`/`<=`/`>`/`>=`, equality `==`/`!=`, `&&`, then `||`.
 Binary operators of equal precedence associate to the left. `&&` and `||` short-circuit.
 Number literals exclude their sign; negative values parse as prefix `-` expressions.
 
+### Morphion node construction
+
+`[...]` constructs a node, not a value array. Its elements are ordinary expressions,
+evaluated left to right exactly once. All elements finish before validating the head;
+an evaluation failure skips subsequent elements. The head is a nonempty string tag or
+a plain object with exactly one nonempty tag key whose value is a plain props object.
+`["p", "Hello"]` and `[{p: {class: "lead"}}, "Hello"]` are accepted.
+`[]`, `[1, 2]`, `[["p"], "x"]`, `[{}]`, `[{a: {}, b: {}}]`, and `[{p: 1}]`
+throw `TypeError` during evaluation. Invalid heads have no syntax diagnostic offset.
+Commas are required, trailing commas are rejected, and whitespace, newlines and
+line comments follow the existing delimiter rules. Missing delimiters point at the next token or EOF.
+
+`node-literal = "[", [ expression, { ",", expression } ], "]" ;`
+
+`List(...)` and `Rational(...)` are ordinary, shadowable built-in functions constructing
+props-free nodes with those tags. They do not evaluate mathematics. `List { ... }` uses
+ordinary node syntax. `List()` constructs an empty List. `length(list)` returns the child
+count of a props-free List; `for` and child spread require a props-free List as well.
+All other inputs, including Lists with props, throw `TypeError`. Built-ins are available
+in explicit evaluation and the Wasm host; static extraction does not execute calls.
+
 ### Document node part access
 
 In the document profile of ordinary Matra Programs, `obj[key]` and `obj.name`
 access parts of a document node. The native compiler-source profile is unchanged.
-This is a compatible v0.x extension except that an ordinary object with the
-same shape as a node is also treated as a node, potentially changing the meaning
-of previously accessible non-reserved members on that object. As in Core, a
-node has a string `tag`, object `props`, and array `children`. Values inside
-arrays and maps are not converted to nodes in advance.
+This is a breaking v0.x change: every dot member on a node denotes a string address.
+Nodes retain the Core object shape `{tag, props, children}` in JavaScript.
 
 The `key` in `obj[key]` is an expression; evaluate the target and then the key
 exactly once each. Non-negative safe integer `0` gets the tag, positive integer
 `n` gets `children[n - 1]`, and a string gets `props[key]`. Numeric `0` and
-string `"0"` differ. `obj.name` gets `props["name"]`, except that `tag`,
-`props`, and `children` retain their existing node-member meaning. Access
-properties with those names using `obj["tag"]` and so on. Dot access on
+string `"0"` differ. `obj.name` gets `props["name"]`, including `tag`,
+`props`, and `children`; these names are no longer reserved node members. Dot access on
 non-nodes retains the existing own-member-only behavior; index access on
 non-nodes throws `TypeError`.
 
 Part access provides the same values, copying, and validation as the document
 Morphion lookup function. Missing exponents or properties throw `RangeError`;
 negative, fractional, unsafe numeric keys or keys other than numbers and strings
-throw `TypeError`. Non-reserved dot access on nodes follows the same rules.
+throw `TypeError`. Dot access on nodes follows the same rules.
 The prototype chain is not searched. `obj[]`, a missing `]`, multiple keys, and
 a trailing comma are syntax errors at the next token or EOF. Newlines and line
 comments are permitted inside brackets. Index, dot, and call have the same
@@ -191,7 +210,7 @@ as a variable, function, parameter, or node tag; rename these identifiers.
 Attribute, object key, member, and class names may still use it.
 Existing examples, tests, and READMEs do not use this identifier.
 
-For returns an array of completed iteration block values. Zero iterations yield an empty array;
+For returns a props-free List node of completed iteration block values. Zero iterations yield an empty List;
 an iteration exited by break contributes no value. While/do-until return null.
 A block/source returns its final expression's value, or null when empty or ending in a declaration/assignment.
 
@@ -202,16 +221,17 @@ Return exits the innermost function; break exits the innermost loop. Return outs
 are rejected.
 
 Each node-body expression adds exactly one child. Declarations and assignments add none.
-`...expression` expands an array by one level and rejects non-arrays. Ordinary arrays/objects remain single children.
+`...expression` expands the children of a props-free List by one level and rejects other values.
+Nodes and maps without spread remain single children.
 Null is retained in the value model and produces no output in HTML/SVG renderers.
 
 ```matra
-let (rows = for item in [1, 2] { li { item } })
+let (rows = for item in ["List", 1, 2] { li { item } })
 ul { ...rows }
 let label = if (true) { "yes" } else { "no" }
 ```
 
-Accepted: `let x = 1`, `if ready {}`, `for (x in [1, 2]) { x }`.
+Accepted: `let x = 1`, `if ready {}`, `for (x in ["List", 1, 2]) { x }`.
 Rejected: a condition continued after `if x +` on the next line, `let (x = 1`, `f 1`, `...items` outside a node,
 `p { "a" "b" }`, and attributes without a body, such as `p(href="/")`.
 In `if ready {}`, ready is a variable reference, not a node constructor.
@@ -363,6 +383,13 @@ Member access only reads own properties, never the prototype chain.
 Index access passes operator `"["`, the target, and the key to `binary`.
 Existing helper signatures and the native ABI are unchanged, but generated Wasm
 using this operator requires a supporting host.
+
+Internal `array` buffers still hold arguments and node-body children. `unary("node", buffer)`
+validates and finalizes a bracket node after all elements have been evaluated;
+`unary("List", buffer)` finalizes a for-result List. `length` requires a props-free List,
+`item` reads its zero-based child slot or an internal argument buffer, and `spread`
+appends List children to an internal buffer. Helper signatures and native ABI stay unchanged;
+these new operators require a supporting host.
 
 ## Outside v0.3
 

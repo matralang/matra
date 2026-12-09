@@ -89,10 +89,10 @@ The document data model describes one root node. Each node has three components:
 }
 ```
 
-The exchange representation, **MatraJSON**, encodes the same node as a fixed three-element array:
+The exchange representation, **MatraJSON**, encodes the same node as `[head, ...children]`:
 
 ```json
-["p", { "class": "lead" }, ["Hello", 0]]
+[{"p": {"class": "lead"}}, "Hello", 0]
 ```
 
 The tag is a string, properties are a map, and children are a list, unlike historical
@@ -102,7 +102,7 @@ numbers, and cycles are not document values. Functions exposed through JavaScrip
 cannot simply be emitted as document output.
 
 `astToMatraJSON()` and `matraJSONToAST()` connect the document AST and exchange representation.
-To preserve data arrays that resemble three-element nodes, follow the wrapping rules in the
+Empty props use a string head, and sequences use `["List", ...elements]`. See the
 [Data Model](./data-model.md#matrajson).
 Source positions are parsing metadata, excluded from document equality and MatraJSON.
 
@@ -153,7 +153,7 @@ fn double(n) { return n * 2 }
 article.card(lang="ja") {
   <h1>Matra</h1>
   ul {
-    ...for (n in [1, 2, 3]) { li { double(n) } }
+    ...for (n in ["List", 1, 2, 3]) { li { double(n) } }
   }
 }
 ```

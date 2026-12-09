@@ -17,10 +17,10 @@ const component = (source, document = "components/Card.matra") =>
 const card = "fn Card(props, children) { article { h2 { props.title }; ...children } }"
 
 test("raw Matra programs compile without Markdown and use globals and component bundles", async () => {
-  const bundle = await buildMatraProgram('Card({ title: page.title }, [p { "Body" }])', {
+  const bundle = await buildMatraProgram('Card({ title: page.title }, ["List", p { "Body" }])', {
     document: "pages/raw.matra",
   })
-  assert.equal(bundle.entry.source, 'Card({ title: page.title }, [p { "Body" }])')
+  assert.equal(bundle.entry.source, 'Card({ title: page.title }, ["List", p { "Body" }])')
   assert.equal(bundle.entry.line, 1)
   assert.deepEqual(bundle.values, [])
   assert.deepEqual(
@@ -62,7 +62,7 @@ test("component bundles survive JSON round trips and compose with props and chil
     ),
   ])
   const bundle = await page(
-    'main { Panel({ title: page.title }, [p { "Body" }, a(href="/guide/") { "Guide" }]); Card({ title: "Empty" }, []) }',
+    'main { Panel({ title: page.title }, ["List", p { "Body" }, a(href="/guide/") { "Guide" }]); Card({ title: "Empty" }, ["List"]) }',
   )
   const options = {
     components: JSON.parse(JSON.stringify(components)),
@@ -108,7 +108,7 @@ main {
 }`)
   const result = await runLiterate(bundle, {
     components: [definition],
-    globals: { page: { title: "Title", extra: ["extra"] } },
+    globals: { page: { title: "Title", extra: { tag: "List", props: {}, children: ["extra"] } } },
   })
   assert.deepEqual(result, {
     tag: "main",
@@ -174,7 +174,7 @@ test("component node calls compose, ignore local shadowing, and diagnose cycles"
 test("component node attributes and children evaluate before the call in source order", async () => {
   const definition = await component("fn Card(props, children) { article { props; ...children } }")
   const bundle = await page(
-    'Card(first=mark("attribute") second=mark("attribute2")) { mark("child"); ...[mark("spread")] }',
+    'Card(first=mark("attribute") second=mark("attribute2")) { mark("child"); ...["List", mark("spread")] }',
   )
   const calls = []
   assert.deepEqual(
@@ -202,7 +202,7 @@ test("component node attributes and children evaluate before the call in source 
   })
 })
 
-test("omitted component children default to an empty array, including nested calls", async () => {
+test("omitted component children default to an empty List, including nested calls", async () => {
   const components = await Promise.all([
     component(card),
     component(
@@ -210,7 +210,9 @@ test("omitted component children default to an empty array, including nested cal
       "components/Panel.matra",
     ),
   ])
-  const bundle = await page('main { Panel({ title: "Nested" }); Card({ title: "Explicit" }, []) }')
+  const bundle = await page(
+    'main { Panel({ title: "Nested" }); Card({ title: "Explicit" }, ["List"]) }',
+  )
   const result = await runLiterate(bundle, { components })
   assert.deepEqual(result, {
     tag: "main",
@@ -238,7 +240,9 @@ test("components support ordinary helper functions and fresh local variables", a
 }`,
     "components/Counter.matra",
   )
-  const bundle = await page('main { Counter({ label: "A" }, []); Counter({ label: "B" }, []) }')
+  const bundle = await page(
+    'main { Counter({ label: "A" }, ["List"]); Counter({ label: "B" }, ["List"]) }',
+  )
   assert.deepEqual(await runLiterate(bundle, { components: [counter] }), {
     tag: "main",
     props: {},
@@ -281,12 +285,12 @@ test("component calls validate arity, props, children, and the node result", asy
   for (const call of [
     "Card()",
     "Card(null)",
-    "Card([])",
+    'Card(["List"])',
     "Card(1)",
-    "Card({ title: 1 }, [], 3)",
-    "Card(null, [])",
-    "Card([], [])",
-    "Card(1, [])",
+    'Card({ title: 1 }, ["List"], 3)',
+    'Card(null, ["List"])',
+    'Card(["List"], ["List"])',
+    'Card(1, ["List"])',
     "Card({}, null)",
     "Card({}, {})",
   ]) {
@@ -297,13 +301,14 @@ test("component calls validate arity, props, children, and the node result", asy
       return true
     })
   }
-  for (const result of ['"text"', "[]", "null", "1", '{ tag: "p", props: null, children: [] }']) {
+  for (const result of ['"text"', "null", "1", '{ tag: "p", props: null, children: null }']) {
     const invalid = await component(`fn Card(props, children) { ${result} }`)
-    await assert.rejects(runLiterate(await page("Card({}, [])"), { components: [invalid] }), {
+    await assert.rejects(runLiterate(await page('Card({}, ["List"])'), { components: [invalid] }), {
       code: "COMPONENT_RESULT",
     })
   }
-  const bundle = await page("fn helper() { 1 }\nCard({ callback: helper }, [])")
+  const bundle = await page(`fn helper() { 1 }
+Card({ callback: helper }, ["List"])`)
   await assert.rejects(runLiterate(bundle, { components: [definition] }), {
     code: "COMPONENT_VALUE",
   })
@@ -311,7 +316,7 @@ test("component calls validate arity, props, children, and the node result", asy
 
 test("component names cannot collide with components, globals, value modules, or local declarations", async () => {
   const definition = await component(card)
-  const bundle = await page('Card({ title: "Title" }, [])')
+  const bundle = await page('Card({ title: "Title" }, ["List"])')
   const lower = await component("fn card(props, children) { p {} }", "components/other.matra")
   await assert.rejects(runLiterate(bundle, { components: [definition, lower] }), {
     code: "COMPONENT_COLLISION",
@@ -346,10 +351,14 @@ test("components cannot implicitly access caller globals, value modules, or loca
   for (const name of ["page", "site", "secret"]) {
     const definition = await component(`fn Card(props, children) { p { ${name}.title } }`)
     await assert.rejects(
-      runLiterate(await page('let secret = { title: "local" }\nCard({}, [])'), {
-        components: [definition],
-        globals: { page: { title: "page" }, site: { title: "site" } },
-      }),
+      runLiterate(
+        await page(`let secret = { title: "local" }
+Card({}, ["List"])`),
+        {
+          components: [definition],
+          globals: { page: { title: "page" }, site: { title: "site" } },
+        },
+      ),
       error => {
         assert.equal(error.code, "COMPONENT_RUNTIME")
         assert.equal(error.document, "components/Card.matra")
@@ -367,7 +376,7 @@ test("components cannot implicitly access caller globals, value modules, or loca
 test("component cycles and nested failures preserve the originating document and call chain", async () => {
   const recursive = await component("fn Card(props, children) { Card(props, children) }")
   await assert.rejects(
-    runLiterate(await page("Card({}, [])"), { components: [recursive] }),
+    runLiterate(await page('Card({}, ["List"])'), { components: [recursive] }),
     error => {
       assert.equal(error.code, "COMPONENT_CYCLE")
       assert.match(error.message, /Card -> Card/)
@@ -380,7 +389,7 @@ test("component cycles and nested failures preserve the originating document and
   )
   const indirect = await component("fn Card(props, children) { Panel(props, children) }")
   await assert.rejects(
-    runLiterate(await page("Card({}, [])"), { components: [indirect, panel] }),
+    runLiterate(await page('Card({}, ["List"])'), { components: [indirect, panel] }),
     error => {
       assert.equal(error.code, "COMPONENT_CYCLE")
       assert.match(error.message, /Card -> Panel -> Card/)
@@ -389,7 +398,7 @@ test("component cycles and nested failures preserve the originating document and
   )
   const invalid = await component("fn Card(props, children) { p { props.missing } }")
   await assert.rejects(
-    runLiterate(await page("Panel({}, [])"), { components: [invalid, panel] }),
+    runLiterate(await page('Panel({}, ["List"])'), { components: [invalid, panel] }),
     error => {
       assert.equal(error.document, "components/Card.matra")
       assert.match(error.message, /Panel -> Card/)

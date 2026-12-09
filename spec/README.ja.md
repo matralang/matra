@@ -7,7 +7,7 @@ Matraはルート付きツリーを記述する、ドメイン非依存の記法
 
 **MUST**、**MUST NOT**、**SHOULD**、**MAY**は規範的な要件を表します。
 
-現行のソース文法は v0.3 です。Data Model／AST の v0.2 は文書値の表現を扱い、
+現行のソース文法は v0.3 です。Data Model／AST の v0.3 は文書値の表現を扱い、
 旧 Parser 契約は歴史的資料です。構文と評価は文法仕様を正本とします。
 
 ## 仕様書
@@ -17,7 +17,8 @@ Matraはルート付きツリーを記述する、ドメイン非依存の記法
 3. [Grammar v0.3](./grammar.ja.md) — `.matra` の標準ソース文法、parse と評価の契約
 4. [Parser v0.2（歴史的資料）](./parser.ja.md) — 旧 parse interface、出力、mode、error
 5. [Matra Program](./program.ja.md) — WebAssembly向け実行profileのdraft
-6. [Morphion値の契約](./morphion-values.ja.md) — 文書・数式Morphionを扱う将来の値APIの契約
+6. [Morphion値の契約](./morphion-values.ja.md) — node表現と文書・数式の値契約。
+   [nodeの移行ガイド](./morphion-migration.ja.md)
 
 英語文書は`name.md`、対応する日本語文書は`name.ja.md`とします。両言語版の
 規範的な意味は同一です。

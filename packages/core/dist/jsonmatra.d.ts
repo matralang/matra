@@ -1,6 +1,6 @@
 import type { SourcePosition } from "./ast/types.js";
 import { type MatraRawSource } from "./template.js";
-export type JSONMatraPrimitive = string | number | boolean | null | bigint | undefined;
+export type JSONMatraPrimitive = string | number | boolean | null;
 export type MatraDocumentSource = {
     kind: "MatraDocumentSource";
     source: string;

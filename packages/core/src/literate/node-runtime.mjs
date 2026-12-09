@@ -131,5 +131,9 @@ export function createNodeRuntime({ root, args = [], stdout = process.stdout }) 
 
 export async function instantiatePortable(bytes, options) {
   const runtime = createNodeRuntime(options)
-  return instantiateMatra(bytes, { globals: { runtime } })
+  return instantiateMatra(bytes, {
+    globals: {
+      runtime: { ...runtime, args: { tag: "List", props: {}, children: [...runtime.args] } },
+    },
+  })
 }

@@ -1,0 +1,37 @@
+# Morphion node migration
+
+[日本語](./morphion-migration.ja.md) | [Data model](./data-model.md)
+
+This is a breaking v0.x change for ordinary Matra Programs and MatraJSON.
+The native compiler-source profile, expression MorphionForm, and existing
+`astToMorphion()` / `morphionToAST()` term-array formats are unchanged.
+
+| Before | After |
+| --- | --- |
+| `[1, 2]` as a sequence | `["List", 1, 2]` or `List(1, 2)` |
+| `[]` as an empty sequence | `["List"]` or `List()` |
+| `node.tag` for the tag | `node[0]` |
+| `node.props.name` | `node.name` or `node["name"]` |
+| `node.children` for iteration | Keep the List value, or construct one explicitly |
+| `["p", {"class": "lead"}, ["Hello"]]` in JSON | `[{"p": {"class": "lead"}}, "Hello"]` |
+
+Dot names `tag`, `props`, and `children` now address same-named props.
+`for`, child spread, and `length(list)` require a props-free List. A for expression
+returns a List, including when no iterations complete. Host functions returning
+JavaScript arrays must explicitly return List nodes to participate in these operations.
+`List` and `Rational` are ordinary shadowable constructors, not math evaluation.
+
+Affected repository surfaces include `spec/fixtures/grammar.json`, Core parser,
+conversion and browser tests, Rust seed document tests, bootstrap conformance,
+`crates/matra-seed/examples/document.matra`, literate and CLI document examples,
+and the root/Core READMEs. Historical archives and native array type syntax
+such as `[i32]` are not migrated. The JavaScript AST stays `{tag, props, children}`.
+
+Existing MathJSON APIs still accept MathJSON values from JavaScript value modules or math declarations.
+A bracket expression such as `["Add", "x", "x"]` now constructs a Matra node and is rejected
+by those APIs; it is not implicitly converted to MathJSON.
+
+`normalizeMatra({tag: "p"})` now remains an ordinary map. Construct an empty node with
+`["p"]` or the complete JavaScript AST `{tag: "p", props: {}, children: []}`.
+Values must be finite JSON data: undefined, bigint, functions, symbols, cycles, sparse arrays,
+and non-plain maps are rejected rather than repaired or silently omitted.

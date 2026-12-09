@@ -36,17 +36,24 @@ export function toHTML(ast: MatraAST | MatraASTChild[], options: HTMLOptions = {
 
 function flattenChildren(children: MatraASTChild[], result: MatraASTChild[] = []): MatraASTChild[] {
   for (const child of children) {
-    if (Array.isArray(child)) flattenChildren(child, result)
+    if (isList(child)) flattenChildren(child.children, result)
+    else if (Array.isArray(child)) flattenChildren(child, result)
     else result.push(child)
   }
   return result
+}
+
+function isList(value: MatraASTChild): value is MatraAST {
+  if (!isMatraAST(value) || value.tag !== "List") return false
+  if (Object.keys(value.props).length) throw new TypeError("HTML requires a props-free List")
+  return true
 }
 
 function renderNode(node: MatraAST, options: HTMLOptions, depth = 0): string {
   const { tag, props } = node
   const children = flattenChildren(node.children)
   const indentation = options.pretty ? "  ".repeat(depth) : ""
-  if (tag === (options.rootTag ?? "$root")) {
+  if (isList(node) || tag === (options.rootTag ?? "$root")) {
     return children
       .map(child => renderChild(child, options, depth))
       .join(options.pretty ? "\n" : "")
@@ -86,6 +93,11 @@ function renderProps(props: MatraProps, options: HTMLOptions): string {
   return Object.entries(props)
     .filter(([, value]) => value !== null && value !== false)
     .map(([key, value]) => {
+      if (isList(value)) {
+        if (value.children.some(child => child !== null && typeof child === "object"))
+          throw new TypeError(`HTML attribute List requires scalar children: ${key}`)
+        value = value.children as import("@matra/core").MatraValue[]
+      }
       if (isMatraAST(value)) {
         throw new TypeError(`Unresolved expression in HTML attribute: ${key}`)
       }

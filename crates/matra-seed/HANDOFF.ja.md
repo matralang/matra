@@ -12,6 +12,19 @@
 | byte equality | Stage 2/3のWasmが完全一致 | 同上 |
 | 回帰検証 | Rust 8件、Node 38件、lint成功 | `pnpm run test:seed && pnpm run lint` |
 
+## 2026-12-10 Morphion node表現
+
+文書profileのnode構築とfor結果を、既存host helperの`unary`で確定する。
+最初の失敗層はRust seedのnative loweringで、最小再現は
+`module x; fn f() -> i32 { let name = "node"; return 0 }`のstring literalだった。
+native profileはstring値を受理しないため、新たな文法やfallbackは追加せず、既存の
+JSON literal出力と同様にdata bufferへoperator文字列を出力する処理にした。
+生成物の編集や固定メモリ番地は使用せず、data cursorから配置する。
+
+Stage 2/3の生成Wasmはbyte-identical。各Stageの共通235文書例・16native例と
+portable入出力例を検証した。文書headの重複object keyは通常のlast-key-wins評価後に
+検証し、Rustの静的取得でも同じ結果になるようにした。
+
 ## 2026-10-22 XML-style markup
 
 文書 profile に XML-style markup を追加し、既存 node AST と値 ABI に正規化した。

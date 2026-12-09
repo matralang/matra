@@ -1,6 +1,12 @@
 /** 標準文法の parser と、静的取得・明示的実行。 */
 
-import { getDocumentMorphionPart, getMatraMember } from "./ast/node-value.mjs"
+import {
+  documentBuiltins,
+  getDocumentMorphionPart,
+  getMatraMember,
+  listItems,
+  nodeFromItems,
+} from "./ast/node-value.mjs"
 import type { MatraScalar } from "./ast/types.js"
 
 export type MatraExpression =
@@ -97,10 +103,16 @@ export function parseProgram(
   return new ProgramParser(source, readJavaScriptBlock).module()
 }
 export function evaluateStatic(module: MatraModule): StaticValue | undefined {
-  return new Evaluator(true).run(module.statements, new Scope())
+  return new Evaluator(true).run(module.statements, builtinScope())
 }
 export function evaluate(module: MatraModule): StaticValue | undefined {
-  return new Evaluator(false).run(module.statements, new Scope())
+  return new Evaluator(false).run(module.statements, builtinScope())
+}
+
+function builtinScope(): Scope {
+  const builtins = new Scope()
+  for (const [name, value] of Object.entries(documentBuiltins)) builtins.declare(name, value)
+  return new Scope(builtins)
 }
 
 class Evaluator {
@@ -121,8 +133,7 @@ class Evaluator {
         case "spread": {
           if (!children) throw new SyntaxError("Spread is only allowed in a node body")
           const items = this.expression(statement.expression, scope)
-          if (!Array.isArray(items)) throw new TypeError("Spread requires an array")
-          children.push(...items)
+          children.push(...listItems(items))
           break
         }
         case "let":
@@ -171,7 +182,7 @@ class Evaluator {
           throw error
         }
       case "array":
-        return expr.items.map(value => this.expression(value, scope))
+        return nodeFromItems(expr.items.map(value => this.expression(value, scope)))
       case "object":
         return Object.fromEntries(
           expr.entries.map(({ key, value }) => [key, this.expression(value, scope)]),
@@ -246,8 +257,7 @@ class Evaluator {
         )
       case "for": {
         this.dynamic("for")
-        const values = this.expression(expr.iterable, scope)
-        if (!Array.isArray(values)) throw new TypeError("Expected an array")
+        const values = listItems(this.expression(expr.iterable, scope))
         const results = []
         for (const value of values) {
           const local = new Scope(scope)
@@ -259,7 +269,7 @@ class Evaluator {
             throw flow
           }
         }
-        return results
+        return nodeFromItems(["List", ...results])
       }
       case "while":
       case "do": {

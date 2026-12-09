@@ -116,12 +116,12 @@ main {
 - 属性とchildrenは通常のノード構築と同じ順序・規則で評価し、その後に部品へ渡します。
   `Card {}`と`<Card />`は空のpropsとchildrenを渡します。XML風本文では式の補間はなく、
   空白も既存のmarkup規則どおり保持します。
-- `Card({ title: "見出し" }, [p { "本文" }])`のような既存の関数呼び出しも使えます。
-- 第1引数にはpropsのplain objectを必須とし、第2引数にはchildrenの配列を指定できます。
-  第2引数を省略すると空配列になります。`Card({}, [])`も引き続き使えます。
-  引数なし、3引数以上、明示したchildrenが配列でない場合は部品引数エラーです。
+- `Card({ title: "見出し" }, ["List", p { "本文" }])`のような既存の関数呼び出しも使えます。
+- 第1引数にはpropsのplain objectを必須とし、第2引数にはchildrenのpropsなしList nodeを指定できます。
+  第2引数を省略すると空Listになります。`Card({}, List())`も引き続き使えます。
+  引数なし、3引数以上、明示したchildrenがpropsなしListでない場合は部品引数エラーです。
   部品定義のparameter名自体は任意ですが、2つ必要です。
-- 部品は単一の文書ノードを返します。文字列・配列・nullなどの戻り値は診断にします。
+- 部品は単一の文書ノードを返します。文字列・nullなどnode以外の戻り値は診断にします。
   childrenはHTML文字列へ変換せず値として複製し、HTML escapeと`basePath`は最終出力時に適用します。
 - 部品から別の登録済み部品を呼べます。直接・間接の循環呼び出しは呼び出し経路付きの診断にします。
 - 呼び出しごとに独立したスコープを作り、props・childrenを複製します。
@@ -135,6 +135,10 @@ main {
 これは`runLiterate()`で登録された部品に適用するv0.xの破壊的変更です。登録名と同じ名前の
 既存ノードは部品呼び出しになります。登録のない実行経路、Matra Program・compiler sourceの
 文法、AST/data model、compiler ABIは変更しません。Shadow DOMとブラウザの状態管理は含みません。
+
+Matra template境界では、`page`・`site`・`page.content`内のJavaScript/YAML配列を
+再帰的にpropsなしList nodeへ変換します。`site.documents`もListです。要素数は`length(list)`で
+取得します。JavaScriptの設定・hook APIは引き続き配列を使います。
 
 ## JavaScriptからの直接ページ登録
 
@@ -155,7 +159,7 @@ await generateSite({
   pages: products.map(product => ({
     kind: "matra",
     route: `/products/${product.slug}/`,
-    source: "Card({ title: page.data.title }, [p { page.data.description }])",
+    source: "Card({ title: page.data.title }, [\"List\", p { page.data.description }])",
     data: product,
   })),
 })
@@ -190,7 +194,7 @@ layoutは例えば`html { head {}; body { ...page.content } }`という純粋な
   明示的な登録ページだけを公開し、収集文書は自動公開しません。
   重複IDや、収集文書の実パスと登録ソースの論理パスの重複は診断にします。
 - `includeDocumentsInTemplates`はbooleanで、既定値は`true`です。テンプレートとlayoutで
-  `site.documents`を使わない場合、`false`にすると両方に空配列を渡し、描画時の文書一覧のコピーを避けます。
+  `site.documents`を使わない場合、`false`にすると両方に空Listを渡し、描画時の文書一覧のコピーを避けます。
   Markdown変換、ページのdataとcontent、route登録、リンク検証、出力管理は変わりません。
   ファイル方式では`site.includeDocumentsInTemplates`で同じ設定を指定できます。
 - 既定ではMarkdown sourceは本文そのものです。FrontMatterをデータやrouteの指示として解釈せず、
@@ -307,15 +311,15 @@ export async function assets({ root }) {
   未登録ルートは転送せず404です。`directory`形式の既存のHTTP 308は変更しません。
 
 `if`の分岐は最後の値だけを返します。テンプレート内で途中のタグ式を捨てる書き方には警告を出します。
-複数のタグを条件付きで出力するには、分岐で配列を返します。HTML出力時は子の配列を
-再帰的に平坦化するため、`...`は不要です。Matraの文書値では配列の構造を保持します。
-従来JSONとして出力していた子の配列は、平坦化された内容に変わります。
+複数のタグを条件付きで出力するには、分岐でpropsなしListを返します。HTML出力時は
+Listのchildrenを再帰的に平坦化するため、`...`は不要です。文書値ではList nodeを保持し、
+props付きListはHTML rendererが拒否します。
 
 ```matra
 head {
   if (page.data.published) {
-    [link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
-  } else { [] }
+    ["List", link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
+  } else { ["List"] }
 }
 ```
 

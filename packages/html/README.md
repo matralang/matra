@@ -35,8 +35,10 @@ let target = "/docs/"
 
 Quoted `href="target"` remains a string literal. Unquoted markup attribute values are limited to variable references.
 
-HTML output recursively flattens child arrays without changing the Matra document value.
-This changes previous HTML output that rendered child arrays as JSON; attributes and object values are unchanged.
+HTML output recursively flattens props-free List nodes without changing the Matra document value.
+A root List renders as a fragment. Lists with props are rejected. Scalar Lists in attributes
+are joined with spaces; Lists containing nodes or maps are rejected in attributes.
+The JavaScript API continues to accept child arrays.
 
 ```matra
 let title = "Matra"

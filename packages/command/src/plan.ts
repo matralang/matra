@@ -56,7 +56,8 @@ function commandFromNode(node: MatraAST, index: number): CommandSpec {
   if (node.children.length > 0) fail("command does not accept children in protocol v0.1", node)
   for (const [key, value] of Object.entries(node.props)) {
     if (!COMMAND_PROPS.has(key)) fail(`Unknown command prop: ${key}`, node)
-    if (isMatraAST(value)) fail("command props must be evaluated before planning", node)
+    if (isMatraAST(value) && !isList(value))
+      fail("command props must be evaluated before planning", node)
   }
 
   const program = requiredString(node.props.program, "program", node)
@@ -110,7 +111,8 @@ function commandFromNode(node: MatraAST, index: number): CommandSpec {
 function nodejsFromNode(node: MatraAST, index: number): CommandSpec {
   for (const [key, value] of Object.entries(node.props)) {
     if (!NODEJS_PROPS.has(key)) fail(`Unknown nodejs prop: ${key}`, node)
-    if (isMatraAST(value)) fail("nodejs props must be evaluated before planning", node)
+    if (isMatraAST(value) && !isList(value))
+      fail("nodejs props must be evaluated before planning", node)
   }
   if (node.children.length !== 1 || typeof node.children[0] !== "string") {
     fail("nodejs expects exactly one text code block", node)
@@ -278,6 +280,7 @@ function optionalNonNegativeNumber(
 
 function stringArray(value: MatraPropValue | undefined, key: string, node: MatraAST): string[] {
   if (value === undefined) return []
+  if (isList(value)) value = value.children as MatraValue[]
   if (!Array.isArray(value) || !value.every(item => typeof item === "string"))
     fail(`command ${key} must be an array of strings`, node)
   return [...value] as string[]
@@ -306,14 +309,25 @@ function objectValue(
   return value as Record<string, MatraValue>
 }
 
+function isList(value: MatraPropValue | undefined): value is MatraAST {
+  return isMatraAST(value) && value.tag === "List" && Object.keys(value.props).length === 0
+}
+
 function plainValue(
   value: MatraPropValue | undefined,
   key: string,
   node: MatraAST,
 ): MatraValue | undefined {
   if (value === undefined) return undefined
-  if (isMatraAST(value)) fail(`command ${key} must be evaluated before planning`, node)
-  return value
+  function copy(item: MatraPropValue): MatraValue {
+    if (isList(item)) return item.children.map(copy)
+    if (isMatraAST(item)) fail(`command ${key} must be evaluated before planning`, node)
+    if (Array.isArray(item)) return item.map(copy)
+    if (item !== null && typeof item === "object")
+      return Object.fromEntries(Object.entries(item).map(([name, child]) => [name, copy(child)]))
+    return item
+  }
+  return copy(value)
 }
 
 function optionalField<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {

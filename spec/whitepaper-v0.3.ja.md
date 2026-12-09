@@ -86,10 +86,10 @@ parse時点で単一rootを要求しない。
 }
 ```
 
-交換用の**MatraJSON**では、同じnodeを固定長の3要素配列で表す。
+交換用の**MatraJSON**では、同じnodeを`[head, ...children]`で表す。
 
 ```json
-["p", { "class": "lead" }, ["Hello", 0]]
+[{"p": {"class": "lead"}}, "Hello", 0]
 ```
 
 `tag`は文字列、`props`はmap、`children`はlistであり、欠落を`null`にする旧形式とは異なる。
@@ -98,8 +98,8 @@ parse時点で単一rootを要求しない。
 JavaScript連携で使える関数値を、そのまま文書として出力できるわけではない。
 
 `astToMatraJSON()`と`matraJSONToAST()`は文書ASTと交換表現を接続する。
-node形式と同じ3要素の配列をデータとして保持する場合の包み方は
-[Data Model](./data-model.ja.md#matrajson)に従う。
+空propsではstring head、列では`["List", ...elements]`を使う。
+[Data Model](./data-model.ja.md#matrajson)を参照する。
 source positionは構文解析時の付随情報であり、文書の等価性やMatraJSONには含めない。
 
 ### 3.2 文書Morphion
@@ -150,7 +150,7 @@ fn double(n) { return n * 2 }
 article.card(lang="ja") {
   <h1>Matra</h1>
   ul {
-    ...for (n in [1, 2, 3]) { li { double(n) } }
+    ...for (n in ["List", 1, 2, 3]) { li { double(n) } }
   }
 }
 ```

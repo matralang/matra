@@ -87,20 +87,20 @@ console.log(`Generated ${outputs.length} files`)
 指定します。`layouts`と`components`は名前から`{ source, document? }`へのmapです。
 
 テンプレートとlayoutが`site.documents`を使わない場合、
-`includeDocumentsInTemplates: false`を指定すると空配列を渡し、描画時の全文書一覧のコピーを避けます。
+`includeDocumentsInTemplates: false`を指定すると空Listを渡し、描画時の全文書一覧のコピーを避けます。
 既定値は`true`です。Markdown変換、リンク検証、ページのdataとcontent、route、出力管理は変わりません。
 
 両APIはlayout、asset、base path、再利用可能なMatra部品に対応します。
 Matra部品は`fn Name(props, children) { ... }`で定義し、単一の文書nodeを返します。
-子要素なしの呼び出しは`Name(props)`または`Name(props, [])`と書きます。
+子要素なしの呼び出しは`Name(props)`または`Name(props, List())`と書きます。
 markup属性では`<meta name="description" content=page.data.description />`のように
 ページdataのmemberを直接参照できます。
 設定schema、入力規則、部品の動作、出力保証の詳細は
 [サイト生成の契約](../../spec/site-generation.ja.md)を参照してください。
 
-HTML出力では子要素の配列を再帰的に平坦化するため、条件分岐などが返す配列に`...`は不要です。
-`if`の分岐は最後の式の値だけを返すため、複数の要素を出力するときは配列にまとめます。
-文書値の配列構造は保持されますが、従来JSONとして表示されていた子配列のHTML出力は変わります。
+HTML出力ではpropsなしListのchildrenを再帰的に平坦化するため、条件分岐などが返すListに`...`は不要です。
+`if`の分岐は最後の式の値だけを返すため、複数の要素を`["List", ...elements]`にまとめます。
+文書値ではList nodeを保持し、props付きListはHTML rendererが拒否します。
 
 ## Markdownとブログの出力
 
@@ -126,6 +126,9 @@ manifestによる不要ファイルの削除の対象です。
 生成・検証に失敗した場合は既存出力を維持します。manifestで生成fileを追跡し、
 次回の成功buildで不要になった生成fileを削除しますが、追跡されていないfileは
 削除しません。入力symlinkとproject root外のpathは拒否されます。
+
+templateへ渡す`page`・`site`内のJavaScript/YAML配列は再帰的にList nodeへ変換します。
+`page.content`・`site.documents`もListで、要素数は`length(list)`で取得します。
 
 ## ライセンス
 

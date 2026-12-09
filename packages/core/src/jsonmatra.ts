@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import { isMatraAST, isMatraJSON, matraJSONToAST } from "./ast/convert.js"
+import { isMatraAST, matraJSONToAST } from "./ast/convert.js"
+import { assertValueContainer, isPlainMap } from "./ast/node-value.mjs"
 import type { SourcePosition } from "./ast/types.js"
 import { isMatraTemplateStrings, type MatraRawSource, matra as matraTemplate } from "./template.js"
 
-export type JSONMatraPrimitive = string | number | boolean | null | bigint | undefined
+export type JSONMatraPrimitive = string | number | boolean | null
 
 export type MatraDocumentSource = {
   kind: "MatraDocumentSource"
@@ -58,52 +59,40 @@ export async function loadMatra(path: string): Promise<JSONMatraValue> {
 }
 
 export function normalizeMatra(input: unknown): JSONMatraValue {
-  if (isMatraAST(input)) {
-    return {
-      ...input,
-      props: normalizeObject(input.props),
-      children: input.children.map(child => normalizeMatra(child)),
+  return normalizeValue(input, new Set())
+}
+
+function normalizeValue(input: unknown, active: Set<object>, nodePosition = true): JSONMatraValue {
+  if (input === null || typeof input === "string" || typeof input === "boolean")
+    return input as JSONMatraPrimitive
+  if (typeof input === "number" && Number.isFinite(input)) return input
+  if (typeof input !== "object") throw new TypeError("Expected a finite JSON Matra value")
+  if (active.has(input)) throw new TypeError("Matra values must not contain cycles")
+  active.add(input)
+  try {
+    if (Array.isArray(input)) {
+      return matraJSONToAST(input as import("./ast/types.js").MatraJSON) as JSONMatraNode
     }
-  }
-
-  if (isMatraJSON(input)) {
-    return normalizeMatra(matraJSONToAST(input))
-  }
-
-  if (isSourceNode(input)) {
-    return { kind: input.kind, source: input.source }
-  }
-
-  if (Array.isArray(input)) {
-    return input.map(item => normalizeMatra(item))
-  }
-
-  if (isRecord(input)) {
-    if (typeof input.tag === "string") {
+    assertValueContainer(input)
+    if (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)
+      throw new TypeError("Matra maps must be plain objects")
+    if (nodePosition && isMatraAST(input)) {
+      if (!input.tag) throw new TypeError("Expected a nonempty tag")
+      assertValueContainer(input.children)
       return {
         tag: input.tag,
-        props: isRecord(input.props) ? normalizeObject(input.props) : {},
-        children: Array.isArray(input.children)
-          ? input.children.map(child => normalizeMatra(child))
-          : [],
+        props: normalizeValue(input.props, active, false) as Record<string, JSONMatraValue>,
+        children: Array.from(input.children, child => normalizeValue(child, active)),
+        ...(input.position ? { position: structuredClone(input.position) } : {}),
       }
     }
-
-    return normalizeObject(input)
+    if (nodePosition && isSourceNode(input)) return { kind: input.kind, source: input.source }
+    return Object.fromEntries(
+      Object.entries(input).map(([key, value]) => [key, normalizeValue(value, active)]),
+    )
+  } finally {
+    active.delete(input)
   }
-
-  if (
-    input === null ||
-    input === undefined ||
-    typeof input === "string" ||
-    typeof input === "number" ||
-    typeof input === "boolean" ||
-    typeof input === "bigint"
-  ) {
-    return input as JSONMatraPrimitive
-  }
-
-  throw new TypeError(`Unsupported Matra value: ${typeof input}`)
 }
 
 export interface MatraFactory {
@@ -133,7 +122,9 @@ export const matra = Object.assign(
     },
 
     tuple(tag: string, props: unknown = {}, children: unknown[] = []): JSONMatraNode {
-      return normalizeMatra([tag, props, children]) as JSONMatraNode
+      if (typeof tag !== "string" || !tag || !isPlainMap(props) || !Array.isArray(children))
+        throw new TypeError("Expected a nonempty tag, plain props, and a children array")
+      return normalizeMatra({ tag, props, children }) as JSONMatraNode
     },
 
     raw: matraTemplate.raw,
@@ -164,12 +155,6 @@ function templateSource(strings: TemplateInput, values: unknown[]): string {
     const value = index < values.length ? String(values[index]) : ""
     return source + chunk + value
   }, "")
-}
-
-function normalizeObject(input: Record<string, unknown>): Record<string, JSONMatraValue> {
-  return Object.fromEntries(
-    Object.entries(input).map(([key, value]) => [key, normalizeMatra(value)]),
-  )
 }
 
 function isSourceNode(input: unknown): input is MatraDocumentSource | MatraExpressionSource {

@@ -12,7 +12,7 @@ const shell = `html {
   head { title { page.data.title } }
   body { header { site.data.label }; main { ...page.content } }
 }`
-const page = "Card({ title: page.data.title }, [p { page.data.description }])"
+const page = 'Card({ title: page.data.title }, ["List", p { page.data.description }])'
 const text = (root, path) => readFile(join(root, "dist", path), "utf8")
 const literate = (source, data = {}) =>
   `---\nmatra:\n  entry: main.matra\nsite:\n  data: ${JSON.stringify(data)}\n---\n\`\`\`main.matra\n${source}\n\`\`\`\n`
@@ -100,16 +100,16 @@ test("renders markup attributes from page and site member references", async t =
   assert.match(html, /<link rel="canonical" href="\/docs\/">/)
 })
 
-test("renders conditional and nested child arrays without spread", async t => {
+test("renders conditional and nested child Lists without spread", async t => {
   const root = await project(t)
   const source = `html {
-    [[head {}], body {
+    ["List", ["List", head {}], body {
       main {
         if (page.data.compact) { h3 { "Compact" } } else {
-          [h2 { "Title" }, [p { "Details & more" }, a(href="/next/") { "Next" }]]
+          ["List", h2 { "Title" }, ["List", p { "Details & more" }, a(href="/next/") { "Next" }]]
         }
-        for (item in [1, 2]) { span { item } }
-        if (false) { ["hidden"] }
+        for (item in ["List", 1, 2]) { span { item } }
+        if (false) { ["List", "hidden"] }
       }
     }]
   }`
@@ -132,7 +132,13 @@ test("renders conditional and nested child arrays without spread", async t => {
   await assert.rejects(
     generateSite({
       root,
-      pages: [{ kind: "matra", route: "/", source: "html { [head {}, [head {}, body {}]] }" }],
+      pages: [
+        {
+          kind: "matra",
+          route: "/",
+          source: 'html { ["List", head {}, ["List", head {}, body {}]] }',
+        },
+      ],
     }),
     /exactly one head and one body/,
   )
@@ -320,7 +326,7 @@ test("omitting template documents preserves conversion, links, outputs, and publ
   }
   inputs.layouts.default.source = `html {
     head { title { page.data.title } }
-    body { ...page.content; ...if (page.route == "/") { [aside { page.data.summary }] } else { [] } }
+    body { ...page.content; ...if (page.route == "/") { ["List", aside { page.data.summary }] } else { ["List"] } }
   }`
   const files = await generateSite(inputs)
   const home = await text(root, "index.html")
@@ -476,7 +482,7 @@ test("named templates compile once, warn about discarded nodes, and distinguish 
     post: {
       document: "views/post.matra",
       source:
-        'section { if (true) { i { "discarded" }; b { page.data.title } }; ...if (true) { [em { "one" }, strong { "two" }] } else { [] } }',
+        'section { if (true) { i { "discarded" }; b { page.data.title } }; ...if (true) { ["List", em { "one" }, strong { "two" }] } else { ["List"] } }',
     },
   }
   await generateSite(inputs)
@@ -487,7 +493,7 @@ test("named templates compile once, warn about discarded nodes, and distinguish 
     )
   }
   assert.equal(warn.mock.callCount(), 1)
-  assert.match(warn.mock.calls[0].arguments[0], /views\/post\.matra:.*discards <i>.*array/)
+  assert.match(warn.mock.calls[0].arguments[0], /views\/post\.matra:.*discards <i>.*List/)
   inputs.templates.post.source = "section {\n"
   await assert.rejects(generateSite(inputs), /views\/post\.matra:2:1/)
   inputs.templates.post.source = "p { page.data.missing }"
@@ -577,7 +583,10 @@ test("all failures preserve previously published HTML, assets, and manifest", as
       /cannot be placed inside a layout/,
     ],
     [
-      { ...inputs, pages: [{ kind: "markdown", route: "/", source: "[Missing](missing.md)" }] },
+      {
+        ...inputs,
+        pages: [{ kind: "markdown", route: "/", source: '["List", Missing](missing.md)' }],
+      },
       /does not resolve/,
     ],
     [

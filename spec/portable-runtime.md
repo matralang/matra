@@ -71,7 +71,7 @@ Ordinary `instantiateMatra()` does not inject it automatically, preserving exist
 | API | v0.3 contract |
 | --- | --- |
 | `runtime.version` | String `"0.3"` identifying this API subset |
-| `runtime.args` | String array copied from the caller, iterable with `for` |
+| `runtime.args` | Props-free List of strings copied from the caller, iterable with `for` |
 | `runtime.read_text(path)` | Read a regular file as UTF-8 and return a string; reject invalid UTF-8 |
 | `runtime.write_text(path, text)` | Create or overwrite a file as UTF-8; return `null` |
 | `runtime.print(text)` | Write text plus one LF to stdout; return `null` |

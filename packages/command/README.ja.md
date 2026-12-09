@@ -6,17 +6,21 @@
 変換します。parseとplanningには副作用がありません。local processを開始するのは、
 計画が明示的なcapability policyを通過し、呼び出し側が`executePlan()`を実行した場合だけです。
 
+`args`・`requires`・capabilityのパスなどの列はpropsなしList nodeを受理します。
+JavaScript APIでは配列も使えます。`stdin`内のListは実行計画の構築時に再帰的に
+JSON配列へ変換し、他の未評価nodeは拒否します。
+
 ```matra
 command(
   program="python",
-  args=["scripts/solve.py", "--format", "json"],
+  args=["List", "scripts/solve.py", "--format", "json"],
   stdin={problem: 42},
   stdout="json",
   bind="solution",
   timeout=30000,
   capabilities={
-    read: ["./data"],
-    write: ["./out"],
+    read: ["List", "./data"],
+    write: ["List", "./out"],
     network: false
   }
 ) {}

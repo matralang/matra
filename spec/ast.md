@@ -1,4 +1,4 @@
-# Matra AST v0.2
+# Matra AST v0.3
 
 [English](./ast.md) | [日本語](./ast.ja.md) | [Index](./README.md)
 
@@ -48,8 +48,12 @@ Matra data model:
 
 ```text
 AST node                         MatraJSON node
-{ tag, props, children }   <->   [tag, props, children]
+{ tag, props, children }   <->   [head, ...children]
 ```
+
+The head is a nonempty tag string for empty props, or `{ [tag]: props }` otherwise.
+Sequence values use List nodes. Legacy JavaScript coefficient arrays encode as Lists
+and decode as object-shaped List nodes; their JavaScript array shape is not preserved.
 
 Conversion MUST preserve tag text, property values, scalar types, nested
 nodes, and child order. Implementations SHOULD copy mutable lists and maps so
@@ -59,7 +63,7 @@ that conversion does not unexpectedly alias the input.
 
 An AST validator MUST reject a node when:
 
-- `tag` is not a string;
+- `tag` is not a nonempty string;
 - `props` is not a string-keyed map of Matra values;
 - `children` is not a list; or
 - a child is neither an AST node nor a Matra value.

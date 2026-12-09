@@ -84,16 +84,16 @@ html(lang="ja") {
 ({
   title: "Matra & Web",
   description: "説明とコードから、ひとつのWebページをつくる。",
-  articles: [
+  articles: {tag: "List", props: {}, children: [
     { title: "モーフィオンから式を眺める", summary: "基底・指数・係数の構造を考える。", minutes: 8 },
     { title: "JavaScriptから学ぶ", summary: "使い慣れた配列と関数を文書に接続する。", minutes: 6 },
     { title: "文書を作品にする", summary: "意味のあるHTMLとCSSで仕上げる。", minutes: 10 }
-  ]
+  ]}
 })
 ```
 
 ```analytics/total.js.part
-articles => articles.reduce((sum, article) => sum + article.minutes, 0)
+articles => articles.children.reduce((sum, article) => sum + article.minutes, 0)
 ```
 
 ```format/minutes.js.part

@@ -239,13 +239,13 @@ test("build never initializes user values, runtime initializes once in path orde
 
 test("data and nested functions cross the boundary; arguments and return values are copied", async () => {
   const bundle = await build(
-    `let original = [10, 20, 30]
+    `let original = ["List", 10, 20, 30]
 p { data.title; data.flag; data.none; data.n; api.sum(original); api.mutate(original); ...original; api.thisValue() }`,
     {
       "data.js.part": '{title: "Sales", flag: true, none: null, n: 0.1}',
       "api.js.part": `({
-      sum: function (values) { return values.reduce((a, b) => a + b, 0) },
-      mutate: values => { values[0] = 99; return values[0] },
+      sum: function (values) { return values.children.reduce((a, b) => a + b, 0) },
+      mutate: values => { values.children[0] = 99; return values.children[0] },
       thisValue: function () { return this === undefined }
     })`,
     },
@@ -322,7 +322,8 @@ test("unsupported values fail at initialization and call boundaries", async () =
 
 test("the JavaScript context exposes no Node globals and rejects string code generation", async () => {
   const globals = await build("p { ...value() }", {
-    "value.js.part": "() => [typeof process, typeof require, typeof setTimeout]",
+    "value.js.part":
+      '() => ({tag: "List", props: {}, children: [typeof process, typeof require, typeof setTimeout]})',
   })
   assert.deepEqual(await runLiterate(globals), {
     tag: "p",

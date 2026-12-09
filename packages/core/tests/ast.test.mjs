@@ -9,7 +9,7 @@ describe("Matra AST", () => {
       props: { kind: "math" },
       children: [{ tag: "add", props: {}, children: [1, 2] }, "tail"],
     }
-    const json = ["group", { kind: "math" }, [["add", {}, [1, 2]], "tail"]]
+    const json = [{ group: { kind: "math" } }, ["add", 1, 2], "tail"]
     assert.deepEqual(astToMatraJSON(ast), json)
     assert.deepEqual(matraJSONToAST(json), ast)
   })
@@ -22,26 +22,30 @@ describe("Matra AST", () => {
       },
       children: [],
     }
-    const json = ["circle", { cx: ["Cos", {}, ["theta"]] }, []]
+    const json = [{ circle: { cx: ["Cos", "theta"] } }]
     assert.deepEqual(astToMatraJSON(ast), json)
     assert.deepEqual(matraJSONToAST(json), ast)
   })
 
-  it("preserves node-shaped arrays nested inside value arrays", () => {
-    const json = [
-      "div",
-      {
-        attr: [["chart", {}, [["series", { label: "x" }, [1, 2, 3]]]]],
-      },
-      [],
-    ]
-    assert.deepEqual(matraJSONToAST(json), {
+  it("decodes nodes recursively inside props and ordinary maps", () => {
+    const json = [{ div: { attr: { nested: ["List", ["chart", 0], false, null, ""] } } }]
+    const ast = matraJSONToAST(json)
+    assert.deepEqual(ast, {
       tag: "div",
       props: {
-        attr: [["chart", {}, [["series", { label: "x" }, [1, 2, 3]]]]],
+        attr: {
+          nested: {
+            tag: "List",
+            props: {},
+            children: [{ tag: "chart", props: {}, children: [0] }, false, null, ""],
+          },
+        },
       },
       children: [],
     })
+    assert.deepEqual(astToMatraJSON(ast), json)
+    ast.props.attr.nested.children[0].children[0] = 1
+    assert.equal(json[0].div.attr.nested[1][1], 0)
   })
 
   it("visits and immutably transforms only AST children", () => {

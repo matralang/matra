@@ -22,6 +22,8 @@ function isRecord(value) {
 export function cloneCoefficient(value, active = new Set()) {
   if (!isNodeShape(value)) return cloneValue(value, active)
   enter(value, active)
+  assertValueContainer(value.props)
+  assertValueContainer(value.children)
   try {
     return {
       tag: value.tag,
@@ -43,6 +45,7 @@ function cloneValue(value, active) {
   if (typeof value !== "object" || value === null)
     throw new TypeError("Morphion coefficients must be JSON-compatible values or document nodes")
   enter(value, active)
+  assertValueContainer(value)
   try {
     if (Array.isArray(value)) return Array.from(value, item => cloneValue(item, active))
     if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
@@ -110,10 +113,80 @@ function validateExponent(exponent) {
 
 /** @param {unknown} target @param {string} name */
 export function getMatraMember(target, name) {
-  if (isNodeShape(target) && name !== "tag" && name !== "props" && name !== "children") {
+  if (isNodeShape(target)) {
     return getDocumentMorphionPart(target, name)
   }
   if (target == null || !Object.hasOwn(Object(target), name))
     throw new ReferenceError(`Unknown member: ${name}`)
   return target[name]
+}
+
+/**
+ * 評価済みの要素列を検証してnodeを構築する。
+ * @returns {import("./types.js").MatraAST}
+ */
+export function nodeFromItems(items) {
+  const [head, ...children] = items
+  const { tag, props } = readNodeHead(head)
+  return cloneCoefficient({ tag, props, children })
+}
+
+/** headの検証と係数のcopyを分け、JSONの再帰変換でも同じ契約を使う。 */
+export function readNodeHead(head) {
+  let tag
+  let props
+  if (typeof head === "string" && head.length > 0) {
+    tag = head
+    props = {}
+  } else if (isPlainMap(head)) {
+    assertValueContainer(head)
+    const keys = Object.keys(head)
+    if (keys.length === 1 && keys[0].length > 0 && isPlainMap(head[keys[0]])) {
+      tag = keys[0]
+      props = head[tag]
+    }
+  }
+  if (tag === undefined)
+    throw new TypeError("Node head must be a nonempty tag string or a single tag-to-props object")
+  assertValueContainer(props)
+  return { tag, props }
+}
+
+/** JSONに保存できないkeyや疎な配列を黙って落とさない。 */
+export function assertValueContainer(value) {
+  const array = Array.isArray(value)
+  const keys = Reflect.ownKeys(value)
+  if (array && keys.length !== value.length + 1)
+    throw new TypeError("Matra arrays must be dense and have no extra properties")
+  for (const key of keys) {
+    if (array && key === "length") continue
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (
+      typeof key !== "string" ||
+      !descriptor.enumerable ||
+      !("value" in descriptor) ||
+      (array && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))
+    )
+      throw new TypeError("Matra values require enumerable string data keys")
+  }
+}
+
+export function isPlainMap(value) {
+  return (
+    isRecord(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
+  )
+}
+
+/** Listの内部配列を公開せず、通常の値操作と同じcopy契約を保つ。 */
+export function listItems(value) {
+  if (!isNodeShape(value) || value.tag !== "List" || Object.keys(value.props).length !== 0)
+    throw new TypeError("Expected a props-free List node")
+  return cloneCoefficient(value).children
+}
+
+export const documentBuiltins = {
+  List: (...children) => nodeFromItems(["List", ...children]),
+  Rational: (...children) => nodeFromItems(["Rational", ...children]),
+  length: value => listItems(value).length,
 }

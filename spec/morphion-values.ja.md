@@ -7,7 +7,9 @@
 この文書は、Morphionを値として操作する今後のAPIに対する契約です。現行の
 文書Morphionと数式MorphionFormを区別します。両者と、以下に挙げる種別候補との関係は
 まだ定めません。
-新しい文法、Matra Programの評価規則、compiler ABI、交換形式は導入しません。
+文書nodeの構築・List・番地参照・JSON表現は、v0.xの破壊的変更として
+[文法](./grammar.ja.md)と[Data Model](./data-model.ja.md)へ適用済みです。
+native compiler ABIと数値種別の検討案は変更しません。
 以下の値の検証、等価性、交換、操作APIがすべて実装済みであることを意味しません。
 
 文書Morphionの既存の対応と変換については[Data Model](./data-model.ja.md#モーフィオンとの対応)、
@@ -117,10 +119,10 @@ byte単位で一致することは要求しません。数式MorphionFormの基�
 
 ## 将来のnode表現とMatra Program
 
-この節は一般Matra Programの文書profileとそのnode交換表現に対する将来の仕様方針です。
-compiler sourceのnative profile、現行のcompiler ABI、既存APIの実装は変更しません。
-以下は現行の[文法](./grammar.ja.md)と[Data Model](./data-model.ja.md)をまだ置き換えず、
-実装済みの動作を示すものではありません。適用時はv0.xの破壊的変更になります。
+この節の文書profileのnode構築・番地参照・List・JSON表現は、
+[文法](./grammar.ja.md)と[Data Model](./data-model.ja.md)へ適用済みです。
+[移行ガイド](./morphion-migration.ja.md)も参照してください。既存リンクのため見出しは維持します。
+compiler sourceのnative文法とABIは変更しません。MathJSON連携と厳密な数値番地は引き続き将来の方針です。
 
 ### Node、番地、JSON
 
@@ -181,11 +183,10 @@ node[1] // "Hello"
 `node[key]`はMorphion番地を参照します。`node.name`も文字列番地`"name"`を参照し、
 `tag`、`props`、`children`を予約memberとして扱いません。同名propは
 `node["children"]`と`node.children`のどちらでも参照できます。tagやchildrenの取得方法は
-別途提供しますが、関数名や具体的なAPIは未定です。存在しない番地と不正なkeyの診断は、
-現行規則からの変更要否を含め実装時に定めます。
+別途提供しますが、関数名や具体的なAPIは未定です。存在しない番地は`RangeError`、不正なkeyは`TypeError`です。
 
 `List(...)`や`Rational(...)`は通常の関数呼び出しであり、対応するconstructorを提供する
-方針です。呼び出し自体を特別なnode文法にしません。constructorの提供方法やscopeは未定です。
+方針です。呼び出し自体を特別なnode文法にしません。`List`と`Rational`はshadowingできる通常の組込み関数として提供します。
 例えば`List("a", "b")`と`List { "a"; "b" }`は同じList nodeを構築します。
 `[...]`はListの省略形ではなく、`["a", "b"]`はtag `"a"`のnodeです。
 既存の配列リテラル、予約member参照、配列を返すコードへの影響を移行時に確認します。
@@ -193,7 +194,7 @@ node[1] // "Hello"
 ### Listとドメイン
 
 Listは共通のnodeで、数値`0`番地は`"List"`、正整数番地は要素です。propsのないListでは
-`length`はchildrenの数です。`for`とchild展開`...`はpropsのないListのchildrenを対象とし、
+`length(list)`はchildrenの数です。`for`とchild展開`...`はpropsのないListのchildrenを対象とし、
 props付きListにはエラーを出します。`for`式の結果は各完了反復の値をchildrenとする
 propsのないListで、反復ゼロなら空のListです。`break`した反復の値は含めません。
 List以外の値に対するこれらの操作や、`length`のその他の定義域はここでは定めません。

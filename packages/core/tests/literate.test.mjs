@@ -129,11 +129,15 @@ matra:
 ---
 \`\`\`main.matra
 let obj = p(title="hello") { "first" }
-[obj[0], obj[1], obj["title"], obj.title]
+["List", obj[0], obj[1], obj["title"], obj.title]
 \`\`\`
 `
   const bundle = await buildLiterate(source)
-  assert.deepEqual(await runLiterate(bundle), ["p", "first", "hello", "hello"])
+  assert.deepEqual(await runLiterate(bundle), {
+    tag: "List",
+    props: {},
+    children: ["p", "first", "hello", "hello"],
+  })
 })
 
 test("generated literate values are selected and checked like source fences", async () => {
@@ -285,14 +289,14 @@ matra:
   values: [analytics.js]
 ---
 \`\`\`main.matra
-p { analytics.total([10, 20, 30]) }
+p { analytics.total(["List", 10, 20, 30]) }
 \`\`\`
 \`\`\`analytics.js
 export { default as total } from "./analytics/total.js"
 \`\`\`
 \`\`\`analytics/total.js
 export default function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 \`\`\`
 `

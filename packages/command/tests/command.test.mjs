@@ -13,15 +13,32 @@ const command = props => ({ tag: "command", props, children: [] })
 const workflow = children => ({ tag: "workflow", props: {}, children })
 
 describe("Matra command planning", () => {
+  it("converts List data to JSON stdin and rejects attributed Lists", () => {
+    const ast = staticValueToAST(
+      evaluateStatic(
+        parse(
+          'command(program="tool" args=["List", "arg"] stdin={rows: ["List", 0, false, null]}) {}',
+        ),
+      ),
+    )
+    const plan = planCommands(ast)
+    assert.deepEqual(plan.commands[0].args, ["arg"])
+    assert.deepEqual(plan.commands[0].stdin, { rows: [0, false, null] })
+    const invalid = staticValueToAST(
+      evaluateStatic(parse('command(program="tool" args=List(a=1) {}) {}')),
+    )
+    assert.throws(() => planCommands(invalid), /must be evaluated/)
+  })
+
   it("plans a command parsed from current Matra source", () => {
     const source = `command(
       program="python",
-      args=["scripts/solve.py", "--format", "json"],
+      args=["List", "scripts/solve.py", "--format", "json"],
       stdin={problem: 42},
       stdout="json",
       bind="solution",
       timeout=30000,
-      capabilities={read: ["./data"], write: ["./out"], network: false}
+      capabilities={read: ["List", "./data"], write: ["List", "./out"], network: false}
     ) {}`
     const ast = staticValueToAST(evaluateStatic(parse(source, { locations: true })))
     const plan = planCommands(ast)

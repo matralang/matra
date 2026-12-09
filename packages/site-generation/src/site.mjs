@@ -440,7 +440,7 @@ function warnDiscardedNodes(entry) {
         for (const statement of branch.slice(0, -1)) {
           if (statement.kind === "expression" && statement.expression.kind === "node") {
             console.warn(
-              `${entry.document}: if branch discards <${statement.expression.tag}>. Return an array to emit multiple nodes.`,
+              `${entry.document}: if branch discards <${statement.expression.tag}>. Return a List to emit multiple nodes.`,
             )
           }
         }
@@ -1260,8 +1260,26 @@ async function renderLayout(layout, content, page, settings) {
   return staticValueToAST(value)
 }
 
+// JavaScript/YAMLの列を、template境界で共通のList nodeへ変換する。
+function templateValue(value) {
+  if (Array.isArray(value)) return { tag: "List", props: {}, children: value.map(templateValue) }
+  if (isMatraAST(value))
+    return {
+      ...value,
+      props: Object.fromEntries(
+        Object.entries(value.props).map(([key, item]) => [key, templateValue(item)]),
+      ),
+      children: value.children.map(templateValue),
+    }
+  if (value !== null && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, templateValue(item)]),
+    )
+  return value
+}
+
 function globalsFor(page, settings, content) {
-  return {
+  return templateValue({
     site: {
       data: settings.data,
       documents: settings.documents,
@@ -1271,7 +1289,7 @@ function globalsFor(page, settings, content) {
       route: page.route,
       content,
     },
-  }
+  })
 }
 
 function resolveMarkdownLink(href, kind, document, settings, location) {
@@ -1313,9 +1331,20 @@ function resolveMarkdownLink(href, kind, document, settings, location) {
   throw new Error(`${location}: local reference does not resolve: ${href}`)
 }
 
+function documentChildren(items) {
+  return items.flatMap(item => {
+    if (Array.isArray(item)) return documentChildren(item)
+    if (isMatraAST(item) && item.tag === "List") {
+      if (Object.keys(item.props).length) throw new TypeError("Expected a props-free List")
+      return documentChildren(item.children)
+    }
+    return [item]
+  })
+}
+
 function assertCompleteDocument(ast, source) {
   if (ast.tag !== "html") throw new TypeError(`${source}: generated page must have one html root`)
-  const children = ast.children.flat(Infinity)
+  const children = documentChildren(ast.children)
   const heads = children.filter(child => child && typeof child === "object" && child.tag === "head")
   const bodies = children.filter(
     child => child && typeof child === "object" && child.tag === "body",

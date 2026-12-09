@@ -8,7 +8,7 @@ versions are independent of this language specification version.
 The key words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** express normative
 requirements.
 
-The current source grammar is v0.3. The v0.2 Data Model/AST documents describe document values;
+The current source grammar is v0.3. The v0.3 Data Model/AST documents describe document values;
 the old Parser contract is historical. The grammar specification is authoritative for syntax and evaluation.
 
 ## Specifications
@@ -18,7 +18,8 @@ the old Parser contract is historical. The grammar specification is authoritativ
 3. [Grammar v0.3](./grammar.md) — standard `.matra` source grammar, parsing, and evaluation contracts
 4. [Parser v0.2 (historical)](./parser.md) — old parsing interface, output, modes, and errors
 5. [Matra Program](./program.md) — draft executable profile for WebAssembly
-6. [Morphion Value Contract](./morphion-values.md) — contract for future document and expression Morphion value APIs
+6. [Morphion Value Contract](./morphion-values.md) — node representation and document/expression value contracts;
+   [node migration](./morphion-migration.md)
 
 Each English document is named `name.md`; its Japanese counterpart is named
 `name.ja.md`. Both versions have the same normative meaning.

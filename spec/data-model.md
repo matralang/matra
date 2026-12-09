@@ -1,10 +1,10 @@
-# Matra Data Model v0.2
+# Matra Data Model v0.3
 
 [English](./data-model.md) | [日本語](./data-model.ja.md) | [Index](./README.md)
 
-See the [Morphion value contract](./morphion-values.md#future-node-representation-and-matra-program)
-for the future node interchange direction. It is not implemented and does not
-yet replace the current data model and MatraJSON below.
+The document profile applies the Morphion node representation below. This is a breaking
+v0.x change; see the [migration guide](./morphion-migration.md). The JavaScript AST and
+existing document Morphion term APIs retain their object and term-array representations.
 
 ## Node
 
@@ -75,7 +75,7 @@ the document, not powers of mathematical bases. This document model is distinct 
 the Compute Engine adapter's expression-expansion `MorphionForm`.
 Coefficients follow the document data model; functions, non-finite numbers and
 cycles are rejected. Conversions copy values and omit node source positions.
-Existing grammar, MatraJSON, evaluation rules and compiler ABI are unchanged.
+The document Morphion term API and native compiler ABI are unchanged.
 
 ## Values
 
@@ -111,40 +111,28 @@ circle(cx=Cos(theta))
 
 ## MatraJSON
 
-MatraJSON is the canonical interchange representation of the data model. A
-node is encoded as a three-element JSON array:
-
-```text
-[tag, props, children]
-```
-
-Example:
+The node interchange representation is `[head, ...children]`. The head MUST be a
+nonempty tag string or a plain object with exactly one nonempty tag key and a
+plain props object as its value. An empty props object is accepted; encoding
+normalizes it to a string head. Invalid input is rejected with `TypeError`.
 
 ```json
-["group", { "role": "list" }, [
-  ["item", {}, ["one"]],
-  ["item", {}, ["two"]]
-]]
+[{"group": {"role": "list"}}, ["item", "one"], ["item", "two"]]
 ```
 
-The first item MUST be a string, the second MUST be a map, and the third MUST
-be a list. Child order and scalar types MUST be preserved.
+Every JSON array denotes a node, recursively in children, props, and ordinary
+maps. Use `["List", ...elements]` for sequences. Objects outside the head are
+ordinary maps. `[]`, `[1, 2]`, `[["a"], "b"]`, `[{}, "b"]`,
+`[{"a": {}, "b": {}}, "c"]`, and `[{"p": 1}]` are invalid. Numeric heads,
+including `[0, "p"]`, are reserved and rejected. No old-tuple fallback is used.
+`["p", {}, ["List"]]` now has a map child and a List child, rather than old tuple meaning.
 
-Directly within `children`, a three-element array matching this shape is
-interpreted as a node. The contents of an array value MUST NOT be recursively
-interpreted as nodes. Therefore, a value array that has node shape can be
-preserved by wrapping it in at least one array or map.
-
-```json
-["div", {"attr": [["chart", {}, []]]}, []]
-```
-
-The `attr` value above is an array; its inner three-element array is not a
-node. Producers SHOULD avoid placing a value array indistinguishable from a
-MatraJSON node directly without such a wrapper.
-
-Within `props`, an expression node uses the same three-element MatraJSON
-encoding. Object-shaped ASTs preserve it as an object-shaped node.
+Conversions validate finite, acyclic JSON values, copy all mutable data, and
+omit node source positions. Object-shaped AST nodes remain JavaScript API
+values; raw JavaScript coefficient arrays encode as List nodes and decode to
+object-shaped List nodes. Producers should use List nodes for stable round trips.
+This JSON format does not replace the existing document Morphion term-array API
+or provide interchange for every Morphion kind.
 
 ## Equality
 
@@ -168,7 +156,7 @@ An object-shaped AST node MAY have a `position` member containing `start` and
 `line` and `column`. A position MAY also contain a source identifier.
 
 Source positions are parser metadata, not part of data-model equality. The
-canonical three-element MatraJSON representation intentionally omits them.
+canonical MatraJSON representation intentionally omits them.
 
 ## Domain semantics
 

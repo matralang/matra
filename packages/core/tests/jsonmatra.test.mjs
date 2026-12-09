@@ -21,7 +21,7 @@ describe("JSONMatra family", () => {
         children: ["child1", "child2"],
       }),
     )
-    await writeFile(tuplePath, JSON.stringify(["tag", { prop1: "value1" }, ["child1", "child2"]]))
+    await writeFile(tuplePath, JSON.stringify([{ tag: { prop1: "value1" } }, "child1", "child2"]))
 
     const expected = {
       tag: "tag",
@@ -100,12 +100,8 @@ describe("JSONMatra family", () => {
   })
 
   it("normalizes objects, tuples, primitives, and ordinary arrays", () => {
-    assert.deepEqual(normalizeMatra({ tag: "tag" }), {
-      tag: "tag",
-      props: {},
-      children: [],
-    })
-    assert.deepEqual(normalizeMatra(["tag", { a: 1 }, ["child"]]), {
+    assert.deepEqual(normalizeMatra({ tag: "tag" }), { tag: "tag" })
+    assert.deepEqual(normalizeMatra([{ tag: { a: 1 } }, "child"]), {
       tag: "tag",
       props: { a: 1 },
       children: ["child"],
@@ -114,7 +110,11 @@ describe("JSONMatra family", () => {
     assert.equal(normalizeMatra(42), 42)
     assert.equal(normalizeMatra(true), true)
     assert.equal(normalizeMatra(null), null)
-    assert.deepEqual(normalizeMatra(["not", "a", "tuple"]), ["not", "a", "tuple"])
+    assert.deepEqual(normalizeMatra(["not", "a", "tuple"]), {
+      tag: "not",
+      props: {},
+      children: ["a", "tuple"],
+    })
   })
 
   it("offers explicit matra helpers", () => {
@@ -127,10 +127,26 @@ describe("JSONMatra family", () => {
       kind: "MatraExpressionSource",
       source: "Add(1, 2)",
     })
-    assert.deepEqual(matra({ a: undefined, b: 9007199254740991n }), {
-      a: undefined,
-      b: 9007199254740991n,
-    })
+    assert.throws(() => matra({ a: undefined, b: 9007199254740991n }), TypeError)
+  })
+
+  it("preserves props containers and nested ASTs through JavaScript helpers", () => {
+    const child = { tag: "em", props: {}, children: ["x"] }
+    assert.throws(() => matra.tuple("p", {}, "invalid"), TypeError)
+    assert.throws(() => matra.tuple("p", 1, []), TypeError)
+    assert.deepEqual(matra.tuple("p", {}, [child]), { tag: "p", props: {}, children: [child] })
+    assert.deepEqual(
+      normalizeMatra({
+        tag: "p",
+        props: { tag: "t", props: {}, children: ["List"] },
+        children: [],
+      }),
+      {
+        tag: "p",
+        props: { tag: "t", props: {}, children: { tag: "List", props: {}, children: [] } },
+        children: [],
+      },
+    )
   })
 
   it("builds TypeScript-friendly Matra templates", () => {

@@ -1,4 +1,4 @@
-# Matra AST v0.2
+# Matra AST v0.3
 
 [English](./ast.md) | [日本語](./ast.ja.md) | [索引](./README.ja.md)
 
@@ -48,8 +48,12 @@ ASTとMatraJSONの変換は再帰的で、Matra data modelについて情報を�
 
 ```text
 AST node                         MatraJSON node
-{ tag, props, children }   <->   [tag, props, children]
+{ tag, props, children }   <->   [head, ...children]
 ```
+
+headは空propsなら非空stringのtag、propsがあれば`{ [tag]: props }`です。
+列の値はList nodeで表します。既存JavaScript係数配列はListとして出力し、復元時には
+object形式のList nodeとなり、JavaScript配列のshapeは保持しません。
 
 変換ではtag text、property value、scalar型、入れ子のnode、child順序を保持しなければ
 なりません（MUST）。変換によって入力を意図せず共有しないよう、実装は可変listと
@@ -59,7 +63,7 @@ mapをcopyすべきです（SHOULD）。
 
 AST validatorは次の場合にnodeを拒否しなければなりません（MUST）。
 
-- `tag`がstringでない
+- `tag`が非空stringでない
 - `props`がMatra valueを持つstring-keyed mapでない
 - `children`がlistでない
 - childがAST nodeでもMatra valueでもない

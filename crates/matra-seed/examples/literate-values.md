@@ -28,15 +28,15 @@ article {
 ```
 
 ```datasets/sales.js.part
-[
+{tag: "List", props: {}, children: [
   { label: "A", amount: 10 },
   { label: "B", amount: 20 },
   { label: "C", amount: 30 }
-]
+]}
 ```
 
 ```analytics/total.js.part
-rows => rows.reduce((sum, row) => sum + row.amount, 0)
+rows => rows.children.reduce((sum, row) => sum + row.amount, 0)
 ```
 
 この説明用ブロックは選択されないので実行しない。

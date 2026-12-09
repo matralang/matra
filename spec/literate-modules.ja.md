@@ -35,6 +35,11 @@ plain-data globalsと部品を渡して実行します。中間Markdownは生成
 部品の引数・戻り値・独立scope・循環診断は[サイト生成の部品契約](./site-generation.ja.md)に従います。
 既存bundleとAPI呼び出しは変更せず、文法とcompiler sourceの変更はありません。
 
+Matraの括弧式はnodeを構築します。JavaScript値境界で反復やchild展開に使う列は
+propsなし`{tag: "List", props: {}, children: [...]}` nodeとして渡します。MatraのListも
+JavaScriptへnodeとして渡るため、`children`配列を明示的に読み書きしてください。
+生のJavaScript配列をListやMathJSONとして暗黙に解釈することはありません。
+
 ## 初版の実装契約
 
 対象は一般のMatra Programのホスト連携であり、Matra文法とcompiler sourceは変更しない。
@@ -394,12 +399,12 @@ Wasmは生成物なのでGitへ追加しない。manifestとGit commitをpackage
 ````markdown
 ```analytics.js
 export function total(values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 
 ```main.matra
-let result = analytics.total([10, 20, 30])
+let result = analytics.total(["List", 10, 20, 30])
 p { result }
 ```
 ````
@@ -414,12 +419,12 @@ Matra側では結果`60`を持つ文書ノードを得ることを想定する�
 ````markdown
 ```analytics/total.js
 export default function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 
 ```main.matra
-let result = analytics.total([10, 20, 30])
+let result = analytics.total(["List", 10, 20, 30])
 p { result }
 ```
 ````
@@ -469,7 +474,7 @@ JavaScriptブロックは、明示的なモジュール形式と、一つの式�
 ````markdown
 ```analytics/total.js
 export default function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 ````
@@ -482,7 +487,7 @@ default exportと名前付きexportが混在する場合のMatraへの公開方�
 ````markdown
 ```analytics/total.js.part
 function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 ````
@@ -492,7 +497,7 @@ function (values) {
 
 ````markdown
 ```analytics/total.js.part
-values => values.reduce((sum, value) => sum + value, 0)
+values => values.children.reduce((sum, value) => sum + value, 0)
 ```
 ````
 
@@ -505,10 +510,10 @@ values => values.reduce((sum, value) => sum + value, 0)
 
 ````markdown
 ```datasets/sales.js.part
-[
+{tag: "List", props: {}, children: [
   { label: "A", amount: 10 },
   { label: "B", amount: 20 }
-]
+]}
 ```
 
 ```settings.js.part
@@ -542,7 +547,7 @@ JavaScript式は関数呼び出しなどの副作用を持ち得るため、静�
 
 ````markdown
 ```analytics/total.js.part?values
-values.reduce((sum, value) => sum + value, 0)
+values.children.reduce((sum, value) => sum + value, 0)
 ```
 ````
 
@@ -612,31 +617,11 @@ JavaScript/Python自体をWasmへcompileすることは要求しない。別proc
 - 配列・objectは境界ごとに再帰copyする。hostとのidentity共有や変更の反映は保証しない。
   循環、疎配列、文字列以外のmap key、accessorや独自class instanceなど、共通形へ損失なく変換できない値は拒否する。
   alias参照は保持せず各出現を独立にcopyする。
-- Matra nodeとJavaScript/Pythonのdata valueをJSONで交換するときは、Matra nodeを通常のMatraJSON tuple、
-  foreign data valueを要素一つの配列`[value]`で表す。MatraJSON nodeは`[tag, props, children]`なので
-  3要素、data value envelopeは必ず1要素となり、top-levelで区別できる。例:
-
-  ```text
-  ["foo", {"bar": "5"}, ["hoge", "piyo"]]
-  ["5"]
-  [5]
-  [true]
-  [null]
-  [[8]]
-  [{"a": 3}]
-  [["foo", {"bar": "5"}, ["hoge", "piyo"]]]
-  ```
-
-  最後の例はMatraJSON nodeと同じ形のJavaScript配列を表し、1要素envelopeの中身は再帰的に
-  MatraJSONとして解釈しない。この規則により、通常のJSON array/objectとMatra nodeをshape推測で混同しない。
-  foreign data valueはJSON互換subset（null、boolean、有限number、string、array、string-key object）とし、
-  循環、非有限数、重複object key、表現不能なhost値は拒否する。Matra node内部は既存MatraJSON規則に従う。
-- JavaScript/Python側でMatra nodeを利用するときは、このMatraJSON tupleをJSON相当の値として受け取り、
-  必要に応じてparseし、Matra nodeとして返すときは明示的なnode constructor/APIからtupleへ変換する。
-  通常のJS/Python値を返す場合は、nodeと同じ形の配列であってもhost value envelopeを使う。
-  したがってtagはMatra nodeのconstructorとして働き、JSON primitiveはMatra側の値へ直接対応する。
-- このencodingは既存MatraJSON data modelそのものを変更せず、言語間APIの交換profileとして定義する。
-  profile versionはAPI/bundle契約で識別し、個々のnodeやvalueへ重ねて埋め込まない。
+- 将来のJSON交換profileではMatra nodeとforeign data valueの種別を明示する必要がある。
+  旧案は3要素node tupleと1要素data envelopeを要素数で区別していたが、`[head, ...children]`では
+  `["p"]`自体がnodeであり、この区別は成立しない。要素数による旧案は廃止する。
+  tag付きenvelopeのversion・schemaは未定で、本書では新wire profileを導入しない。
+  現行host境界は初版の実装契約どおり、object形式ASTと通常のJavaScript/Python値をcopyする。
 - foreign functionはrun sessionに属するopaqueなcallableとしてexport単位で公開し、Matraから同期呼び出しできる。
   引数・戻り値は共通data valueに限る。foreign functionやMatra functionをdata object内に埋め込むこと、
   Matra functionをforeign callbackとして渡すことは初版ではサポートしない。

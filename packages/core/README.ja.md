@@ -35,7 +35,7 @@ import { evaluate, parse, staticValueToAST } from "@matra/core"
 const ast = staticValueToAST(evaluate(parse(`
 fn double(n) { return n * 2 }
 ul {
-  ...for (n in [1, 2, 3]) { li { double(n) } }
+  ...for (n in ["List", 1, 2, 3]) { li { double(n) } }
 }
 `)))
 ```
@@ -106,8 +106,9 @@ const updated = replaceMorphionValue(terms, 1, "World")
 
 `getDocumentMorphionPart(ast, exponent)`は文書nodeから同じパートを取得します。
 Matra Programでは`obj[0]`がtag、`obj[1]`が最初のchild、`obj["title"]`と
-`obj.title`がpropertyを返します。`obj.tag`・`obj.props`・`obj.children`は従来の
-memberを返し、同名のpropertyは文字列添字で取得します。存在しないパートは
+`obj.title`がpropertyを返します。`obj.tag`・`obj.props`・`obj.children`も同名propertyを返します。
+列は`["List", ...elements]`または通常のconstructor `List(...)`で構築し、
+`length(list)`・`for`・child展開はpropsなしListを使います。存在しないパートは
 `RangeError`です。詳細は[文法](../../spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
 
 `hasDocumentMorphionPart(ast, exponent)`はパートの存在を確認します。`null`や
@@ -179,6 +180,8 @@ const mapped = mapDocumentMorphionNodes(
 
 callbackの戻り値などの契約は[値の契約](../../spec/morphion-values.ja.md#文書nodeの変換)を参照してください。
 
+v0.xの破壊的な値表現の変更は[Morphion移行ガイド](../../spec/morphion-migration.ja.md)を参照してください。
+
 ## 2つの文書ツリー表現
 
 評価結果の文書値を`staticValueToAST()`で変換すると、Visitor、Transformer、Renderer用の
@@ -192,10 +195,10 @@ const ast = {
 }
 ```
 
-交換用のMatraJSONは3要素の配列です。
+交換用MatraJSONは`[head, ...children]`です。headはtagのstringまたはtagからpropsへのobjectです。
 
 ```ts
-["article", { lang: "ja" }, ["text", ["p", {}, ["Hello"]]]]
+[{ article: { lang: "ja" } }, "text", ["p", "Hello"]]
 ```
 
 相互変換には`astToMatraJSON(ast)`と`matraJSONToAST(tuple)`を使います。

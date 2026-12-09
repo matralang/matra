@@ -120,12 +120,12 @@ main {
 - Attributes and children are evaluated in the normal node order and rules before the call.
   `Card {}` and `<Card />` pass empty props and children. XML-style text does not interpolate
   expressions and preserves whitespace according to the existing markup rules.
-- Ordinary calls such as `Card({ title: "Title" }, [p { "Body" }])` remain available.
-- The first argument is a required plain props object; the optional second argument is a children array.
-  Omitting it supplies an empty array, and `Card({}, [])` remains valid. No arguments, three or more
-  arguments, or an explicitly supplied non-array children value produce a component argument error.
+- Ordinary calls such as `Card({ title: "Title" }, ["List", p { "Body" }])` remain available.
+- The first argument is a required plain props object; the optional second argument is a props-free children List node.
+  Omitting it supplies an empty List, and `Card({}, List())` remains valid. No arguments, three or more
+  arguments, or an explicitly supplied value other than a props-free List produce a component argument error.
   Parameter names are not prescribed, but the definition still requires two parameters.
-- Components return one document node. Strings, arrays, null, and other results are diagnosed.
+- Components return one document node. Strings, null, and other non-node results are diagnosed.
   Children are cloned as values, not rendered HTML; escaping and `basePath` apply at final HTML output.
 - Components may call other registered components. Direct and indirect cycles are diagnosed with the call chain.
 - Each call gets an isolated scope and cloned props/children. Caller variables, `page`, `site`, and
@@ -141,6 +141,10 @@ This is a breaking v0.x change for components registered with `runLiterate()`: e
 names match registrations become component calls. Execution without registrations, Matra Program
 and compiler-source grammar, AST/data model, and compiler ABI are unchanged. Shadow DOM and browser
 state management are out of scope.
+
+At the Matra template boundary, JavaScript/YAML arrays in `page`, `site`, and `page.content`
+are recursively converted to props-free List nodes. This includes `site.documents`.
+Use `length(list)` for their size. JavaScript configuration and hook APIs continue to use arrays.
 
 ## Direct page registration from JavaScript
 
@@ -161,7 +165,7 @@ await generateSite({
   pages: products.map(product => ({
     kind: "matra",
     route: `/products/${product.slug}/`,
-    source: "Card({ title: page.data.title }, [p { page.data.description }])",
+    source: "Card({ title: page.data.title }, [\"List\", p { page.data.description }])",
     data: product,
   })),
 })
@@ -195,7 +199,7 @@ Passing `page.data` into props and between components requires no serialization.
   Only explicitly registered pages are published. Duplicate document IDs or collected file paths
   conflicting with registered logical source paths are diagnosed.
 - `includeDocumentsInTemplates` is a boolean, defaulting to `true`. Set it to `false` when templates
-  and layouts do not need `site.documents`: both receive an empty array, avoiding copies of the document
+  and layouts do not need `site.documents`: both receive an empty List, avoiding copies of the document
   list during rendering. Markdown conversion, page data and content, route registration, link validation,
   and output management remain unchanged.   File-based configuration accepts the same setting as `site.includeDocumentsInTemplates`.
 - By default Markdown source is body text, not a FrontMatter container. FrontMatter is not interpreted as data or
@@ -315,15 +319,15 @@ export async function assets({ root }) {
   preserving the query. Unknown routes are not redirected. Existing HTTP 308 redirects for `directory` format remain.
 
 An `if` branch returns its last value, not every tag. Templates warn about discarded tag expressions.
-To emit several conditional siblings, return an array from the branch. HTML output recursively flattens
-child arrays, so `...` is not required. The Matra document value retains its array structure.
-Child arrays previously rendered as JSON now render as their flattened contents.
+To emit several conditional siblings, return a props-free List from the branch. HTML output
+recursively flattens List children, so `...` is not required. The document value retains the List node.
+Lists with props are rejected by the HTML renderer.
 
 ```matra
 head {
   if (page.data.published) {
-    [link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
-  } else { [] }
+    ["List", link(rel="canonical" href=page.data.url) {}, meta(property="og:url" content=page.data.url) {}]
+  } else { ["List"] }
 }
 ```
 

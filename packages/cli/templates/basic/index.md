@@ -51,10 +51,10 @@ Only build documents you trust: their JavaScript is executed during the build.
 ({
   title: "Hello, Matra!",
   message: "Your first Matra page is ready.",
-  steps: [
+  steps: {tag: "List", props: {}, children: [
     "Edit index.md to change the structure and content.",
     "Edit matra.css to customize the appearance.",
     "Run matra build and open dist/index.html."
-  ]
+  ]}
 })
 ```

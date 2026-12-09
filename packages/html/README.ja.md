@@ -33,8 +33,9 @@ let target = "/docs/"
 
 引用符付きの`href="target"`は文字列リテラルです。HTML記法の属性で使える非引用値は変数参照のみです。
 
-HTML出力では子要素の配列を再帰的に平坦化します。Matraの文書値は変更しません。
-配列をJSONとして出力していた従来のHTMLとは結果が変わります。属性やobject値の扱いは変わりません。
+HTML出力ではpropsなしList nodeを再帰的に平坦化し、文書値は変更しません。
+rootのListもfragmentとして描画し、props付きListは拒否します。属性のscalar Listは
+空白で結合し、nodeやmapを含む属性Listは拒否します。JavaScript APIのchild配列も引き続き受理します。
 
 ```matra
 let title = "Matra"

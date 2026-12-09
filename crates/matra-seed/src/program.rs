@@ -1024,29 +1024,54 @@ impl Parser<'_> {
     }
 }
 
+// 文書profileの評価後にheadを検証する。nativeの配列型・内部bufferは変更しない。
+fn node_from_items(items: Vec<Value>) -> Result<Value, CompileError> {
+    let mut items = items.into_iter();
+    let (tag, props) = match items.next() {
+        Some(Value::String(tag)) if !tag.is_empty() => (tag, Vec::new()),
+        Some(Value::Object(mut head)) if head.len() == 1 => {
+            let (tag, props) = head.remove(0);
+            match props {
+                Value::Object(props) if !tag.is_empty() => (tag, props),
+                _ => return Err(CompileError::new("Invalid node head")),
+            }
+        }
+        _ => return Err(CompileError::new("Invalid node head")),
+    };
+    Ok(Value::Node {
+        tag,
+        props,
+        children: items.collect(),
+    })
+}
+
 pub fn evaluate_static(module: &Module) -> Result<Option<Value>, CompileError> {
     fn expr(
         value: &Expr,
         scope: &mut std::collections::HashMap<String, Value>,
     ) -> Result<Value, CompileError> {
         Ok(match value {
+            Expr::Literal(Value::Number(n)) if !n.is_finite() => {
+                return Err(CompileError::new("Matra numbers must be finite"));
+            }
             Expr::Literal(v) => v.clone(),
             Expr::Reference(name) => scope
                 .get(name)
                 .cloned()
                 .ok_or_else(|| CompileError::new(format!("EvaluationRequired: {name}")))?,
-            Expr::Array(items) => Value::Array(
+            Expr::Array(items) => node_from_items(
                 items
                     .iter()
                     .map(|v| expr(v, scope))
                     .collect::<Result<_, _>>()?,
-            ),
-            Expr::Object(items) => Value::Object(
-                items
-                    .iter()
-                    .map(|(k, v)| Ok((k.clone(), expr(v, scope)?)))
-                    .collect::<Result<_, CompileError>>()?,
-            ),
+            )?,
+            Expr::Object(items) => {
+                let mut entries = Vec::new();
+                for (key, value) in items {
+                    put(&mut entries, key.clone(), expr(value, scope)?);
+                }
+                Value::Object(entries)
+            }
             Expr::Node {
                 tag,
                 classes,
@@ -1070,9 +1095,17 @@ pub fn evaluate_static(module: &Module) -> Result<Option<Value>, CompileError> {
                         }
                     }
                     if let Stmt::Spread(value) = statement {
-                        let Value::Array(items) = expr(value, &mut child_scope)? else {
-                            return Err(CompileError::new("Spread requires an array"));
+                        let Value::Node {
+                            tag,
+                            props,
+                            children: items,
+                        } = expr(value, &mut child_scope)?
+                        else {
+                            return Err(CompileError::new("Expected a props-free List node"));
                         };
+                        if tag != "List" || !props.is_empty() {
+                            return Err(CompileError::new("Expected a props-free List node"));
+                        }
                         children.extend(items);
                     } else if let Some(value) = stmt(statement, &mut child_scope)? {
                         children.push(value);
@@ -1424,12 +1457,13 @@ mod tests {
 
     #[test]
     fn static_retrieval_never_executes_procedural_expressions() {
-        let module =
-            parse("let title = \"Matra\"\narticle.card.card { h1 { title }; [1, 2]; null }")
-                .unwrap();
+        let module = parse(
+            "let title = \"Matra\"\narticle.card.card { h1 { title }; [\"List\", 1, 2]; null }",
+        )
+        .unwrap();
         assert_eq!(
             evaluate_static(&module).unwrap().unwrap().to_json(),
-            "{\"tag\":\"article\",\"props\":{\"class\":\"card\"},\"children\":[{\"tag\":\"h1\",\"props\":{},\"children\":[\"Matra\"]},[1,2],null]}"
+            "{\"tag\":\"article\",\"props\":{\"class\":\"card\"},\"children\":[{\"tag\":\"h1\",\"props\":{},\"children\":[\"Matra\"]},{\"tag\":\"List\",\"props\":{},\"children\":[1,2]},null]}"
         );
         for source in [
             "unknown",
@@ -1453,8 +1487,34 @@ mod tests {
     }
 
     #[test]
+    fn morphion_node_heads_and_duplicate_object_keys_are_validated_statically() {
+        let source = r#"[{p: {a: 1}, p: {b: 2}}, 0, false, null, ""]"#;
+        assert_eq!(
+            evaluate_static(&parse(source).unwrap())
+                .unwrap()
+                .unwrap()
+                .to_json(),
+            r#"{"tag":"p","props":{"b":2},"children":[0,false,null,""]}"#
+        );
+        for source in [
+            "[]",
+            "[1, 2]",
+            "[{}]",
+            "[{p: 1}]",
+            "[{a: {}, b: {}}]",
+            "[[1]]",
+            r#"[""]"#,
+        ] {
+            assert!(
+                evaluate_static(&parse(source).unwrap()).is_err(),
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
     fn static_scopes_spread_and_empty_results() {
-        let source = "let x = 1\np { let x = 2; ...[x, null] }";
+        let source = "let x = 1\np { let x = 2; ...[\"List\", x, null] }";
         assert_eq!(
             evaluate_static(&parse(source).unwrap())
                 .unwrap()

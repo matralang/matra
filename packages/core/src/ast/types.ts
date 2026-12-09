@@ -33,11 +33,13 @@ export interface MatraAST {
 
 export type MatraASTChild = MatraAST | MatraValue
 
-/** Compact three-element representation used for parser interchange. */
-export type MatraJSON = [tag: string, props: MatraJSONProps, children: MatraJSONChild[]]
-
-export type MatraJSONChild = MatraJSON | MatraValue
-export type MatraJSONPropValue = MatraValue | MatraJSON
+/** Morphion nodeの交換表現。空propsはstring headに正規化する。 */
+export type MatraJSON = [
+  head: string | Record<string, MatraJSONProps>,
+  ...children: MatraJSONChild[],
+]
+export type MatraJSONChild = MatraScalar | MatraJSON | { [key: string]: MatraJSONChild }
+export type MatraJSONPropValue = MatraJSONChild
 export type MatraJSONProps = Record<string, MatraJSONPropValue>
 
 export interface ParseOptions {

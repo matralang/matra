@@ -68,7 +68,7 @@ Matraの式で`Matra v0.3:`と半角spaceを付け、`output.txt`へ書き、`Wr
 | API | v0.3の契約 |
 | --- | --- |
 | `runtime.version` | このAPI subsetを識別する文字列`"0.3"` |
-| `runtime.args` | 呼び出し側からcopyした文字列配列。`for`で走査できる |
+| `runtime.args` | 呼び出し側からcopyした文字列のpropsなしList。`for`で走査できる |
 | `runtime.read_text(path)` | regular fileをUTF-8で読み、文字列を返す。不正UTF-8を拒否する |
 | `runtime.write_text(path, text)` | UTF-8でfileを作成または上書きし、`null`を返す |
 | `runtime.print(text)` | 標準出力にtextとLFを1つ書き、`null`を返す |

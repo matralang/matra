@@ -6,9 +6,10 @@
 
 This document specifies a contract for future APIs that manipulate Morphion values.
 It distinguishes current document Morphion from expression MorphionForm. Their
-relationship to the candidate families below is not yet defined. It introduces
-no new grammar, Matra Program evaluation rules, compiler ABI, or interchange
-format. It does not claim that all validation, equality, interchange, and
+relationship to the candidate families below is not yet defined. The document node direction below is now applied by the
+[grammar](./grammar.md) and [data model](./data-model.md), as a breaking v0.x change.
+The native compiler ABI and candidate numeric families remain unchanged.
+It does not claim that all validation, equality, interchange, and
 manipulation APIs below exist.
 
 See the [Data Model](./data-model.md#morphion-correspondence) for the existing
@@ -152,12 +153,11 @@ structural equality, so normalization does not reorder them.
 
 ## Future node representation and Matra Program
 
-This section describes a future specification direction for the document
-profile of general Matra Program and its node interchange representation. It
-does not change the compiler source native profile, the current compiler ABI,
-or existing API implementations. It does not yet replace the current
-[grammar](./grammar.md) or [Data Model](./data-model.md) and does not describe
-implemented behavior. Applying it will be a breaking v0.x change.
+The document-profile node construction, part access, List, and JSON representation
+in this section are implemented in the [grammar](./grammar.md) and
+[data model](./data-model.md). See the [migration guide](./morphion-migration.md).
+The heading is retained for existing links. Native compiler-source syntax and ABI
+are unchanged. MathJSON integration and exact numeric addresses below remain future work.
 
 ### Nodes, addresses, and JSON
 
@@ -233,8 +233,8 @@ addresses and invalid keys, including whether the current rules need to
 change, will be specified with the implementation.
 
 `List(...)` and `Rational(...)` remain ordinary function calls, with
-corresponding constructors to be provided. Calls do not become special node
-syntax. Constructor availability and scope are undecided. For example,
+shadowable built-in constructors. Calls do not become special node
+syntax. The built-ins can be shadowed in lexical scopes. For example,
 `List("a", "b")` and `List { "a"; "b" }` construct the same List node.
 `[...]` is not shorthand for List: `["a", "b"]` is a node tagged `"a"`.
 Migration must account for existing array literals, reserved member access,
@@ -243,7 +243,7 @@ and code returning arrays.
 ### List and domains
 
 List is a shared node: numeric address `0` is `"List"` and positive integer
-addresses are elements. For a List without props, `length` is the number of
+addresses are elements. For a List without props, `length(list)` is the number of
 children. `for` and child spread `...` operate on the children of Lists without
 props and reject Lists with props. A `for` expression returns a List without
 props whose children are the completed iteration values; zero iterations yield
@@ -427,7 +427,7 @@ returns a boolean indicating whether that part exists. Parts containing `0`,
 `false`, `null`, or an empty string are present; numeric `0` and string `"0"`
 are distinct exponents. A missing exponent returns `false`; an invalid node or
 exponent throws `TypeError`. The input is not modified.
-Matra Program index access and non-reserved dot access use the retrieval
+Matra Program index access and dot access use the retrieval
 operation; see the [grammar](./grammar.md#document-node-part-access).
 For these operations, a missing exponent throws `RangeError` and an invalid
 value throws `TypeError`. Replacement returns exponent `0`, children

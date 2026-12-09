@@ -39,6 +39,11 @@ Arguments, results, isolated scopes, and cycle diagnostics follow the
 [site component contract](./site-generation.md).
 Existing bundles and API calls remain unchanged; neither grammar nor compiler source changes.
 
+Matra bracket expressions now construct nodes. At JavaScript value boundaries, use a
+props-free `{tag: "List", props: {}, children: [...]}` node for iteration or child spread.
+Matra Lists reach JavaScript as nodes; read or update their `children` array explicitly.
+Raw JavaScript arrays remain plain host data and are not implicitly interpreted as Lists or MathJSON.
+
 ## Initial implementation contract
 
 This is host interoperation for ordinary Matra Programs, not a change to Matra or compiler source
@@ -436,12 +441,12 @@ The following proposed example uses a regular JavaScript module.
 ````markdown
 ```analytics.js
 export function total(values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 
 ```main.matra
-let result = analytics.total([10, 20, 30])
+let result = analytics.total(["List", 10, 20, 30])
 p { result }
 ```
 ````
@@ -456,12 +461,12 @@ The design also allows a default export when splitting files by functionality.
 ````markdown
 ```analytics/total.js
 export default function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 
 ```main.matra
-let result = analytics.total([10, 20, 30])
+let result = analytics.total(["List", 10, 20, 30])
 p { result }
 ```
 ````
@@ -512,7 +517,7 @@ They require expansion to an explicit export form when extracted into ordinary `
 ````markdown
 ```analytics/total.js
 export default function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 ````
@@ -525,7 +530,7 @@ How a mixture of default and named exports is exposed to Matra remains undecided
 ````markdown
 ```analytics/total.js.part
 function (values) {
-  return values.reduce((sum, value) => sum + value, 0)
+  return values.children.reduce((sum, value) => sum + value, 0)
 }
 ```
 ````
@@ -535,7 +540,7 @@ The example above defines a function expression as a value; arrow functions foll
 
 ````markdown
 ```analytics/total.js.part
-values => values.reduce((sum, value) => sum + value, 0)
+values => values.children.reduce((sum, value) => sum + value, 0)
 ```
 ````
 
@@ -548,10 +553,10 @@ The design supports datasets and numbers as well as functions.
 
 ````markdown
 ```datasets/sales.js.part
-[
+{tag: "List", props: {}, children: [
   { label: "A", amount: 10 },
   { label: "B", amount: 20 }
-]
+]}
 ```
 
 ```settings.js.part
@@ -585,7 +590,7 @@ Do not retry a different form as a fallback after a syntax error.
 
 ````markdown
 ```analytics/total.js.part?values
-values.reduce((sum, value) => sum + value, 0)
+values.children.reduce((sum, value) => sum + value, 0)
 ```
 ````
 
@@ -663,34 +668,13 @@ Separate processes, WASI, and the Component Model are out of scope for this firs
   mutations. Reject values that cannot be losslessly represented in the common form, including cycles, sparse
   arrays, non-string map keys, accessors, and custom class instances. Do not preserve aliases; copy each occurrence
   independently.
-- When exchanging Matra nodes and JavaScript/Python data values as JSON, represent a Matra node as an ordinary
-  MatraJSON tuple and a foreign data value as a one-element array `[value]`. A MatraJSON node has three elements
-  (`[tag, props, children]`), while a data-value envelope always has one, so they are distinguishable at the
-  top level. Examples:
-
-  ```text
-  ["foo", {"bar": "5"}, ["hoge", "piyo"]]
-  ["5"]
-  [5]
-  [true]
-  [null]
-  [[8]]
-  [{"a": 3}]
-  [["foo", {"bar": "5"}, ["hoge", "piyo"]]]
-  ```
-
-  The last example is a JavaScript array with the same shape as a MatraJSON node; the contents of the one-element
-  envelope are not recursively interpreted as MatraJSON. This avoids inferring whether ordinary JSON arrays or
-  objects are Matra nodes from their shape. Foreign data values use the JSON-compatible subset (null, booleans,
-  finite numbers, strings, arrays, and string-keyed objects); reject cycles, non-finite numbers, duplicate object
-  keys, and host values that cannot be represented. Matra nodes follow the existing MatraJSON rules.
-- On the JavaScript/Python side, receive a Matra node as a JSON-equivalent MatraJSON tuple and parse it as needed.
-  To return a Matra node, use an explicit node constructor/API that produces the tuple. To return an ordinary
-  JavaScript/Python value, use the host-value envelope even if its array has the same shape as a node.
-  Thus a tag acts as a Matra-node constructor, while JSON primitives map directly to Matra values.
-- This encoding defines an exchange profile for the cross-language API; it does not change the existing
-  MatraJSON data model. Identify the profile version in the API/bundle contract rather than repeating it in
-  each node or value.
+- A future JSON exchange profile must explicitly distinguish Matra nodes and foreign data values.
+  The previous proposal distinguished three-element node tuples from one-element data envelopes.
+  This is incompatible with `[head, ...children]`: `["p"]` is already a node, so array length
+  cannot identify the kind. That length-based proposal is withdrawn. A tagged envelope and its
+  version/schema remain unspecified; no new wire profile is introduced here. The current host
+  boundary continues to copy object-shaped ASTs and plain JavaScript/Python data as described
+  in the initial implementation contract.
 - Expose a foreign function as an opaque callable associated with a run session and a selected export; Matra may
   call it synchronously. Arguments and results are limited to common data values. The initial version does not
   support functions embedded in data objects or passing Matra functions as foreign callbacks.

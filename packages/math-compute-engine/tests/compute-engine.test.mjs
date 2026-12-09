@@ -118,9 +118,13 @@ $$
     const simplifyBundle = await buildMathLiterate(`---
 matra:
   entry: main.matra
+  values: [expression.js.part]
 ---
 \`\`\`main.matra
-p { Simplify(["Add", "x", "x"]) }
+p { Simplify(expression) }
+\`\`\`
+\`\`\`expression.js.part
+["Add", "x", "x"]
 \`\`\`
 `)
     assert.deepEqual(await runMathLiterate(simplifyBundle), {
@@ -132,9 +136,13 @@ p { Simplify(["Add", "x", "x"]) }
     const numericBundle = await buildMathLiterate(`---
 matra:
   entry: main.matra
+  values: [expression.js.part]
 ---
 \`\`\`main.matra
-p { NumericEvaluate(["Divide", 1, 2]) }
+p { NumericEvaluate(expression) }
+\`\`\`
+\`\`\`expression.js.part
+["Divide", 1, 2]
 \`\`\`
 `)
     assert.deepEqual(await runMathLiterate(numericBundle), {
@@ -161,7 +169,10 @@ $f(a) = \\frac{1}{a}$
     })
 
     const infiniteResult = await buildMathLiterate(
-      markdown.replace("Evaluate(f(x))", 'Evaluate(["Negate", "Infinity"])'),
+      markdown
+        .replace("  entry: main.matra", "  entry: main.matra\n  values: [expression.js.part]")
+        .replace("Evaluate(f(x))", "Evaluate(expression)") +
+        '\n```expression.js.part\n["Negate", "Infinity"]\n```\n',
     )
     await assert.rejects(runMathLiterate(infiniteResult), { code: "MATH_DOMAIN" })
 
@@ -169,6 +180,11 @@ $f(a) = \\frac{1}{a}$
       markdown.replace("Evaluate(f(x))", "Evaluate({})"),
     )
     await assert.rejects(runMathLiterate(invalidArgument), { code: "MATH_ARGUMENT" })
+
+    const nodeArgument = await buildMathLiterate(
+      markdown.replace("Evaluate(f(x))", 'Simplify(["Add", "x", "x"])'),
+    )
+    await assert.rejects(runMathLiterate(nodeArgument), { code: "MATH_ARGUMENT" })
 
     const invalidArity = await buildMathLiterate(markdown.replace("Evaluate(f(x))", "Evaluate()"))
     await assert.rejects(runMathLiterate(invalidArity), { code: "MATH_ARGUMENT" })

@@ -36,7 +36,7 @@ import { evaluate, parse, staticValueToAST } from "@matra/core"
 const ast = staticValueToAST(evaluate(parse(`
 fn double(n) { return n * 2 }
 ul {
-  ...for (n in [1, 2, 3]) { li { double(n) } }
+  ...for (n in ["List", 1, 2, 3]) { li { double(n) } }
 }
 `)))
 ```
@@ -116,8 +116,8 @@ It is distinct from the expression-expansion `MorphionForm` in
 `getDocumentMorphionPart(ast, exponent)` retrieves the same part directly from a
 document node. In Matra Program, `obj[0]` returns the tag, `obj[1]` the first
 child, and `obj["title"]` or `obj.title` the property. `obj.tag`, `obj.props`,
-and `obj.children` retain their existing member meanings; use a string index
-for properties with those names. A missing part throws `RangeError`. See the
+and `obj.children` also retrieve same-named props. Sequences use `["List", ...elements]`
+or the ordinary constructor `List(...)`; `length(list)`, `for`, and spread require a props-free List. A missing part throws `RangeError`. See the
 [grammar](../../spec/grammar.md#document-node-part-access) for details.
 
 `hasDocumentMorphionPart(ast, exponent)` checks whether a part exists. Parts
@@ -195,6 +195,8 @@ const mapped = mapDocumentMorphionNodes(
 See the [value contract](../../spec/morphion-values.md#document-node-transformation)
 for callback return values and error handling.
 
+See the [Morphion migration guide](../../spec/morphion-migration.md) for the breaking v0.x value changes.
+
 ## Two document tree representations
 
 `staticValueToAST()` converts a document value into the object-shaped AST used by
@@ -208,10 +210,10 @@ const ast = {
 }
 ```
 
-MatraJSON is the three-element interchange representation:
+MatraJSON uses `[head, ...children]`; a head is a tag string or a tag-to-props object:
 
 ```ts
-["article", { lang: "ja" }, ["text", ["p", {}, ["Hello"]]]]
+[{ article: { lang: "ja" } }, "text", ["p", "Hello"]]
 ```
 
 Use `astToMatraJSON(ast)` and `matraJSONToAST(tuple)` to convert between them.

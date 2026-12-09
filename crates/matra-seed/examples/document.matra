@@ -3,7 +3,7 @@ let heading = <h1>Matra</h1>
 article.card.card(lang="ja") {
   heading
   ul {
-    ...for (item in ["文書", "関数", "Wasm"]) {
+    ...for (item in ["List", "文書", "関数", "Wasm"]) {
       li { label(item) }
     }
   }

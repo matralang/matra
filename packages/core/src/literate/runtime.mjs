@@ -8,6 +8,7 @@ import { types } from "node:util"
 import { createContext, Script } from "node:vm"
 import { parse as parseJavaScript } from "acorn"
 import { load as loadYaml } from "js-yaml"
+import { isNodeShape } from "../ast/node-value.mjs"
 import { parse } from "../program.js"
 import { LITERATE_ABI, loadCompiler } from "./compiler.mjs"
 import { formatCompilerDiagnostic, reserveCompilerWorkspace } from "./compiler-host.mjs"
@@ -1085,19 +1086,26 @@ function componentFunctions(components, caller, prototypes) {
         args[0] === null ||
         typeof args[0] !== "object" ||
         Array.isArray(args[0]) ||
-        (args.length === 2 && !Array.isArray(args[1]))
+        isNodeShape(args[0]) ||
+        (args.length === 2 &&
+          !(
+            isNodeShape(args[1]) &&
+            args[1].tag === "List" &&
+            Object.keys(args[1].props).length === 0
+          ))
       ) {
         fail(
           "COMPONENT_ARGUMENTS",
           entry,
-          `Expected a props object and an optional children array: ${context}`,
+          `Expected a props object and an optional props-free children List: ${context}`,
         )
       }
       active.push(name)
       try {
-        const input = [args[0], args.length === 1 ? [] : args[1]].map(value =>
-          copyValue(value, { block: entry, prototypes, functions: false }),
-        )
+        const input = [
+          args[0],
+          args.length === 1 ? { tag: "List", props: {}, children: [] } : args[1],
+        ].map(value => copyValue(value, { block: entry, prototypes, functions: false }))
         const globals = Object.fromEntries(
           Object.entries(functions).filter(([other]) => other !== name),
         )

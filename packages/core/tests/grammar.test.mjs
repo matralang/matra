@@ -79,8 +79,9 @@ describe("Matra parser", () => {
   })
 
   it("keeps node-header lookahead out of markup content", () => {
-    const module = parse(`fn identity(x) { x }
-[
+    const module = parse(
+      `fn identity(x) { x }
+["List",
     identity(<p>unbalanced ( and // text</p>),
     wrapper(
       content
@@ -88,17 +89,22 @@ describe("Matra parser", () => {
     ) {},
     empty() {},
     if true { <hr /> }
-]`)
-    assert.deepEqual(evaluate(module), [
-      { tag: "p", props: {}, children: ["unbalanced ( and // text"] },
-      {
-        tag: "wrapper",
-        props: { content: { tag: "p", props: {}, children: ['unbalanced ) and "text"'] } },
-        children: [],
-      },
-      { tag: "empty", props: {}, children: [] },
-      { tag: "hr", props: {}, children: [] },
-    ])
+]`,
+    )
+    assert.deepEqual(evaluate(module), {
+      tag: "List",
+      props: {},
+      children: [
+        { tag: "p", props: {}, children: ["unbalanced ( and // text"] },
+        {
+          tag: "wrapper",
+          props: { content: { tag: "p", props: {}, children: ['unbalanced ) and "text"'] } },
+          children: [],
+        },
+        { tag: "empty", props: {}, children: [] },
+        { tag: "hr", props: {}, children: [] },
+      ],
+    })
   })
 
   it("preserves the executable document example after markup refinement", async () => {
@@ -218,7 +224,9 @@ article.card.card(lang="ja", options={theme: "dark"}) {
 
   it("evaluates functions, conditions, and loops into document children", () => {
     const module = parse(
-      'fn label(value) { return value }\nlet items = ["one", "two"]\nul { ...for (item in items) { if (item) { li { label(item) } } } }',
+      `fn label(value) { return value }
+let items = ["List", "one", "two"]
+ul { ...for (item in items) { if (item) { li { label(item) } } } }`,
     )
     assert.deepEqual(evaluate(module), {
       tag: "ul",
@@ -280,14 +288,20 @@ for (const source of conformance.reject) {
 }
 
 it("static retrieval respects scope, explicit spread, and null results", () => {
-  assert.deepEqual(evaluateStatic(parse("let x = 1\np { let x = 2; ...[x, null] }")), {
-    tag: "p",
-    props: {},
-    children: [2, null],
-  })
+  assert.deepEqual(
+    evaluateStatic(
+      parse(`let x = 1
+p { let x = 2; ...["List", x, null] }`),
+    ),
+    {
+      tag: "p",
+      props: {},
+      children: [2, null],
+    },
+  )
   assert.equal(evaluateStatic(parse("1; let x = 2")), null)
   assert.throws(() => evaluateStatic(parse("let x = 1; let x = 2")), /Duplicate binding/)
-  for (const source of ["if true { 1 }", "for x in [1] { x }", "let x = 1; x = 2"]) {
+  for (const source of ["if true { 1 }", 'for x in ["List", 1] { x }', "let x = 1; x = 2"]) {
     assert.throws(() => evaluateStatic(parse(source)), EvaluationRequiredError)
   }
 })

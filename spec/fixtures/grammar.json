@@ -1,72 +1,172 @@
 {
   "partDiagnostics": [
-    { "source": "obj[]", "offset": 4 },
-    { "source": "obj[1, 2]", "offset": 5 },
-    { "source": "obj[1", "offset": 5 }
+    {
+      "source": "obj[]",
+      "offset": 4
+    },
+    {
+      "source": "obj[1, 2]",
+      "offset": 5
+    },
+    {
+      "source": "obj[1",
+      "offset": 5
+    }
   ],
   "markupDiagnostics": [
-    { "source": "<a. />", "offset": 3 },
-    { "source": "<a..button />", "offset": 3 },
-    { "source": "<a.1button />", "offset": 3 },
-    { "source": "<a.button></a.button>", "offset": 13 },
-    { "source": "<a .button />", "offset": 3 },
-    { "source": "<a.button></b>", "offset": 12 },
-    { "source": "<a.button", "offset": 9 },
-    { "source": "<a.\nbutton />", "offset": 3 },
-    { "source": "<p></P>", "offset": 5 },
-    { "source": "<p a='1' a='2'/>", "offset": 9 },
-    { "source": "<p>&missing;</p>", "offset": 3 },
-    { "source": "<p a='<'/>", "offset": 6 },
-    { "source": "<p a=123/>", "offset": 5 },
-    { "source": "<p a=true/>", "offset": 5 },
-    { "source": "<p a=x./>", "offset": 7 },
-    { "source": "<p a=x.1/>", "offset": 7 },
-    { "source": "<p a=x. y/>", "offset": 7 },
-    { "source": "<p a=x..y/>", "offset": 7 },
-    { "source": "<p>]]></p>", "offset": 3 },
-    { "source": "<p>", "offset": 3 },
-    { "source": "<p a='x", "offset": 7 },
-    { "source": "<p>\u0000</p>", "offset": 3 },
-    { "source": "<p>日本語😀&bad;</p>", "offset": 8 },
-    { "source": "<p>\n  <b></wrong></p>", "offset": 11 }
+    {
+      "source": "<a. />",
+      "offset": 3
+    },
+    {
+      "source": "<a..button />",
+      "offset": 3
+    },
+    {
+      "source": "<a.1button />",
+      "offset": 3
+    },
+    {
+      "source": "<a.button></a.button>",
+      "offset": 13
+    },
+    {
+      "source": "<a .button />",
+      "offset": 3
+    },
+    {
+      "source": "<a.button></b>",
+      "offset": 12
+    },
+    {
+      "source": "<a.button",
+      "offset": 9
+    },
+    {
+      "source": "<a.\nbutton />",
+      "offset": 3
+    },
+    {
+      "source": "<p></P>",
+      "offset": 5
+    },
+    {
+      "source": "<p a='1' a='2'/>",
+      "offset": 9
+    },
+    {
+      "source": "<p>&missing;</p>",
+      "offset": 3
+    },
+    {
+      "source": "<p a='<'/>",
+      "offset": 6
+    },
+    {
+      "source": "<p a=123/>",
+      "offset": 5
+    },
+    {
+      "source": "<p a=true/>",
+      "offset": 5
+    },
+    {
+      "source": "<p a=x./>",
+      "offset": 7
+    },
+    {
+      "source": "<p a=x.1/>",
+      "offset": 7
+    },
+    {
+      "source": "<p a=x. y/>",
+      "offset": 7
+    },
+    {
+      "source": "<p a=x..y/>",
+      "offset": 7
+    },
+    {
+      "source": "<p>]]></p>",
+      "offset": 3
+    },
+    {
+      "source": "<p>",
+      "offset": 3
+    },
+    {
+      "source": "<p a='x",
+      "offset": 7
+    },
+    {
+      "source": "<p>\u0000</p>",
+      "offset": 3
+    },
+    {
+      "source": "<p>日本語😀&bad;</p>",
+      "offset": 8
+    },
+    {
+      "source": "<p>\n  <b></wrong></p>",
+      "offset": 11
+    }
   ],
   "accept": [
     {
       "name": "document node parts preserve structural members and property names",
-      "source": "let obj = p(a=\"value\" tag=\"property tag\" props=\"property props\" children=\"property children\") { \"first\"; span(a=\"inner\") { \"nested\" } }\n[obj[0], obj[1], obj[2].a, obj.a, obj[\"tag\"], obj.tag, obj[\"props\"], obj[\"children\"], obj.props.a]",
-      "value": [
-        "p",
-        "first",
-        "inner",
-        "value",
-        "property tag",
-        "p",
-        "property props",
-        "property children",
-        "value"
-      ]
+      "source": "let obj = p(a=\"value\" tag=\"property tag\" props=\"property props\" children=\"property children\") { \"first\"; span(a=\"inner\") { \"nested\" } }\n[\"List\", obj[0], obj[1], obj[2].a, obj.a, obj[\"tag\"], obj.tag, obj[\"props\"], obj[\"children\"], obj.a]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          "p",
+          "first",
+          "inner",
+          "value",
+          "property tag",
+          "property tag",
+          "property props",
+          "property children",
+          "value"
+        ]
+      }
     },
     {
       "name": "node-shaped objects distinguish numeric and string exponents",
-      "source": "let obj = {tag: \"p\", props: {\"0\": \"property zero\", a: \"property\", extra: false}, children: [\"first\"], extra: \"own\"}\n[obj[0], obj[\"0\"], obj[1], obj.a, obj.extra]",
-      "value": ["p", "property zero", "first", "property", false]
+      "source": "let obj = [{p: {\"0\": \"property zero\", a: \"property\", extra: false}}, \"first\"]\n[\"List\", obj[0], obj[\"0\"], obj[1], obj.a, obj.extra]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": ["p", "property zero", "first", "property", false]
+      }
     },
     {
       "name": "node part keys allow expressions and evaluate once",
-      "source": "let count = 0\nfn next() { count = count + 1; return 0 }\nlet obj = p { \"first\" }\n[obj[\n // key\n next() + 1\n], count]",
-      "value": ["first", 1]
+      "source": "let count = 0\nfn next() { count = count + 1; return 0 }\nlet obj = p { \"first\" }\n[\"List\", obj[\n // key\n next() + 1\n], count]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": ["first", 1]
+      }
     },
     {
       "name": "node part evaluates target before key once each",
-      "source": "let count = 0\nlet obj = p { \"first\" }\nfn target() { count = count * 10 + 1; return obj }\nfn key() { count = count * 10 + 2; return 1 }\n[target()[key()], count]",
-      "value": ["first", 12]
+      "source": "let count = 0\nlet obj = p { \"first\" }\nfn target() { count = count * 10 + 1; return obj }\nfn key() { count = count * 10 + 2; return 1 }\n[\"List\", target()[key()], count]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": ["first", 12]
+      }
     },
     {
       "name": "node ID shorthand accepts interleaved class selectors and keeps the last ID",
       "source": "article#old.card#intro {}",
       "value": {
         "tag": "article",
-        "props": { "id": "intro", "class": "card" },
+        "props": {
+          "id": "intro",
+          "class": "card"
+        },
         "children": []
       }
     },
@@ -75,7 +175,10 @@
       "source": "article.card#intro(id=\"explicit\") {}",
       "value": {
         "tag": "article",
-        "props": { "id": "explicit", "class": "card" },
+        "props": {
+          "id": "explicit",
+          "class": "card"
+        },
         "children": []
       }
     },
@@ -97,7 +200,17 @@
     {
       "name": "node attributes mix commas whitespace and multiline equals",
       "source": "p(\n a\n = 1\tb=2,\n c=3\r\n d // equals\n = 4 // separator\n e=5) {}",
-      "value": { "tag": "p", "props": { "a": 1, "b": 2, "c": 3, "d": 4, "e": 5 }, "children": [] }
+      "value": {
+        "tag": "p",
+        "props": {
+          "a": 1,
+          "b": 2,
+          "c": 3,
+          "d": 4,
+          "e": 5
+        },
+        "children": []
+      }
     },
     {
       "name": "node attribute values consume complete expressions",
@@ -116,14 +229,39 @@
     },
     {
       "name": "node attribute delimiters preserve nested JSON and markup",
-      "source": "p(options={title: \"Matra\", tags: [\"HTML\", \"JSON\"]} rows=[1, 2] child=<a.button href='/'>Hi</a> nested=span(title=\"x\" lang=\"ja\") {}) {}",
+      "source": "p(options={title: \"Matra\", tags: [\"List\", \"HTML\", \"JSON\"]} rows=[\"List\", 1, 2] child=<a.button href='/'>Hi</a> nested=span(title=\"x\" lang=\"ja\") {}) {}",
       "value": {
         "tag": "p",
         "props": {
-          "options": { "title": "Matra", "tags": ["HTML", "JSON"] },
-          "rows": [1, 2],
-          "child": { "tag": "a", "props": { "href": "/", "class": "button" }, "children": ["Hi"] },
-          "nested": { "tag": "span", "props": { "title": "x", "lang": "ja" }, "children": [] }
+          "options": {
+            "title": "Matra",
+            "tags": {
+              "tag": "List",
+              "props": {},
+              "children": ["HTML", "JSON"]
+            }
+          },
+          "rows": {
+            "tag": "List",
+            "props": {},
+            "children": [1, 2]
+          },
+          "child": {
+            "tag": "a",
+            "props": {
+              "href": "/",
+              "class": "button"
+            },
+            "children": ["Hi"]
+          },
+          "nested": {
+            "tag": "span",
+            "props": {
+              "title": "x",
+              "lang": "ja"
+            },
+            "children": []
+          }
         },
         "children": []
       }
@@ -131,46 +269,122 @@
     {
       "name": "node attribute evaluation order duplicates and class precedence",
       "source": "let n=0\nfn next() { n=n+1; n }\np.card(a=next() a=next() b=next() class=\"other\") { n }",
-      "value": { "tag": "p", "props": { "a": 2, "b": 3, "class": "card" }, "children": [3] }
+      "value": {
+        "tag": "p",
+        "props": {
+          "a": 2,
+          "b": 3,
+          "class": "card"
+        },
+        "children": [3]
+      }
     },
     {
       "name": "node attributes include control expressions and reserved names",
-      "source": "p(for=if true { \"yes\" } else { \"no\" } if=for x in [1, 2] { x * 2 } title=\"x\") {}",
-      "value": { "tag": "p", "props": { "for": "yes", "if": [2, 4], "title": "x" }, "children": [] }
+      "source": "p(for=if true { \"yes\" } else { \"no\" } if=for x in [\"List\", 1, 2] { x * 2 } title=\"x\") {}",
+      "value": {
+        "tag": "p",
+        "props": {
+          "for": "yes",
+          "if": {
+            "tag": "List",
+            "props": {},
+            "children": [2, 4]
+          },
+          "title": "x"
+        },
+        "children": []
+      }
     },
     {
       "name": "node attributes separate after grouping unary and empty calls",
       "source": "fn f() { 3 }\np(a=(1 + 2) b=-2 c=!false d=f()) {}",
-      "value": { "tag": "p", "props": { "a": 3, "b": -2, "c": true, "d": 3 }, "children": [] }
+      "value": {
+        "tag": "p",
+        "props": {
+          "a": 3,
+          "b": -2,
+          "c": true,
+          "d": 3
+        },
+        "children": []
+      }
     },
     {
       "name": "markup Matra class shorthand and base closing tag",
       "source": "<a.matra-button href=\"/spec/\">Read the spec</a>",
       "value": {
         "tag": "a",
-        "props": { "href": "/spec/", "class": "matra-button" },
+        "props": {
+          "href": "/spec/",
+          "class": "matra-button"
+        },
         "children": ["Read the spec"]
       }
     },
     {
       "name": "markup class deduplication and explicit class precedence",
-      "source": "[<a.button.primary.button class='other'>Link</a>, <a class='other'>Link</a>, a.button.primary.button(class=\"other\") { \"Link\" }]",
-      "value": [
-        { "tag": "a", "props": { "class": "button primary" }, "children": ["Link"] },
-        { "tag": "a", "props": { "class": "other" }, "children": ["Link"] },
-        { "tag": "a", "props": { "class": "button primary" }, "children": ["Link"] }
-      ]
+      "source": "[\"List\", <a.button.primary.button class='other'>Link</a>, <a class='other'>Link</a>, a.button.primary.button(class=\"other\") { \"Link\" }]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "a",
+            "props": {
+              "class": "button primary"
+            },
+            "children": ["Link"]
+          },
+          {
+            "tag": "a",
+            "props": {
+              "class": "other"
+            },
+            "children": ["Link"]
+          },
+          {
+            "tag": "a",
+            "props": {
+              "class": "button primary"
+            },
+            "children": ["Link"]
+          }
+        ]
+      }
     },
     {
       "name": "markup nested and empty shorthand with namespaces",
       "source": "<svg:svg.canvas viewBox='0 0 10 10'><svg:circle.dot r='2'/><hr.divider/><p.if.else_if._private.A1.a-b>text</p></svg:svg>",
       "value": {
         "tag": "svg:svg",
-        "props": { "viewBox": "0 0 10 10", "class": "canvas" },
+        "props": {
+          "viewBox": "0 0 10 10",
+          "class": "canvas"
+        },
         "children": [
-          { "tag": "svg:circle", "props": { "r": "2", "class": "dot" }, "children": [] },
-          { "tag": "hr", "props": { "class": "divider" }, "children": [] },
-          { "tag": "p", "props": { "class": "if else_if _private A1 a-b" }, "children": ["text"] }
+          {
+            "tag": "svg:circle",
+            "props": {
+              "r": "2",
+              "class": "dot"
+            },
+            "children": []
+          },
+          {
+            "tag": "hr",
+            "props": {
+              "class": "divider"
+            },
+            "children": []
+          },
+          {
+            "tag": "p",
+            "props": {
+              "class": "if else_if _private A1 a-b"
+            },
+            "children": ["text"]
+          }
         ]
       }
     },
@@ -179,38 +393,79 @@
       "source": "<p.z.a.z.A data.value='1' class='ignored' xlink:href='#x' />",
       "value": {
         "tag": "p",
-        "props": { "data.value": "1", "class": "z a A", "xlink:href": "#x" },
+        "props": {
+          "data.value": "1",
+          "class": "z a A",
+          "xlink:href": "#x"
+        },
         "children": []
       }
     },
     {
       "name": "markup shorthand does not change text or attribute values",
-      "source": "fn identity(value) { value }\nlet node = identity(<p.note title='a.b'>a.b <em.strong>c.d</em></p>)\n[node, 1 < 2, 4 / 2]",
-      "value": [
-        {
-          "tag": "p",
-          "props": { "title": "a.b", "class": "note" },
-          "children": ["a.b ", { "tag": "em", "props": { "class": "strong" }, "children": ["c.d"] }]
-        },
-        true,
-        2
-      ]
+      "source": "fn identity(value) { value }\nlet node = identity(<p.note title='a.b'>a.b <em.strong>c.d</em></p>)\n[\"List\", node, 1 < 2, 4 / 2]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "p",
+            "props": {
+              "title": "a.b",
+              "class": "note"
+            },
+            "children": [
+              "a.b ",
+              {
+                "tag": "em",
+                "props": {
+                  "class": "strong"
+                },
+                "children": ["c.d"]
+              }
+            ]
+          },
+          true,
+          2
+        ]
+      }
     },
     {
       "name": "markup empty and paired nodes",
-      "source": "[<hr />, <hr></hr>, hr {}]",
-      "value": [
-        { "tag": "hr", "props": {}, "children": [] },
-        { "tag": "hr", "props": {}, "children": [] },
-        { "tag": "hr", "props": {}, "children": [] }
-      ]
+      "source": "[\"List\", <hr />, <hr></hr>, hr {}]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "hr",
+            "props": {},
+            "children": []
+          },
+          {
+            "tag": "hr",
+            "props": {},
+            "children": []
+          },
+          {
+            "tag": "hr",
+            "props": {},
+            "children": []
+          }
+        ]
+      }
     },
     {
       "name": "markup quoted string attributes",
       "source": "<img src=\"image.png\" width = '640' enabled=\"true\" empty='' />",
       "value": {
         "tag": "img",
-        "props": { "src": "image.png", "width": "640", "enabled": "true", "empty": "" },
+        "props": {
+          "src": "image.png",
+          "width": "640",
+          "enabled": "true",
+          "empty": ""
+        },
         "children": []
       }
     },
@@ -219,19 +474,52 @@
       "source": "let target = \"/docs/\"\n<a href=target title=\"target\">Documentation</a>",
       "value": {
         "tag": "a",
-        "props": { "href": "/docs/", "title": "target" },
+        "props": {
+          "href": "/docs/",
+          "title": "target"
+        },
         "children": ["Documentation"]
       }
     },
     {
       "name": "markup member references use ordinary member semantics",
-      "source": "let page = {data: {title: \"Title\", if: \"reserved\"}}\nlet site = {data: {name: \"Site\"}}\nlet node = p(title=\"node title\") {}\n[<meta content=page.data.title other=page.data.if />, <link href=site.data.name />, <p title=node.title tag=node.tag />, <p title=\"page.data.title\" />]",
-      "value": [
-        { "tag": "meta", "props": { "content": "Title", "other": "reserved" }, "children": [] },
-        { "tag": "link", "props": { "href": "Site" }, "children": [] },
-        { "tag": "p", "props": { "title": "node title", "tag": "p" }, "children": [] },
-        { "tag": "p", "props": { "title": "page.data.title" }, "children": [] }
-      ]
+      "source": "let page = {data: {title: \"Title\", if: \"reserved\"}}\nlet site = {data: {name: \"Site\"}}\nlet node = p(title=\"node title\") {}\nlet tag = node[0]\n[\"List\", <meta content=page.data.title other=page.data.if />, <link href=site.data.name />, <p title=node.title tag=tag />, <p title=\"page.data.title\" />]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "meta",
+            "props": {
+              "content": "Title",
+              "other": "reserved"
+            },
+            "children": []
+          },
+          {
+            "tag": "link",
+            "props": {
+              "href": "Site"
+            },
+            "children": []
+          },
+          {
+            "tag": "p",
+            "props": {
+              "title": "node title",
+              "tag": "p"
+            },
+            "children": []
+          },
+          {
+            "tag": "p",
+            "props": {
+              "title": "page.data.title"
+            },
+            "children": []
+          }
+        ]
+      }
     },
     {
       "name": "markup mixed content and whitespace",
@@ -241,9 +529,17 @@
         "props": {},
         "children": [
           "Hello ",
-          { "tag": "strong", "props": {}, "children": ["Matra"] },
+          {
+            "tag": "strong",
+            "props": {},
+            "children": ["Matra"]
+          },
           " !\n  ",
-          { "tag": "br", "props": {}, "children": [] },
+          {
+            "tag": "br",
+            "props": {},
+            "children": []
+          },
           "\r\n"
         ]
       }
@@ -260,57 +556,140 @@
     {
       "name": "markup entities and numeric references",
       "source": "<p title='&quot;&apos;&lt;&gt;&amp;'>&amp;&lt;&gt;&quot;&apos;&#65;&#x41;&#x1F600;&#9;&#10;&#13;</p>",
-      "value": { "tag": "p", "props": { "title": "\"'<>&" }, "children": ["&<>\"'AA😀\t\n\r"] }
+      "value": {
+        "tag": "p",
+        "props": {
+          "title": "\"'<>&"
+        },
+        "children": ["&<>\"'AA😀\t\n\r"]
+      }
     },
     {
       "name": "markup names namespaces and case",
       "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><use xlink:href=\"#shape\" /><custom-element data-id=\"1\" /><if /><a.b /><_x:y /></svg>",
       "value": {
         "tag": "svg",
-        "props": { "xmlns": "http://www.w3.org/2000/svg", "viewBox": "0 0 10 10" },
+        "props": {
+          "xmlns": "http://www.w3.org/2000/svg",
+          "viewBox": "0 0 10 10"
+        },
         "children": [
-          { "tag": "use", "props": { "xlink:href": "#shape" }, "children": [] },
-          { "tag": "custom-element", "props": { "data-id": "1" }, "children": [] },
-          { "tag": "if", "props": {}, "children": [] },
-          { "tag": "a", "props": { "class": "b" }, "children": [] },
-          { "tag": "_x:y", "props": {}, "children": [] }
+          {
+            "tag": "use",
+            "props": {
+              "xlink:href": "#shape"
+            },
+            "children": []
+          },
+          {
+            "tag": "custom-element",
+            "props": {
+              "data-id": "1"
+            },
+            "children": []
+          },
+          {
+            "tag": "if",
+            "props": {},
+            "children": []
+          },
+          {
+            "tag": "a",
+            "props": {
+              "class": "b"
+            },
+            "children": []
+          },
+          {
+            "tag": "_x:y",
+            "props": {},
+            "children": []
+          }
         ]
       }
     },
     {
       "name": "markup expressions in calls attributes and arrays",
-      "source": "fn identity(x) { x }\nlet x = identity(<p>(arbitrary) text</p>)\nwrapper(content=<img src='x' />) { x; ...[<hr/>, <br/>] }",
+      "source": "fn identity(x) { x }\nlet x = identity(<p>(arbitrary) text</p>)\nwrapper(content=<img src='x' />) { x; ...[\"List\", <hr/>, <br/>] }",
       "value": {
         "tag": "wrapper",
-        "props": { "content": { "tag": "img", "props": { "src": "x" }, "children": [] } },
+        "props": {
+          "content": {
+            "tag": "img",
+            "props": {
+              "src": "x"
+            },
+            "children": []
+          }
+        },
         "children": [
-          { "tag": "p", "props": {}, "children": ["(arbitrary) text"] },
-          { "tag": "hr", "props": {}, "children": [] },
-          { "tag": "br", "props": {}, "children": [] }
+          {
+            "tag": "p",
+            "props": {},
+            "children": ["(arbitrary) text"]
+          },
+          {
+            "tag": "hr",
+            "props": {},
+            "children": []
+          },
+          {
+            "tag": "br",
+            "props": {},
+            "children": []
+          }
         ]
       }
     },
     {
       "name": "markup and program operator boundaries",
-      "source": "let a = 2\nlet b = 4\n[a<b, a <= b, b>a, b/a, if a<b { <p>yes</p> } else { <p>no</p> }, <p/> == null]",
-      "value": [true, true, true, 2, { "tag": "p", "props": {}, "children": ["yes"] }, false]
+      "source": "let a = 2\nlet b = 4\n[\"List\", a<b, a <= b, b>a, b/a, if a<b { <p>yes</p> } else { <p>no</p> }, <p/> == null]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          true,
+          true,
+          true,
+          2,
+          {
+            "tag": "p",
+            "props": {},
+            "children": ["yes"]
+          },
+          false
+        ]
+      }
     },
     {
       "name": "markup multiline attributes preserve literal whitespace",
       "source": "<p\n a\t=\r\n'one\t two\r\nthree'\n>text</p \n>",
-      "value": { "tag": "p", "props": { "a": "one\t two\r\nthree" }, "children": ["text"] }
+      "value": {
+        "tag": "p",
+        "props": {
+          "a": "one\t two\r\nthree"
+        },
+        "children": ["text"]
+      }
     },
     {
       "name": "markup reference validity boundaries",
       "source": "<p>&#32;&#xD7FF;&#xE000;&#xFFFD;&#x10000;&#x10FFFF;</p>",
-      "value": { "tag": "p", "props": {}, "children": [" ퟿�𐀀􏿿"] }
+      "value": {
+        "tag": "p",
+        "props": {},
+        "children": [" ퟿�𐀀􏿿"]
+      }
     },
     {
       "name": "markup prototype shaped names",
       "source": "<__proto__ __proto__='safe' constructor='data' />",
       "value": {
         "tag": "__proto__",
-        "props": { "__proto__": "safe", "constructor": "data" },
+        "props": {
+          "__proto__": "safe",
+          "constructor": "data"
+        },
         "children": []
       }
     },
@@ -326,18 +705,30 @@
     },
     {
       "name": "else_if no match and empty body",
-      "source": "[if false { 1 } else_if false { 2 }, if false { 1 } else_if true {}]",
-      "value": [null, null]
+      "source": "[\"List\", if false { 1 } else_if false { 2 }, if false { 1 } else_if true {}]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [null, null]
+      }
     },
     {
       "name": "else_if skips unreachable conditions",
-      "source": "[if true { 1 } else_if unknown() { 2 }, if false { 1 } else_if true { 2 } else_if unknown() { 3 }]",
-      "value": [1, 2]
+      "source": "[\"List\", if true { 1 } else_if unknown() { 2 }, if false { 1 } else_if true { 2 } else_if unknown() { 3 }]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [1, 2]
+      }
     },
     {
       "name": "else_if condition side effects run once in order",
-      "source": "let n = 0\nfn check(value) { n = n * 10 + value; value == 2 }\nlet x = if check(1) { 10 } else_if check(2) { 20 } else_if check(3) { 30 }\n[x, n]",
-      "value": [20, 12]
+      "source": "let n = 0\nfn check(value) { n = n * 10 + value; value == 2 }\nlet x = if check(1) { 10 } else_if check(2) { 20 } else_if check(3) { 30 }\n[\"List\", x, n]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [20, 12]
+      }
     },
     {
       "name": "else_if comments multiline headers and nested branches",
@@ -346,18 +737,40 @@
     },
     {
       "name": "else_if return and break",
-      "source": "fn f() { if false { return 1 } else_if true { return 2 }; 3 }\nlet rows = for x in [1, 2, 3] { if x == 0 { 0 } else_if x == 2 { break } else { x } }\n[f(), rows]",
-      "value": [2, [1]]
+      "source": "fn f() { if false { return 1 } else_if true { return 2 }; 3 }\nlet rows = for x in [\"List\", 1, 2, 3] { if x == 0 { 0 } else_if x == 2 { break } else { x } }\n[\"List\", f(), rows]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          2,
+          {
+            "tag": "List",
+            "props": {},
+            "children": [1]
+          }
+        ]
+      }
     },
     {
       "name": "else_if node child and lexical scope",
       "source": "let x = 1\np { if false { 0 } else_if true { let x = 2; x }; x }",
-      "value": { "tag": "p", "props": {}, "children": [2, 1] }
+      "value": {
+        "tag": "p",
+        "props": {},
+        "children": [2, 1]
+      }
     },
     {
       "name": "else_if reserved property names",
       "source": "p.else_if(else_if=1) { {else_if: 2}.else_if }",
-      "value": { "tag": "p", "props": { "else_if": 1, "class": "else_if" }, "children": [2] }
+      "value": {
+        "tag": "p",
+        "props": {
+          "else_if": 1,
+          "class": "else_if"
+        },
+        "children": [2]
+      }
     },
     {
       "name": "parenthesized binding",
@@ -376,18 +789,30 @@
     },
     {
       "name": "empty branches",
-      "source": "[if false { 1 }, if true {}, if true { 1; let x = 2 }]",
-      "value": [null, null, null]
+      "source": "[\"List\", if false { 1 }, if true {}, if true { 1; let x = 2 }]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [null, null, null]
+      }
     },
     {
       "name": "iteration values",
-      "source": "for x in [1, 2, 3] { x * 2 }",
-      "value": [2, 4, 6]
+      "source": "for x in [\"List\", 1, 2, 3] { x * 2 }",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [2, 4, 6]
+      }
     },
     {
       "name": "empty iteration",
-      "source": "for (x in []) { x }",
-      "value": []
+      "source": "for (x in [\"List\"]) { x }",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": []
+      }
     },
     {
       "name": "declaration result",
@@ -401,8 +826,12 @@
     },
     {
       "name": "lexical shadowing",
-      "source": "let x = 1\nlet y = if true { let x = 2; x }\n[x, y]",
-      "value": [1, 2]
+      "source": "let x = 1\nlet y = if true { let x = 2; x }\n[\"List\", x, y]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [1, 2]
+      }
     },
     {
       "name": "closure",
@@ -411,27 +840,42 @@
     },
     {
       "name": "arbitrary constructors",
-      "source": "fn rational(n, d) { {numerator: n, denominator: d} }\nfn point(x, y) { [x, y] }\n[rational(3, 5), point(2, 4)]",
-      "value": [
-        {
-          "numerator": 3,
-          "denominator": 5
-        },
-        [2, 4]
-      ]
+      "source": "fn rational(n, d) { {numerator: n, denominator: d} }\nfn point(x, y) { [\"List\", x, y] }\n[\"List\", rational(3, 5), point(2, 4)]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "numerator": 3,
+            "denominator": 5
+          },
+          {
+            "tag": "List",
+            "props": {},
+            "children": [2, 4]
+          }
+        ]
+      }
     },
     {
       "name": "one child per expression",
-      "source": "p { if true { \"a\"; \"b\" }; for x in [1, 2] { x } }",
+      "source": "p { if true { \"a\"; \"b\" }; for x in [\"List\", 1, 2] { x } }",
       "value": {
         "tag": "p",
         "props": {},
-        "children": ["b", [1, 2]]
+        "children": [
+          "b",
+          {
+            "tag": "List",
+            "props": {},
+            "children": [1, 2]
+          }
+        ]
       }
     },
     {
       "name": "explicit expansion",
-      "source": "ul { ...for x in [1, 2] { li { x } } }",
+      "source": "ul { ...for x in [\"List\", 1, 2] { li { x } } }",
       "value": {
         "tag": "ul",
         "props": {},
@@ -451,27 +895,51 @@
     },
     {
       "name": "one level expansion",
-      "source": "p { ...[[1], [2]]; null }",
+      "source": "p { ...[\"List\", [\"List\", 1], [\"List\", 2]]; null }",
       "value": {
         "tag": "p",
         "props": {},
-        "children": [[1], [2], null]
+        "children": [
+          {
+            "tag": "List",
+            "props": {},
+            "children": [1]
+          },
+          {
+            "tag": "List",
+            "props": {},
+            "children": [2]
+          },
+          null
+        ]
       }
     },
     {
       "name": "break partial collection",
-      "source": "for x in [1, 2, 3] { if x == 2 { break }; x }",
-      "value": [1]
+      "source": "for x in [\"List\", 1, 2, 3] { if x == 2 { break }; x }",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [1]
+      }
     },
     {
       "name": "while value",
-      "source": "let x = 0\nlet result = while x < 3 { x = x + 1 }\n[x, result]",
-      "value": [3, null]
+      "source": "let x = 0\nlet result = while x < 3 { x = x + 1 }\n[\"List\", x, result]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [3, null]
+      }
     },
     {
       "name": "do value",
-      "source": "let x = 0\nlet result = do { x = x + 1 } until (x == 2)\n[x, result]",
-      "value": [2, null]
+      "source": "let x = 0\nlet result = do { x = x + 1 } until (x == 2)\n[\"List\", x, result]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [2, null]
+      }
     },
     {
       "name": "nested delimiter in header",
@@ -511,8 +979,12 @@
     },
     {
       "name": "short circuit and decimals",
-      "source": "[5 - 2, -2 + 3, 1 + 2 * 3 == 7, !(false || false) && true, -(.5 + .25), false && unknown(), true || unknown(), 0 || 9]",
-      "value": [3, 1, true, true, -0.75, false, true, 9]
+      "source": "[\"List\", 5 - 2, -2 + 3, 1 + 2 * 3 == 7, !(false || false) && true, -(.5 + .25), false && unknown(), true || unknown(), 0 || 9]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [3, 1, true, true, -0.75, false, true, 9]
+      }
     },
     {
       "name": "recursion",
@@ -521,8 +993,12 @@
     },
     {
       "name": "nested loop break",
-      "source": "let n = 0\nlet total = 0\nwhile (n < 4) { n = n + 1; do { total = total + 2; break } until (false) }\ndo { total = total + 1 } until (total >= 10)\n[n, total]",
-      "value": [4, 10]
+      "source": "let n = 0\nlet total = 0\nwhile (n < 4) { n = n + 1; do { total = total + 2; break } until (false) }\ndo { total = total + 1 } until (total >= 10)\n[\"List\", n, total]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [4, 10]
+      }
     },
     {
       "name": "comment in multiline header",
@@ -531,8 +1007,12 @@
     },
     {
       "name": "nearest binding assignment",
-      "source": "let x = 1\nlet y = if true { let x = 2; if true { x = 3 }; x }\n[x, y]",
-      "value": [1, 3]
+      "source": "let x = 1\nlet y = if true { let x = 2; if true { x = 3 }; x }\n[\"List\", x, y]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [1, 3]
+      }
     },
     {
       "name": "node declaration scope",
@@ -563,8 +1043,12 @@
     },
     {
       "name": "left associative arithmetic",
-      "source": "[10 - 3 - 2, 20 / 2 / 2]",
-      "value": [5, 5]
+      "source": "[\"List\", 10 - 3 - 2, 20 / 2 / 2]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [5, 5]
+      }
     },
     {
       "name": "last duplicate attribute and object entry wins",
@@ -601,6 +1085,135 @@
           "class": "explicit"
         },
         "children": []
+      }
+    },
+    {
+      "name": "Morphion bracket construction evaluates a dynamic tag and nested props",
+      "source": "let tag = \"p\"\nlet value = [tag, \"Hello\"]\n[{article: {data: {nested: [\"em\", \"x\"]}}}, value, 0, false, null, \"\"]",
+      "value": {
+        "tag": "article",
+        "props": {
+          "data": {
+            "nested": {
+              "tag": "em",
+              "props": {},
+              "children": ["x"]
+            }
+          }
+        },
+        "children": [
+          {
+            "tag": "p",
+            "props": {},
+            "children": ["Hello"]
+          },
+          0,
+          false,
+          null,
+          ""
+        ]
+      }
+    },
+    {
+      "name": "List and Rational are ordinary constructors",
+      "source": "List(List(\"a\", \"b\"), Rational(1, 2), List { \"a\"; \"b\" }, length(List()), [\"a\", \"b\"])",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "List",
+            "props": {},
+            "children": ["a", "b"]
+          },
+          {
+            "tag": "Rational",
+            "props": {},
+            "children": [1, 2]
+          },
+          {
+            "tag": "List",
+            "props": {},
+            "children": ["a", "b"]
+          },
+          0,
+          {
+            "tag": "a",
+            "props": {},
+            "children": ["b"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "constructors can be shadowed",
+      "source": "fn List(a) { a + 1 }\nList(2)",
+      "value": 3
+    },
+    {
+      "name": "empty and interrupted iteration return List nodes",
+      "source": "[\"List\", for x in [\"List\"] { x }, for x in [\"List\", 1, 2] { if x == 2 { break }; x }, length(for x in [\"List\", 1, 2] { x })]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "List",
+            "props": {},
+            "children": []
+          },
+          {
+            "tag": "List",
+            "props": {},
+            "children": [1]
+          },
+          2
+        ]
+      }
+    },
+    {
+      "name": "node elements run once left to right",
+      "source": "let count = 0\nfn next() { count = count + 1; count }\nlet value = [\"p\", next(), next()]\n[\"List\", value, count]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          {
+            "tag": "p",
+            "props": {},
+            "children": [1, 2]
+          },
+          2
+        ]
+      }
+    },
+    {
+      "name": "all dot members address props",
+      "source": "let value = [{p: {tag: \"t\", props: \"p\", children: \"c\", \"0\": \"zero\"}}, \"child\"]\n[\"List\", value.tag, value.props, value.children, value[0], value[\"0\"], value[1]]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": ["t", "p", "c", "p", "zero", "child"]
+      }
+    },
+    {
+      "name": "node construction permits line comments and delimiters",
+      "source": "[\n // head\n {p: {}},\n \"Hello\"\n]",
+      "value": {
+        "tag": "p",
+        "props": {},
+        "children": ["Hello"]
+      }
+    },
+    {
+      "name": "node heads use evaluated last-key-wins objects",
+      "source": "[{p: {a: 1}, p: {b: 2}}, \"x\"]",
+      "value": {
+        "tag": "p",
+        "props": {
+          "b": 2
+        },
+        "children": ["x"]
       }
     }
   ],
@@ -777,6 +1390,21 @@
     "fn if() { 1 }",
     "if true { 1",
     "p(href=\"/\")",
-    "fn f(x, x) { x }"
+    "fn f(x, x) { x }",
+    "[]",
+    "[1, 2]",
+    "[[\"a\"], \"b\"]",
+    "[{}, \"b\"]",
+    "[{a: {}, b: {}}, \"c\"]",
+    "[{p: 1}]",
+    "[0, \"p\"]",
+    "[\"\"]",
+    "[{\"\": {}}]",
+    "for x in [\"p\", 1] { x }",
+    "for x in List(a=1) {} { x }",
+    "p { ...List(a=1) {} }",
+    "length(List(a=1) {})",
+    "length([\"p\"])",
+    "let value = p {}\nvalue.tag"
   ]
 }
