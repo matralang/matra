@@ -184,7 +184,7 @@ html { head {}; body { Frame({ title: "Layout" }, page.content) } }
   const cardPath = join(site, "components", "Card.matra")
   await writeFile(
     cardPath,
-    'fn Card(props, children) { article.card { h2 { props.title }; a(href="/guide/") { "Guide" }; ...children; if (true) { [em { "one" }, strong { "two" }] } } }',
+    'fn Card(props, children) { article.card { h2 { props.title }; a(href="/guide/") { "Guide" }; ...children; if (true) { ["List", em { "one" }, strong { "two" }] } } }',
   )
   await writeFile(
     join(site, "components", "Frame.matra"),
@@ -202,7 +202,7 @@ site:
 ---
 \`\`\`main.matra
 let target = "/docs/"
-Card({ title: page.data.title }, [p { "<Body>" }, <a href=target title=page.data.title>Documentation</a>])
+Card(title=page.data.title) { p { "<Body>" }; <a href=target title=page.data.title>Documentation</a> }
 \`\`\`
 `,
   )
@@ -333,7 +333,7 @@ const options = {
   layouts: { default: { source: "html { head {}; body { ...page.content } }" } },
   components: { Card: { source: "fn Card(props, children) { article { h2 { props.title }; ...children } }" } },
   markdown: createUnifiedMarkdown(),
-  templates: { product: { source: 'Card({ title: page.data.title }, [[p { page.data.body }], if (true) { [em { "one" }, strong { "two" }] }])' } },
+  templates: { product: { source: 'Card({ title: page.data.title }, ["List", ["List", p { page.data.body }], if (true) { ["List", em { "one" }, strong { "two" }] }])' } },
   pages: [...products.map(product => ({
     kind: "matra", route: "/" + product.slug + "/", data: product,
     template: "product",

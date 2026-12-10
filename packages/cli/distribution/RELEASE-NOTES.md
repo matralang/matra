@@ -1,19 +1,20 @@
-# Matra build tools 0.5.2
+# Matra build tools 0.6.0
 
 ## 日本語
 
-CLI `0.5.2`はCore `0.4.1`、Command `0.2.0`、HTML `0.4.1`、
-site-generation `0.4.1`、styles `0.2.1`、markdown-unified `0.1.4`と共に準備します。
+CLI `0.6.0`はCore `0.5.0`、Command `0.3.0`、HTML `0.5.0`、
+site-generation `0.5.0`、markdown-unified `0.1.5`と共に準備します。styles `0.2.1`は再公開しません。
 今回の正式リリースはnpmのみです。ZIPは別途checkoutから組み立てる実験的配布であり、
 npm公開、Gitタグ作成、ZIP公開は別の操作です。
 
 ### 今回の変更
 
-- 信頼できるJSフックによるページ登録とMarkdown変換を`site build`・`site dev`で利用できます。
-  詳細は[サイト生成の仕様](../../../spec/site-generation.ja.md#cliのページmarkdownフック)を参照してください。
-- `pages`から共通データ、`assets`からファイルや生成データを登録できます。flatルートは末尾slashを転送します。
-- npm公開後は`npm install --global @matra/cli@0.5.2`で導入できます。プリセットはCLI・ZIPには含めず、
-  必要なサイトでのみ`npm install @matra/markdown-unified@0.1.4`して利用します。
+- 文書nodeのtag・props・childrenを分離し、全nodeで数値添字・`length`・`for`・明示spreadがchildrenを扱います。
+- Morphion番地は`Morphion.get/has/with`で操作し、登録済み部品をnode構文で呼び出せます。
+- v0.xの破壊的変更です。[Morphion移行ガイド](../../../spec/morphion-migration.ja.md)を参照してください。
+  未実装・未確定のMorphion種別や交換形式、MathJSON連携は今回の公開範囲に含めません。
+- npm公開後は`npm install --global @matra/cli@0.6.0`で導入できます。プリセットはCLI・ZIPには含めず、
+  必要なサイトでのみ`npm install @matra/markdown-unified@0.1.5`して利用します。
 
 ### Windowsの既知のダウンロード警告
 
@@ -44,18 +45,20 @@ checksumを確認して展開してください。展開したフォルダーを
 
 ## English
 
-CLI `0.5.2` is prepared alongside Core `0.4.1`, Command `0.2.0`, HTML `0.4.1`,
-site-generation `0.4.1`, styles `0.2.1`, and markdown-unified `0.1.4`.
+CLI `0.6.0` is prepared alongside Core `0.5.0`, Command `0.3.0`, HTML `0.5.0`,
+site-generation `0.5.0`, and markdown-unified `0.1.5`. Styles `0.2.1` is not republished.
 This stable release publishes to npm only. The experimental ZIP is assembled separately from checkout sources;
 publishing to npm, creating a Git tag, and releasing a ZIP are separate operations.
 
 ### Changes in this release
 
-- `site build` and `site dev` support trusted JavaScript hooks for page registration and Markdown conversion.
-  See the [site-generation specification](../../../spec/site-generation.md#cli-page-and-markdown-hooks).
-- Register shared data from `pages` and files or generated data from `assets`. Flat routes redirect trailing slashes.
-- After npm publication, install `npm install --global @matra/cli@0.5.2`.
-  The preset is not bundled with the CLI or ZIP; install `@matra/markdown-unified@0.1.4` in the site if needed.
+- Document nodes separate tag, props and children; numeric indexing, `length`, `for` and explicit spread
+  operate on children for every node.
+- Use `Morphion.get/has/with` for Morphion addresses and node syntax to call registered components.
+- This is a breaking v0.x change. See the [Morphion migration guide](../../../spec/morphion-migration.md).
+  Unimplemented or undecided Morphion kinds, exchange formats and MathJSON integration are out of scope.
+- After npm publication, install `npm install --global @matra/cli@0.6.0`.
+  The preset is not bundled with the CLI or ZIP; install `@matra/markdown-unified@0.1.5` in the site if needed.
 
 ### Known Windows download warning
 
@@ -92,15 +95,15 @@ Save the ZIP and checksum together and adjust filenames for your target.
 
 ```sh
 # macOS arm64
-shasum -a 256 -c matra-0.5.2-darwin-arm64.zip.sha256
+shasum -a 256 -c matra-0.6.0-darwin-arm64.zip.sha256
 # Linux x64
-sha256sum -c matra-0.5.2-linux-x64.zip.sha256
+sha256sum -c matra-0.6.0-linux-x64.zip.sha256
 ```
 
 Windows PowerShell（x64の例 / x64 example）：
 
 ```powershell
-$zip = "matra-0.5.2-win32-x64.zip"
+$zip = "matra-0.6.0-win32-x64.zip"
 $expected = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
     throw "Checksum mismatch"
@@ -113,12 +116,12 @@ if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected)
 
 ```sh
 # macOS arm64 example
-export PATH="/absolute/path/to/matra-0.5.2-darwin-arm64:$PATH"
+export PATH="/absolute/path/to/matra-0.6.0-darwin-arm64:$PATH"
 ```
 
 ```powershell
 # Windows x64 example
-$env:Path = "C:\path\to\matra-0.5.2-win32-x64;$env:Path"
+$env:Path = "C:\path\to\matra-0.6.0-win32-x64;$env:Path"
 ```
 
 ```sh

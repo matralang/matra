@@ -701,3 +701,40 @@ cli:              sha512-k7Pm/4jgcDgoE3kijFjZOumtyi+4C6jIOGQwAaoS7FPAnejyoI+dj11
 [配布CI](https://github.com/matralang/matra/actions/runs/47302291280)が成功しました。
 関連test・lint、候補tarballのstrict peer隔離導入とCLI version確認も成功しました。
 Git tag、GitHub Release、ZIP公開は行っていません。
+
+### Morphion文書profileのnpm候補
+
+2026-12-10の公開準備です。Core `0.5.0`、HTML `0.5.0`、Command `0.3.0`、
+site-generation `0.5.0`、markdown-unified `0.1.5`、CLI `0.6.0`を`latest`へ公開する方針です。
+文書nodeのtag・props・children表現と、全node共通の0始まりのchildren操作、
+`Morphion.get/has/with`、登録済み部品のnode構文呼び出しを含みます。
+破壊的変更の範囲と移行例は[Morphion移行ガイド](./morphion-migration.ja.md)を参照してください。
+HTMLのCore peerは`^0.5.0`に限定し、プリセットは旧生成器の対応を維持しつつ`^0.5.0`を追加します。
+
+利用者のターミナルでCoreの357 test、Seed・Wasmの332 testが成功しました。
+bootstrapはStage 1からStage 3まで文法適合とportable file I/Oが成功し、
+Stage 2・3はキャッシュなしの再生成でもbyte単位で一致しました。Stage 1はキャッシュ利用です。
+Node.js 24.17.0で関連test・lint・型チェックと候補tarballのstrict peer隔離導入が成功しました。
+CLIのinit/build/dev、部品描画、サイトフック、ブログ、新旧生成器とプリセットの組み合わせを確認しました。
+公開用CoreにもStage 2・3が一致するcompilerを同梱しています。
+公開後のregistry照合と候補commitのCIは別途必要です。
+
+検証済みtarballのintegrityは次のとおりです。再packで値が変わった場合は再検証してください。
+
+```text
+core:             sha512-4ua+kdk4Wd/08bif+lNn9P6d8Htw21ThWAa0spFYaxLJvLBngUz2slqRx/HzGbUzRa6g94ZwbuPGaJHmO/4dfw==
+html:             sha512-8UJoOBRK/9DxK0d2CAHncnsWIHx1Hpa/OBQhjA6dpyFcACT0e2VE8P5qi4K/I2gD9zG9MA9V36+dLzMqHZaHuw==
+command:          sha512-8Qztuk+2Mz0fUoHn2+Wy6Ue5Big7JHlLiArZYwFkbM1B1rBVgSF2EnDe2pM4qzoYiQckwMXno33k8ueb07S5Pg==
+site-generation:  sha512-E9p6+KAtv5wYFO+WPz7f74ydWd4uWZbRYAx5t2KmHDzU86TBrpHcRHBQ9cFIRsuVHejcN5hu+xT8PsmpII0dMg==
+markdown-unified: sha512-L2n+eoPR8Zjo9ihnNinuSZmjQPMxiKrzpAx80/OnqVF0OsPnslLuczSiFXB9u3pEiP3xHExB384S5pMw6ep0xA==
+cli:              sha512-x6XeLquxdE8601lRLW9yUPc06lTmCSR1ZPgTczDa893YRCwwje7zWKdsIDvLcAv1SPMXLzFEilLb1Rf578YC2Q==
+```
+
+未実装・未確定のMorphion種別、汎用正規化・交換形式、MathJSON連携は保留とし、
+今回の公開要件には含めません。Styles、数式、Graphics、Kernelのpackageは公開しません。
+既存の`preview`、Git tag、GitHub Release、ZIP、websiteも変更しません。
+
+候補tarballの隔離導入と関連test・lint、候補commitのCIを確認してから、
+Core、HTML、Command、site-generation、markdown-unified、CLIの順に検証済みtarballを公開します。
+追加認証は利用者がターミナルで完了し、認証情報をチャットへ送らないでください。
+公開後はversion・`latest`・integrityを照合し、registryからCLI単独を隔離導入してbuild/devを確認します。

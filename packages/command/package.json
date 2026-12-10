@@ -1,6 +1,6 @@
 {
   "name": "@matra/command",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Safe execution planning and local process adapter for Matra command nodes",
   "type": "module",
   "main": "dist/index.js",
