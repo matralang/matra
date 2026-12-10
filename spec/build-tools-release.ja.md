@@ -762,3 +762,13 @@ macOS arm64 / Node.js 24.17.0でregistryからCLI `0.6.0`だけを隔離prefix�
 基本・ブログのdevもHTTP 200と期待するHTMLを確認し、検証用serverは停止しました。
 Windows実機でのregistry導入と対話操作は未確認です。
 Git tag・GitHub Release・ZIP公開・websiteの変更は行っていません。
+
+### Morphion移行診断のnpm patch候補
+
+2026-12-10、Coreのみを`0.5.1`としてnpmの`latest`へ公開する候補です。
+旧空配列とnodeの`.length`参照に移行先を案内する実行時診断を追加し、
+移行ガイド・文法リンクを補正します。Core以外のpackage、Git tag、GitHub Release、
+ZIP、website、VS Code Marketplaceは対象外です。
+
+Coreの358 test、Rust seedの空node診断test、Biomeと`git diff --check`が成功しました。
+候補tarballの隔離導入と候補commitのCIは、公開前に確認します。

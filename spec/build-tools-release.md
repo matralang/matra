@@ -804,3 +804,13 @@ Verification covered dependency versions, init, basic and blog builds, and a blo
 published preset. Basic and blog dev servers returned HTTP 200 and expected HTML; both test servers were stopped.
 Registry installation and interactive operations on physical Windows hardware remain unverified.
 No Git tag, GitHub Release, ZIP publication or website change was performed.
+
+### Morphion migration diagnostic npm patch candidate
+
+Prepared on 2026-12-10 to publish Core only as `0.5.1` to npm `latest`.
+The patch adds runtime hints for legacy empty arrays and node `.length` access, and corrects
+migration-guide and grammar links. No other Core packages, Git tag, GitHub Release, ZIP,
+website or VS Code Marketplace publication is in scope.
+
+All 358 Core tests, the Rust seed empty-node diagnostic test, Biome and `git diff --check` passed.
+Isolated installation of the candidate tarball and candidate-commit CI remain required before publication.
