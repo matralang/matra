@@ -788,17 +788,26 @@ core: sha512-8piuXiJjWgAQIhsiru8lD1HQAE2IT+iLLEntf/mEzUYmZaa1/m+CvnhX9REcs0360Nv
 既存の`next`・`preview`・`site-preview`は維持されています。
 Git tag・GitHub Release・ZIP・website・VS Code Marketplaceは変更していません。
 
-### CLI 0.6.1のnpm候補
+### CLI 0.6.1のnpm公開
 
 CLI `0.6.0`はCore `0.5.0`を厳密指定するため、Core `0.5.1`の移行診断をCLIから
-利用できるよう、CLI `0.6.1`のみをnpmの`latest`へ公開する候補です。
-他のpackageは再公開せず、Git tag・GitHub Release・ZIP・websiteは対象外です。
+利用できるよう、2026-12-10にCLI `0.6.1`のみをnpmの`latest`へ公開しました。
+他のpackageは再公開せず、Git tag・GitHub Release・ZIP・websiteも変更していません。
 
 Node.js 24.17.0で関連testとlintが成功しました。Windows専用testはローカルでは
 skipしました。CLI候補tarballとregistry公開済みの依存を使う隔離検証で、
 依存version、init/build/dev、サイト生成とプリセット互換性を確認しました。
 CLI候補のみを別の隔離prefixに導入してもCore `0.5.1`が解決され、init/buildが成功しました。
-候補commitのCIと公開後のregistry照合は別途必要です。
+候補commit `266d0d071345f84669c72b7e72a5ed6a6ac581d0`の
+[npm CI](https://github.com/matralang/matra/actions/runs/48464590406)、
+[portable CI](https://github.com/matralang/matra/actions/runs/48464590483)、
+[配布CI](https://github.com/matralang/matra/actions/runs/48464590477)はすべて成功しました。
+追加認証は利用者がターミナルで完了しました。
+
+registryの`latest`は`0.6.1`で、既存の`preview`は維持されています。
+公開tarballは検証済み候補とbyte単位で一致し、Core `0.5.1`を厳密指定します。
+Node.js 24.17.0でregistryからCLIのみを隔離prefixへ導入し、Coreの解決、init/build、
+devのHTTP応答を確認しました。Windows実機でのregistry導入と対話操作は未確認です。
 
 ```text
 cli: sha512-iXyWX6G7wKxAELSqB7rgTkryPgY0JCiJoDPL+ngqZE1tIrMhLTIkCgwgDQ4d16XMBgw/znUy64979WnHhbsLUw==

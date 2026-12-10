@@ -830,17 +830,27 @@ core: sha512-8piuXiJjWgAQIhsiru8lD1HQAE2IT+iLLEntf/mEzUYmZaa1/m+CvnhX9REcs0360Nv
 The existing `next`, `preview` and `site-preview` tags remain unchanged.
 No Git tag, GitHub Release, ZIP, website or VS Code Marketplace change was made.
 
-### CLI 0.6.1 npm candidate
+### CLI 0.6.1 npm publication
 
-CLI `0.6.0` pins Core `0.5.0` exactly. Publishing CLI `0.6.1` alone to npm `latest`
-would make the Core `0.5.1` migration diagnostics available through the CLI.
-No other package is republished; Git tag, GitHub Release, ZIP and website are out of scope.
+CLI `0.6.0` pins Core `0.5.0` exactly. On 2026-12-10 CLI `0.6.1` alone was published
+to npm `latest` to make the Core `0.5.1` migration diagnostics available through the CLI.
+No other package was republished; Git tag, GitHub Release, ZIP and website were not changed.
 
 Related tests and lint passed on Node.js 24.17.0. The Windows-only test was skipped locally.
 Isolated verification with the CLI candidate tarball and registry dependencies covered dependency
 versions, init/build/dev, site generation and preset compatibility. Installing the CLI candidate
 alone into a separate prefix also resolved Core `0.5.1` and passed init/build.
-Candidate-commit CI and post-publication registry verification are still required.
+For candidate commit `266d0d071345f84669c72b7e72a5ed6a6ac581d0`,
+[npm CI](https://github.com/matralang/matra/actions/runs/48464590406),
+[portable CI](https://github.com/matralang/matra/actions/runs/48464590483), and
+[distribution CI](https://github.com/matralang/matra/actions/runs/48464590477) all passed.
+The user completed additional authentication in their terminal.
+
+Registry `latest` points to `0.6.1` and the existing `preview` tag remains unchanged.
+The published tarball is byte-identical to the verified candidate and pins Core `0.5.1`.
+On Node.js 24.17.0, installing CLI alone from the registry in an isolated prefix verified
+Core resolution, init/build, and the dev server HTTP response.
+Registry installation and interactive operations on physical Windows hardware remain unverified.
 
 ```text
 cli: sha512-iXyWX6G7wKxAELSqB7rgTkryPgY0JCiJoDPL+ngqZE1tIrMhLTIkCgwgDQ4d16XMBgw/znUy64979WnHhbsLUw==
