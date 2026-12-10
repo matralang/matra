@@ -40,7 +40,8 @@ Arguments, results, isolated scopes, and cycle diagnostics follow the
 Existing bundles and API calls remain unchanged; neither grammar nor compiler source changes.
 
 Matra bracket expressions now construct nodes. At JavaScript value boundaries, use a
-props-free `{tag: "List", props: {}, children: [...]}` node for iteration or child spread.
+node such as `{tag: "List", props: {}, children: [...]}` for iteration or child spread;
+children of nodes with any tag and props can be traversed.
 Matra Lists reach JavaScript as nodes; read or update their `children` array explicitly.
 Raw JavaScript arrays remain plain host data and are not implicitly interpreted as Lists or MathJSON.
 

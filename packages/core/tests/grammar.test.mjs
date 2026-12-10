@@ -152,11 +152,11 @@ describe("Matra parser", () => {
   })
 
   it("parses node part access and leaves it to explicit evaluation", () => {
-    const module = parse('let obj = p(a="value") { "first" }\nobj[1]')
+    const module = parse('let obj = p(a="value") { "first" }\nobj[0]')
     assert.deepEqual(module.statements[1].expression, {
       kind: "part",
       object: { kind: "reference", name: "obj" },
-      key: { kind: "literal", value: 1 },
+      key: { kind: "literal", value: 0 },
     })
     assert.equal(evaluate(module), "first")
     assert.throws(() => evaluateStatic(module), EvaluationRequiredError)
@@ -167,6 +167,19 @@ describe("Matra parser", () => {
     for (const { source, offset } of conformance.partDiagnostics) {
       assert.throws(() => parse(source), new RegExp(`at offset ${offset}\\.$`), source)
     }
+  })
+
+  it("uses zero-based child indexes and explicit Morphion addresses", () => {
+    assert.throws(() => evaluate(parse('let values = List("only")\nvalues[1]')), RangeError)
+    assert.throws(() => evaluate(parse('let values = List("only")\nvalues[-1]')), TypeError)
+    assert.throws(() => evaluate(parse('let values = List("only")\nvalues[0.5]')), TypeError)
+    assert.throws(() => evaluate(parse('["empty"][0]')), RangeError)
+    assert.throws(() => evaluate(parse("length(1)")), TypeError)
+    assert.throws(() => evaluate(parse("for item in 1 { item }")), TypeError)
+    assert.throws(() => evaluate(parse("p { ...1 }")), TypeError)
+    assert.throws(() => evaluate(parse("Morphion.get(List(), 1)")), RangeError)
+    assert.throws(() => evaluate(parse('Morphion.with(List(), 1, "value")')), RangeError)
+    assert.throws(() => evaluate(parse("Morphion.with(List(), 0, 1)")), TypeError)
   })
 
   it("preserves raw JavaScript in nodejs blocks with JavaScript-aware brace matching", () => {
@@ -299,6 +312,11 @@ p { let x = 2; ...["List", x, null] }`),
       children: [2, null],
     },
   )
+  assert.deepEqual(evaluateStatic(parse('p { ...section(role="x") { "one"; null } }')), {
+    tag: "p",
+    props: {},
+    children: ["one", null],
+  })
   assert.equal(evaluateStatic(parse("1; let x = 2")), null)
   assert.throws(() => evaluateStatic(parse("let x = 1; let x = 2")), /Duplicate binding/)
   for (const source of ["if true { 1 }", 'for x in ["List", 1] { x }', "let x = 1; x = 2"]) {

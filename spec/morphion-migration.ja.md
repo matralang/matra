@@ -10,15 +10,18 @@ native compiler source、数式MorphionForm、既存の`astToMorphion()`と
 | --- | --- |
 | 列としての`[1, 2]` | `["List", 1, 2]`または`List(1, 2)` |
 | 空の列としての`[]` | `["List"]`または`List()` |
-| tagを取得する`node.tag` | `node[0]` |
+| 最初のchildを取得する`node[1]` | `node[0]` |
+| tagを取得する`node[0]` | `Morphion.get(node, 0)` |
 | `node.props.name` | `node.name`または`node["name"]` |
 | 反復に使う`node.children` | List値を保持するか明示的に構築する |
 | JSONの`["p", {"class": "lead"}, ["Hello"]]` | `[{"p": {"class": "lead"}}, "Hello"]` |
 
 `tag`・`props`・`children`のドット参照も同名のpropを取得します。
-`for`、child展開、`length(list)`はpropsなしListのみを受理し、forの結果もListです。
+すべてのnodeの`node[i]`は0始まりのchild参照ですが、Morphion指数は変更しません。
+`Morphion.get`・`Morphion.has`・`Morphion.with`でList tagやchildを指数から操作できます。
+`for`、child展開、`length(node)`は任意のnodeを受理し、forの結果はpropsなしListです。
 完了反復がなくても空Listを返します。JavaScript配列を返すhost関数は、これらの操作に
-使う場合に明示的にList nodeを返してください。`List`と`Rational`はshadowingできる
+使う場合に明示的にnodeを返してください。`List`と`Rational`はshadowingできる
 通常のconstructorであり、数式評価は行いません。
 
 影響する箇所は`spec/fixtures/grammar.json`、Coreのparser・変換・browserテスト、

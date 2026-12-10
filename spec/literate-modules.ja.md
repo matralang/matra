@@ -35,8 +35,9 @@ plain-data globalsと部品を渡して実行します。中間Markdownは生成
 部品の引数・戻り値・独立scope・循環診断は[サイト生成の部品契約](./site-generation.ja.md)に従います。
 既存bundleとAPI呼び出しは変更せず、文法とcompiler sourceの変更はありません。
 
-Matraの括弧式はnodeを構築します。JavaScript値境界で反復やchild展開に使う列は
-propsなし`{tag: "List", props: {}, children: [...]}` nodeとして渡します。MatraのListも
+Matraの括弧式はnodeを構築します。JavaScript値境界で反復やchild展開に使う値は
+`{tag: "List", props: {}, children: [...]}`などのnodeとして渡します。任意のtagとpropsを持つ
+nodeのchildrenを走査できます。MatraのListも
 JavaScriptへnodeとして渡るため、`children`配列を明示的に読み書きしてください。
 生のJavaScript配列をListやMathJSONとして暗黙に解釈することはありません。
 

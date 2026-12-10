@@ -1096,16 +1096,12 @@ pub fn evaluate_static(module: &Module) -> Result<Option<Value>, CompileError> {
                     }
                     if let Stmt::Spread(value) = statement {
                         let Value::Node {
-                            tag,
-                            props,
                             children: items,
+                            ..
                         } = expr(value, &mut child_scope)?
                         else {
-                            return Err(CompileError::new("Expected a props-free List node"));
+                            return Err(CompileError::new("Expected a document node"));
                         };
-                        if tag != "List" || !props.is_empty() {
-                            return Err(CompileError::new("Expected a props-free List node"));
-                        }
                         children.extend(items);
                     } else if let Some(value) = stmt(statement, &mut child_scope)? {
                         children.push(value);
@@ -1522,6 +1518,14 @@ mod tests {
                 .to_json(),
             "{\"tag\":\"p\",\"props\":{},\"children\":[2,null]}"
         );
+        assert_eq!(
+            evaluate_static(&parse("p { ...section(role=\"x\") { \"one\"; null } }").unwrap())
+                .unwrap()
+                .unwrap()
+                .to_json(),
+            "{\"tag\":\"p\",\"props\":{},\"children\":[\"one\",null]}"
+        );
+        assert!(evaluate_static(&parse("p { ...1 }").unwrap()).is_err());
         for source in ["", "1; let x = 2"] {
             assert_eq!(
                 evaluate_static(&parse(source).unwrap()).unwrap(),

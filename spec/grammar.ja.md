@@ -143,8 +143,8 @@ delimiterの欠落は次tokenまたはEOFを指す。
 
 `List(...)`と`Rational(...)`は同名tagのpropsなしnodeを構築する通常の組込み関数で、
 shadowingできる。数式を評価するものではない。`List { ... }`は通常のnode構文を使い、
-`List()`は空のListを作る。`length(list)`はpropsなしListのchild数を返し、`for`とchild展開も
-propsなしListのみを受理する。props付きListを含む他の入力は`TypeError`とする。
+`List()`は空のListを作る。`length(node)`は任意のnodeのchild数を返し、`for`とchild展開も
+tagやpropsに関係なくnodeのchildrenを対象とする。node以外は`TypeError`とする。
 組込みは明示的評価とWasm hostで利用でき、静的取得はcallを実行しない。
 
 ### 文書nodeのパート参照
@@ -152,22 +152,32 @@ propsなしListのみを受理する。props付きListを含む他の入力は`T
 一般Matra Programの文書profileでは、文書nodeに対する`obj[key]`と`obj.name`を
 パート参照として扱う。compiler sourceのnative profileは変更しない。
 v0.xの破壊的変更として、nodeのドット参照はすべて文字列番地を表す。
+従来のnode数値添字によるMorphion番地参照も0始まりのchild参照に変更する。
 JavaScript APIのnodeはCoreの`{tag, props, children}`形状を維持する。
 
 `obj[key]`の`key`は式であり、対象、keyの順にそれぞれ一度だけ評価する。
-非負の安全な整数`0`はtag、正整数`n`は`children[n - 1]`、stringは`props[key]`を
-取得する。数値`0`と文字列`"0"`は別である。`obj.name`は`props["name"]`を取得し、
-`tag`・`props`・`children`も同名propertyを参照する。予約memberは設けない。node以外へのドット参照は従来どおり
-自身のmemberのみを参照し、添字参照は`TypeError`とする。
+すべてのnodeで、非負の安全な整数`i`は`children[i]`、つまり0始まりのchildを取得する。
+string keyは`props[key]`を取得し、数値`0`と文字列`"0"`は別である。
+`obj.name`は`props["name"]`を取得し、
+`tag`・`props`・`children`も同名propertyを参照する。予約memberは設けない。
+node以外へのドット参照は従来どおり自身のmemberのみを参照し、添字参照は`TypeError`とする。
 
-パート参照は文書Morphionの取得関数と同じ値とcopy・検証を提供する。存在しない指数・
-propertyは`RangeError`、負数・小数・安全整数範囲外の数値やstring以外のkeyは
-`TypeError`とする。nodeのドット参照も同様である。prototype chainは
-検索しない。`obj[]`、不足する`]`、複数keyや末尾commaは構文エラーとし、次token
-またはEOFを指す。括弧内では改行・line commentを許す。添字とドット・callは同じ優先順位で
-左から連結できる。静的取得ではmemberと同様に`EvaluationRequired`とする。
+`Morphion.get(node, exponent)`は常にMorphion番地を参照する。
+`Morphion.has(node, exponent)`は番地の存在を返し、`Morphion.with(node, exponent, value)`は
+既存番地を置換した新しいnodeを返す。指数`0`はtag、正整数`n`は`children[n - 1]`、
+stringは`props[key]`を表し、入力nodeは変更しない。tagの置換値はstringでなければならない。
+欠けた番地は`get`と`with`で`RangeError`、`has`では`false`を返す。不正なnode・指数・値は
+`TypeError`とする。これらはshadowingできる通常の組込みnamespaceであり、静的取得では実行しない。
 
-受理例: `obj[0]`、`obj[1]`、`obj["tag"]`、`obj.name`、`obj[index + 1]`、
+存在しないchild・propertyは`RangeError`、負数・小数・安全整数範囲外の数値やstring以外のkeyは
+`TypeError`とする。nodeのドット参照も同様である。prototype chainは検索しない。
+取得値と展開・反復されるchildrenは入力からcopyする。
+`obj[]`、不足する`]`、複数keyや末尾commaは構文エラーとし、次tokenまたはEOFを指す。
+括弧内では改行・line commentを許す。添字とドット・callは同じ優先順位で左から連結できる。
+静的取得ではmemberと同様に`EvaluationRequired`とする。
+
+受理例: `obj[0]`、`obj[1]`、`list[0]`、`list[1]`、`Morphion.get(list, 0)`、
+`Morphion.with(node, 1, "new")`、`obj["tag"]`、`obj.name`、`obj[index + 1]`、
 `obj[1].name`。拒否例: `obj[]`、`obj[1, 2]`、`obj[1`。
 共通fixturesと実行テストでTypeScript、Rust seed、Stage 1/2/3の結果を検証する。
 
@@ -208,7 +218,7 @@ let は可変 binding を作る。各 block は lexical scope を持ち、同一
 return は最も内側の関数を、break は最も内側の loop を抜ける。関数外の return、loop 外の break は拒否する。
 
 node body は式ごとに child を一つ追加する。宣言・代入は child を追加しない。
-`...expression`はpropsなしListのchildrenを一段だけ展開し、それ以外はエラー。
+`...expression`はnodeのchildrenを一段だけ展開し、node以外はエラー。
 展開しないnode・mapは単一のchildとして保持する。
 null は値モデルに保持し、HTML/SVG renderer は出力しない。
 
@@ -368,8 +378,8 @@ host の値と scope は instance の寿命まで保持する。長時間の実�
 
 内部の`array` bufferは引数列・node bodyのchildren列に使う。`unary("node", buffer)`は
 全要素の評価後にheadを検証して括弧nodeを確定し、`unary("List", buffer)`はforの結果を
-Listにする。`length`はpropsなしListを受理し、`item`はその0始まりのchild位置または内部引数
-bufferを参照する。`spread`はListのchildrenを内部bufferへ追加する。helperのsignatureと
+Listにする。`length`はnodeを受理し、`item`はその0始まりのchild位置または内部引数
+bufferを参照する。`spread`はnodeのchildrenを内部bufferへ追加する。helperのsignatureと
 native ABIは維持するが、新operatorには対応hostが必要である。
 
 ## v0.3 の対象外

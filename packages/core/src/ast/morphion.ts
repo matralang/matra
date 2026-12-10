@@ -6,7 +6,7 @@ import {
 } from "./node-value.mjs"
 import type { MatraAST, MatraASTChild } from "./types.js"
 
-export { getDocumentMorphionPart } from "./node-value.mjs"
+export { getDocumentMorphionPart, hasDocumentMorphionPart } from "./node-value.mjs"
 
 /** 文書nodeの指数と係数。0はtag、正整数はchild、文字列はpropertyを表す。 */
 export interface MatraMorphionTerm {
@@ -96,12 +96,6 @@ export function replaceMorphionValue(
     item.exponent === exponent ? { exponent, val: value } : item,
   )
   return astToMorphion(morphionToAST(replaced))
-}
-
-/** 文書nodeに指数に対応するパートが存在するかを判定する。 */
-export function hasDocumentMorphionPart(node: MatraAST, exponent: number | string): boolean {
-  validateExponent(exponent)
-  return hasDocumentMorphionPartReference(copyDocumentNode(node), exponent)
 }
 
 /** 文書Morphionを検証し、項の順序によらず構造的に比較する。 */

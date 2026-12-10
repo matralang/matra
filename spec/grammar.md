@@ -148,9 +148,9 @@ line comments follow the existing delimiter rules. Missing delimiters point at t
 
 `List(...)` and `Rational(...)` are ordinary, shadowable built-in functions constructing
 props-free nodes with those tags. They do not evaluate mathematics. `List { ... }` uses
-ordinary node syntax. `List()` constructs an empty List. `length(list)` returns the child
-count of a props-free List; `for` and child spread require a props-free List as well.
-All other inputs, including Lists with props, throw `TypeError`. Built-ins are available
+ordinary node syntax. `List()` constructs an empty List. `length(node)` returns the child
+count of any node; `for` and child spread also operate on children regardless of tag or props.
+Non-node inputs throw `TypeError`. Built-ins are available
 in explicit evaluation and the Wasm host; static extraction does not execute calls.
 
 ### Document node part access
@@ -158,27 +158,38 @@ in explicit evaluation and the Wasm host; static extraction does not execute cal
 In the document profile of ordinary Matra Programs, `obj[key]` and `obj.name`
 access parts of a document node. The native compiler-source profile is unchanged.
 This is a breaking v0.x change: every dot member on a node denotes a string address.
+Numeric node indexes also change from Morphion addresses to zero-based child indexes.
 Nodes retain the Core object shape `{tag, props, children}` in JavaScript.
 
 The `key` in `obj[key]` is an expression; evaluate the target and then the key
-exactly once each. Non-negative safe integer `0` gets the tag, positive integer
-`n` gets `children[n - 1]`, and a string gets `props[key]`. Numeric `0` and
-string `"0"` differ. `obj.name` gets `props["name"]`, including `tag`,
-`props`, and `children`; these names are no longer reserved node members. Dot access on
-non-nodes retains the existing own-member-only behavior; index access on
-non-nodes throws `TypeError`.
+exactly once each. On every node, a non-negative safe integer `i` gets
+`children[i]`, the zero-based child. A string key gets `props[key]`;
+numeric `0` and string `"0"` differ.
+`obj.name` gets `props["name"]`, including `tag`, `props`, and `children`; these
+names are no longer reserved node members. Dot access on non-nodes retains the
+existing own-member-only behavior; index access on non-nodes throws `TypeError`.
 
-Part access provides the same values, copying, and validation as the document
-Morphion lookup function. Missing exponents or properties throw `RangeError`;
-negative, fractional, unsafe numeric keys or keys other than numbers and strings
-throw `TypeError`. Dot access on nodes follows the same rules.
-The prototype chain is not searched. `obj[]`, a missing `]`, multiple keys, and
-a trailing comma are syntax errors at the next token or EOF. Newlines and line
-comments are permitted inside brackets. Index, dot, and call have the same
-precedence and chain left-to-right. Static extraction returns
-`EvaluationRequired`, as for member access.
+`Morphion.get(node, exponent)` always uses Morphion addresses.
+`Morphion.has(node, exponent)` tests whether an
+address exists, and `Morphion.with(node, exponent, value)` returns a new node
+with an existing address replaced. Exponent `0` is the tag, positive integer
+`n` is `children[n - 1]`, and a string is a prop key. Inputs are not mutated;
+the replacement at exponent `0` must be a string. A missing address throws
+`RangeError` for `get` and `with`, and returns `false` for `has`. Invalid nodes,
+exponents, or values throw `TypeError`. These are ordinary shadowable built-ins;
+static extraction does not execute them.
 
-Accepted: `obj[0]`, `obj[1]`, `obj["tag"]`, `obj.name`, `obj[index + 1]`,
+Missing children or properties throw `RangeError`; negative, fractional, or
+unsafe numeric keys and keys other than numbers and strings throw `TypeError`.
+Dot access on nodes follows the same rules. The prototype chain is not searched.
+Retrieved values and children used for spread or iteration are copied from the input.
+`obj[]`, a missing `]`, multiple keys, and a trailing comma are syntax errors at
+the next token or EOF. Newlines and line comments are permitted inside brackets.
+Index, dot, and call have the same precedence and chain left-to-right. Static
+extraction returns `EvaluationRequired`, as for member access.
+
+Accepted: `obj[0]`, `obj[1]`, `list[0]`, `list[1]`, `Morphion.get(list, 0)`,
+`Morphion.with(node, 1, "new")`, `obj["tag"]`, `obj.name`, `obj[index + 1]`,
 `obj[1].name`. Rejected: `obj[]`, `obj[1, 2]`, `obj[1`.
 Shared fixtures and execution tests verify TypeScript, Rust seed, and Stages 1/2/3.
 
@@ -221,7 +232,7 @@ Return exits the innermost function; break exits the innermost loop. Return outs
 are rejected.
 
 Each node-body expression adds exactly one child. Declarations and assignments add none.
-`...expression` expands the children of a props-free List by one level and rejects other values.
+`...expression` expands a node's children by one level and rejects non-node values.
 Nodes and maps without spread remain single children.
 Null is retained in the value model and produces no output in HTML/SVG renderers.
 
@@ -386,9 +397,9 @@ using this operator requires a supporting host.
 
 Internal `array` buffers still hold arguments and node-body children. `unary("node", buffer)`
 validates and finalizes a bracket node after all elements have been evaluated;
-`unary("List", buffer)` finalizes a for-result List. `length` requires a props-free List,
+`unary("List", buffer)` finalizes a for-result List. `length` requires a node,
 `item` reads its zero-based child slot or an internal argument buffer, and `spread`
-appends List children to an internal buffer. Helper signatures and native ABI stay unchanged;
+appends node children to an internal buffer. Helper signatures and native ABI stay unchanged;
 these new operators require a supporting host.
 
 ## Outside v0.3

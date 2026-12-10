@@ -2,10 +2,10 @@
 
 import {
   documentBuiltins,
-  getDocumentMorphionPart,
   getMatraMember,
-  listItems,
+  getMatraPart,
   nodeFromItems,
+  nodeItems,
 } from "./ast/node-value.mjs"
 import type { MatraScalar } from "./ast/types.js"
 
@@ -133,7 +133,7 @@ class Evaluator {
         case "spread": {
           if (!children) throw new SyntaxError("Spread is only allowed in a node body")
           const items = this.expression(statement.expression, scope)
-          children.push(...listItems(items))
+          children.push(...nodeItems(items))
           break
         }
         case "let":
@@ -205,7 +205,7 @@ class Evaluator {
         this.dynamic("part access")
         const object = this.expression(expr.object, scope)
         const key = this.expression(expr.key, scope)
-        return getDocumentMorphionPart(object, key)
+        return getMatraPart(object, key)
       }
       case "call": {
         this.dynamic("call")
@@ -257,7 +257,7 @@ class Evaluator {
         )
       case "for": {
         this.dynamic("for")
-        const values = listItems(this.expression(expr.iterable, scope))
+        const values = nodeItems(this.expression(expr.iterable, scope))
         const results = []
         for (const value of values) {
           const local = new Scope(scope)

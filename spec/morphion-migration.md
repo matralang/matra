@@ -10,15 +10,19 @@ The native compiler-source profile, expression MorphionForm, and existing
 | --- | --- |
 | `[1, 2]` as a sequence | `["List", 1, 2]` or `List(1, 2)` |
 | `[]` as an empty sequence | `["List"]` or `List()` |
-| `node.tag` for the tag | `node[0]` |
+| `node[1]` for the first child | `node[0]` |
+| `node[0]` for the tag | `Morphion.get(node, 0)` |
 | `node.props.name` | `node.name` or `node["name"]` |
 | `node.children` for iteration | Keep the List value, or construct one explicitly |
 | `["p", {"class": "lead"}, ["Hello"]]` in JSON | `[{"p": {"class": "lead"}}, "Hello"]` |
 
 Dot names `tag`, `props`, and `children` now address same-named props.
-`for`, child spread, and `length(list)` require a props-free List. A for expression
-returns a List, including when no iterations complete. Host functions returning
-JavaScript arrays must explicitly return List nodes to participate in these operations.
+`node[i]` on any node is a zero-based child index; Morphion exponents are unchanged.
+Use `Morphion.get`, `Morphion.has`, and `Morphion.with` to access List tags and
+children by exponent.
+`for`, child spread, and `length(node)` accept any node. A for expression
+returns a props-free List, including when no iterations complete. Host functions returning
+JavaScript arrays must explicitly return nodes to participate in these operations.
 `List` and `Rational` are ordinary shadowable constructors, not math evaluation.
 
 Affected repository surfaces include `spec/fixtures/grammar.json`, Core parser,

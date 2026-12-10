@@ -176,14 +176,21 @@ JSON配列による値表現とJavaScript APIのentries配列は別です。entr
 let tag = "p"
 let text = "Hello"
 let node = [tag, text]
-node[0] // "p"
-node[1] // "Hello"
+node[0] // "Hello"
+Morphion.get(node, 0) // "p"
 ```
 
-`node[key]`はMorphion番地を参照します。`node.name`も文字列番地`"name"`を参照し、
-`tag`、`props`、`children`を予約memberとして扱いません。同名propは
-`node["children"]`と`node.children`のどちらでも参照できます。tagやchildrenの取得方法は
-別途提供しますが、関数名や具体的なAPIは未定です。存在しない番地は`RangeError`、不正なkeyは`TypeError`です。
+すべてのnodeの`node[i]`は数値添字を0始まりのchild indexとして扱い、
+`node[0]`は最初のchildです。文字列添字と`node.name`は文字列番地を参照し、`tag`、`props`、
+`children`を予約memberとして扱いません。同名propは`node["children"]`と
+`node.children`のどちらでも参照できます。
+
+Matra Programの`Morphion.get(node, exponent)`、`Morphion.has(node, exponent)`、
+`Morphion.with(node, exponent, value)`は、Morphion番地を
+直接取得・確認・置換します。`with`は既存番地を置換した新しいnodeを返し、入力を変更しません。
+指数`0`はtag、正整数`n`は`children[n - 1]`、stringはprops keyです。tagの置換値はstringです。
+存在しない番地は`get`と`with`で`RangeError`、`has`では`false`を返し、不正なnode・指数・
+値は`TypeError`で拒否します。これらのnamespace関数は通常の組込みであり、shadowingできます。
 
 `List(...)`や`Rational(...)`は通常の関数呼び出しであり、対応するconstructorを提供する
 方針です。呼び出し自体を特別なnode文法にしません。`List`と`Rational`はshadowingできる通常の組込み関数として提供します。
@@ -193,11 +200,13 @@ node[1] // "Hello"
 
 ### Listとドメイン
 
-Listは共通のnodeで、数値`0`番地は`"List"`、正整数番地は要素です。propsのないListでは
-`length(list)`はchildrenの数です。`for`とchild展開`...`はpropsのないListのchildrenを対象とし、
-props付きListにはエラーを出します。`for`式の結果は各完了反復の値をchildrenとする
+Listは共通のnodeで、Morphionでは数値`0`番地が`"List"`、正整数番地が要素です。
+Matra Programではtagやpropsに関係なく、`node[i]`はMorphion番地`i + 1`のchildを
+取得します。`Morphion.get(node, 0)`ならtagを取得できます。`length(node)`はchildrenの数、
+`for`とchild展開`...`はchildrenを対象とします。これらの操作はnode以外を拒否します。
+`for`式の結果は各完了反復の値をchildrenとする
 propsのないListで、反復ゼロなら空のListです。`break`した反復の値は含めません。
-List以外の値に対するこれらの操作や、`length`のその他の定義域はここでは定めません。
+明示的なchild展開は一段だけです。通常のnodeをそのままchildとして置くと展開されません。
 
 Coreは共通の構造を扱い、MathとHTMLなどのdomainはそれぞれ意味と処理を定めます。
 MathではListを数式として扱えます。HTML内でMathを利用できるようにする方針ですが、
@@ -340,8 +349,9 @@ scalarの種類と値、配列の要素と順序、指数vector、係数が一�
 存在するかをbooleanで返します。`0`、`false`、`null`、空文字列を持つパートも
 存在すると判定します。数値の`0`と文字列の`"0"`は別の指数です。存在しない指数には
 `false`を返し、不正なnodeや指数には`TypeError`を送出します。入力は変更しません。
-Matra Programの添字・非予約のドット参照は取得操作を使います。詳細は
-[文法](./grammar.ja.md#文書nodeのパート参照)を参照してください。
+これらのJavaScript APIは常にMorphion番地を使い、0始まりchild添字規則を適用しません。
+Matra Programでは`node[i]`が0始まりのchild参照、`Morphion.get/has/with`が明示的な
+番地操作です。詳細は[文法](./grammar.ja.md#文書nodeのパート参照)を参照してください。
 存在しない指数は`RangeError`、不正な値は`TypeError`です。置換結果は指数`0`、
 childの整数昇順、property keyのUTF-16 code unit昇順です。
 

@@ -113,11 +113,14 @@ invalid value throws `TypeError`.
 It is distinct from the expression-expansion `MorphionForm` in
 `@matra/math-compute-engine`.
 
-`getDocumentMorphionPart(ast, exponent)` retrieves the same part directly from a
-document node. In Matra Program, `obj[0]` returns the tag, `obj[1]` the first
-child, and `obj["title"]` or `obj.title` the property. `obj.tag`, `obj.props`,
-and `obj.children` also retrieve same-named props. Sequences use `["List", ...elements]`
-or the ordinary constructor `List(...)`; `length(list)`, `for`, and spread require a props-free List. A missing part throws `RangeError`. See the
+`getDocumentMorphionPart(ast, exponent)` retrieves a part by Morphion exponent.
+In Matra Program, `obj[0]` returns the first child of any node, regardless of tag or props.
+`Morphion.get/has/with` retrieve, test, or replace node parts by Morphion
+exponent, including on Lists; `Morphion.get(obj, 0)` returns the tag.
+`obj["title"]` and `obj.title` return a property;
+`obj.tag`, `obj.props`, and `obj.children` also retrieve same-named props.
+Sequences use `["List", ...elements]` or the ordinary constructor `List(...)`;
+`length(obj)`, `for`, and spread also operate on the children of any node. See the
 [grammar](../../spec/grammar.md#document-node-part-access) for details.
 
 `hasDocumentMorphionPart(ast, exponent)` checks whether a part exists. Parts

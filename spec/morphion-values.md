@@ -220,17 +220,23 @@ call succeeds.
 let tag = "p"
 let text = "Hello"
 let node = [tag, text]
-node[0] // "p"
-node[1] // "Hello"
+node[0] // "Hello"
+Morphion.get(node, 0) // "p"
 ```
 
-`node[key]` accesses a Morphion address. `node.name` also accesses string
-address `"name"`; `tag`, `props`, and `children` are no longer reserved
-members. A prop of that name can be accessed by either `node["children"]` or
-`node.children`. Separate access to tags and children will be provided, but
-function names and concrete APIs are undecided. Diagnostics for missing
-addresses and invalid keys, including whether the current rules need to
-change, will be specified with the implementation.
+For every node, `node[i]` uses a zero-based child index, so `node[0]` is the
+first child. String indexes and `node.name` access string addresses; `tag`, `props`, and
+`children` are no longer reserved members. A prop of that name can be accessed
+by either `node["children"]` or `node.children`.
+
+Matra Program's `Morphion.get(node, exponent)`, `Morphion.has(node, exponent)`,
+and `Morphion.with(node, exponent, value)` access Morphion addresses.
+`with` returns a new node with an existing address
+replaced and does not mutate its input. Exponent `0` is the tag, positive
+integer `n` is `children[n - 1]`, and a string is a prop key. The replacement
+for the tag must be a string. A missing address throws `RangeError` for `get`
+and `with`, and returns `false` for `has`; invalid nodes, exponents, or values
+throw `TypeError`. These namespace functions are ordinary shadowable built-ins.
 
 `List(...)` and `Rational(...)` remain ordinary function calls, with
 shadowable built-in constructors. Calls do not become special node
@@ -242,14 +248,16 @@ and code returning arrays.
 
 ### List and domains
 
-List is a shared node: numeric address `0` is `"List"` and positive integer
-addresses are elements. For a List without props, `length(list)` is the number of
-children. `for` and child spread `...` operate on the children of Lists without
-props and reject Lists with props. A `for` expression returns a List without
-props whose children are the completed iteration values; zero iterations yield
-an empty List. An iteration terminated by `break` contributes no value. These
-operations on non-List values and other domains of `length` are not specified
-here.
+List is a shared node: Morphion numeric address `0` is `"List"` and positive
+integer addresses are elements. In Matra Program, `node[i]` uses zero-based
+indexing and accesses Morphion address `i + 1`, regardless of tag or props; use
+`Morphion.get(node, 0)` to get its tag. `length(node)` returns the number of
+children, while `for` and child spread `...` operate on children. These
+operations reject non-node values. A `for` expression returns a
+List without props whose children are the completed iteration values; zero
+iterations yield an empty List. An iteration terminated by `break` contributes no value.
+Explicit child spread expands one level; an ordinary node used directly as a
+child is not automatically spread.
 
 Core handles the shared structure; domains such as Math and HTML define their
 own meanings and operations. Math may treat List as a mathematical expression.
@@ -427,8 +435,10 @@ returns a boolean indicating whether that part exists. Parts containing `0`,
 `false`, `null`, or an empty string are present; numeric `0` and string `"0"`
 are distinct exponents. A missing exponent returns `false`; an invalid node or
 exponent throws `TypeError`. The input is not modified.
-Matra Program index access and dot access use the retrieval
-operation; see the [grammar](./grammar.md#document-node-part-access).
+These JavaScript APIs always use Morphion addresses and do not apply
+zero-based child indexing. In Matra Program, `node[i]` is zero-based child
+indexing, while `Morphion.get/has/with` provide explicit address operations;
+see the [grammar](./grammar.md#document-node-part-access).
 For these operations, a missing exponent throws `RangeError` and an invalid
 value throws `TypeError`. Replacement returns exponent `0`, children
 in ascending integer order, then property keys in UTF-16 code unit order.

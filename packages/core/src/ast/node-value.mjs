@@ -77,6 +77,42 @@ export function getDocumentMorphionPart(node, exponent) {
 /**
  * @param {import("./types.js").MatraAST} node
  * @param {number | string} exponent
+ * @returns {boolean}
+ */
+export function hasDocumentMorphionPart(node, exponent) {
+  if (!isNodeShape(node)) throw new TypeError("Morphion part requires a document node")
+  validateExponent(exponent)
+  return hasDocumentMorphionPartReference(cloneCoefficient(node), exponent)
+}
+
+/**
+ * @param {import("./types.js").MatraAST} node
+ * @param {number | string} exponent
+ * @param {import("./types.js").MatraASTChild} value
+ * @returns {import("./types.js").MatraAST}
+ */
+function replaceDocumentMorphionPart(node, exponent, value) {
+  if (!isNodeShape(node)) throw new TypeError("Morphion part requires a document node")
+  validateExponent(exponent)
+  const copy = cloneCoefficient(node)
+  if (!hasDocumentMorphionPartReference(copy, exponent)) {
+    throw new RangeError(`Morphion exponent not found: ${String(exponent)}`)
+  }
+  if (exponent === 0) {
+    if (typeof value !== "string")
+      throw new TypeError("Morphion exponent 0 must contain a tag string")
+    copy.tag = value
+  } else if (typeof exponent === "number") {
+    copy.children[exponent - 1] = cloneCoefficient(value)
+  } else {
+    copy.props[exponent] = cloneCoefficient(value)
+  }
+  return copy
+}
+
+/**
+ * @param {import("./types.js").MatraAST} node
+ * @param {number | string} exponent
  * @returns {import("./types.js").MatraASTChild}
  */
 export function getDocumentMorphionPartReference(node, exponent) {
@@ -178,15 +214,32 @@ export function isPlainMap(value) {
   )
 }
 
-/** Listの内部配列を公開せず、通常の値操作と同じcopy契約を保つ。 */
-export function listItems(value) {
-  if (!isNodeShape(value) || value.tag !== "List" || Object.keys(value.props).length !== 0)
-    throw new TypeError("Expected a props-free List node")
+/** nodeの内部配列を公開せず、通常の値操作と同じcopy契約を保つ。 */
+export function nodeItems(value) {
+  if (!isNodeShape(value)) throw new TypeError("Expected a document node")
   return cloneCoefficient(value).children
+}
+
+/** Matraの添字参照。数値は0始まりのchild indexを使う。 */
+export function getMatraPart(target, key) {
+  if (typeof key === "number") {
+    if (!Number.isSafeInteger(key) || key < 0) {
+      throw new TypeError("Child index must be a non-negative safe integer")
+    }
+    const items = nodeItems(target)
+    if (key >= items.length) throw new RangeError(`Child index not found: ${key}`)
+    return items[key]
+  }
+  return getDocumentMorphionPart(target, key)
 }
 
 export const documentBuiltins = {
   List: (...children) => nodeFromItems(["List", ...children]),
   Rational: (...children) => nodeFromItems(["Rational", ...children]),
-  length: value => listItems(value).length,
+  length: value => nodeItems(value).length,
+  Morphion: {
+    get: getDocumentMorphionPart,
+    has: hasDocumentMorphionPart,
+    with: replaceDocumentMorphionPart,
+  },
 }

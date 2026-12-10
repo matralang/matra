@@ -1,10 +1,10 @@
 /** 標準文法の暫定 host value ABI。制御フローは生成 Wasm が実行する。 */
 import {
   documentBuiltins,
-  getDocumentMorphionPart,
   getMatraMember,
-  listItems,
+  getMatraPart,
   nodeFromItems,
+  nodeItems,
 } from "../ast/node-value.mjs"
 
 export async function instantiateMatra(bytes, { globals = {}, nodeComponents = {} } = {}) {
@@ -100,7 +100,7 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
         return target
       },
       spread(target, items) {
-        array(target).push(...listItems(value(items)))
+        array(target).push(...nodeItems(value(items)))
         return target
       },
       object() {
@@ -138,7 +138,7 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
           "<=": () => a <= b,
           ">": () => a > b,
           ">=": () => a >= b,
-          "[": () => getDocumentMorphionPart(a, b),
+          "[": () => getMatraPart(a, b),
         }
         const operation = operators[value(op)]
         if (!operation) throw new TypeError("Unknown binary operator")
@@ -167,11 +167,11 @@ export function instantiateMatraSync(module, { globals = {}, nodeComponents = {}
         return intern({ tag: name, props: attributes, children: items })
       },
       length(target) {
-        return listItems(value(target)).length
+        return nodeItems(value(target)).length
       },
       item(target, index) {
         const targetValue = value(target)
-        const items = Array.isArray(targetValue) ? targetValue : listItems(targetValue)
+        const items = Array.isArray(targetValue) ? targetValue : nodeItems(targetValue)
         return intern(items[index] ?? null)
       },
     },

@@ -113,8 +113,50 @@
   ],
   "accept": [
     {
+      "name": "all node children support zero-based indexing iteration length and spread",
+      "source": "let node = [{hoge: {\"0\": \"property\"}}, 0, 1, 2]\nlet values = [{List: {source: \"data\"}}, 0, 1, 2]\nlet doubled = for item in node { item * 2 }\nlet items = for item in values { item }\nlet spread = section { ...node; ...values }\n[\"List\", node[1], values[1], node[\"0\"], length(node), length(values), Morphion.get(node, 0), Morphion.get(node, 1), doubled, items, spread, length([\"empty\"]), length([{List: {source: \"data\"}}])]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          1,
+          1,
+          "property",
+          3,
+          3,
+          "hoge",
+          0,
+          { "tag": "List", "props": {}, "children": [0, 2, 4] },
+          { "tag": "List", "props": {}, "children": [0, 1, 2] },
+          { "tag": "section", "props": {}, "children": [0, 1, 2, 0, 1, 2] },
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "List indexes start at zero while Morphion keeps its address exponents",
+      "source": "let values = List(\"first\", \"second\")\nlet changed = Morphion.with(values, 1, \"changed\")\nlet relabeled = Morphion.with(values, 0, \"Sequence\")\n[\"List\", values[0], values[1], length(values), Morphion.get(values, 0), Morphion.get(values, 1), Morphion.has(values, 0), Morphion.has(values, 3), changed[0], changed[1], Morphion.get(relabeled, 0)]",
+      "value": {
+        "tag": "List",
+        "props": {},
+        "children": [
+          "first",
+          "second",
+          2,
+          "List",
+          "first",
+          true,
+          false,
+          "changed",
+          "second",
+          "Sequence"
+        ]
+      }
+    },
+    {
       "name": "document node parts preserve structural members and property names",
-      "source": "let obj = p(a=\"value\" tag=\"property tag\" props=\"property props\" children=\"property children\") { \"first\"; span(a=\"inner\") { \"nested\" } }\n[\"List\", obj[0], obj[1], obj[2].a, obj.a, obj[\"tag\"], obj.tag, obj[\"props\"], obj[\"children\"], obj.a]",
+      "source": "let obj = p(a=\"value\" tag=\"property tag\" props=\"property props\" children=\"property children\") { \"first\"; span(a=\"inner\") { \"nested\" } }\n[\"List\", Morphion.get(obj, 0), obj[0], obj[1].a, obj.a, obj[\"tag\"], obj.tag, obj[\"props\"], obj[\"children\"], obj.a]",
       "value": {
         "tag": "List",
         "props": {},
@@ -133,7 +175,7 @@
     },
     {
       "name": "node-shaped objects distinguish numeric and string exponents",
-      "source": "let obj = [{p: {\"0\": \"property zero\", a: \"property\", extra: false}}, \"first\"]\n[\"List\", obj[0], obj[\"0\"], obj[1], obj.a, obj.extra]",
+      "source": "let obj = [{p: {\"0\": \"property zero\", a: \"property\", extra: false}}, \"first\"]\n[\"List\", Morphion.get(obj, 0), obj[\"0\"], obj[0], obj.a, obj.extra]",
       "value": {
         "tag": "List",
         "props": {},
@@ -142,7 +184,7 @@
     },
     {
       "name": "node part keys allow expressions and evaluate once",
-      "source": "let count = 0\nfn next() { count = count + 1; return 0 }\nlet obj = p { \"first\" }\n[\"List\", obj[\n // key\n next() + 1\n], count]",
+      "source": "let count = 0\nfn next() { count = count + 1; return 0 }\nlet obj = p { \"first\" }\n[\"List\", obj[\n // key\n next() + 0\n], count]",
       "value": {
         "tag": "List",
         "props": {},
@@ -151,7 +193,7 @@
     },
     {
       "name": "node part evaluates target before key once each",
-      "source": "let count = 0\nlet obj = p { \"first\" }\nfn target() { count = count * 10 + 1; return obj }\nfn key() { count = count * 10 + 2; return 1 }\n[\"List\", target()[key()], count]",
+      "source": "let count = 0\nlet obj = p { \"first\" }\nfn target() { count = count * 10 + 1; return obj }\nfn key() { count = count * 10 + 2; return 0 }\n[\"List\", target()[key()], count]",
       "value": {
         "tag": "List",
         "props": {},
@@ -483,7 +525,7 @@
     },
     {
       "name": "markup member references use ordinary member semantics",
-      "source": "let page = {data: {title: \"Title\", if: \"reserved\"}}\nlet site = {data: {name: \"Site\"}}\nlet node = p(title=\"node title\") {}\nlet tag = node[0]\n[\"List\", <meta content=page.data.title other=page.data.if />, <link href=site.data.name />, <p title=node.title tag=tag />, <p title=\"page.data.title\" />]",
+      "source": "let page = {data: {title: \"Title\", if: \"reserved\"}}\nlet site = {data: {name: \"Site\"}}\nlet node = p(title=\"node title\") {}\nlet tag = Morphion.get(node, 0)\n[\"List\", <meta content=page.data.title other=page.data.if />, <link href=site.data.name />, <p title=node.title tag=tag />, <p title=\"page.data.title\" />]",
       "value": {
         "tag": "List",
         "props": {},
@@ -1189,7 +1231,7 @@
     },
     {
       "name": "all dot members address props",
-      "source": "let value = [{p: {tag: \"t\", props: \"p\", children: \"c\", \"0\": \"zero\"}}, \"child\"]\n[\"List\", value.tag, value.props, value.children, value[0], value[\"0\"], value[1]]",
+      "source": "let value = [{p: {tag: \"t\", props: \"p\", children: \"c\", \"0\": \"zero\"}}, \"child\"]\n[\"List\", value.tag, value.props, value.children, Morphion.get(value, 0), value[\"0\"], value[0]]",
       "value": {
         "tag": "List",
         "props": {},
@@ -1400,11 +1442,6 @@
     "[0, \"p\"]",
     "[\"\"]",
     "[{\"\": {}}]",
-    "for x in [\"p\", 1] { x }",
-    "for x in List(a=1) {} { x }",
-    "p { ...List(a=1) {} }",
-    "length(List(a=1) {})",
-    "length([\"p\"])",
     "let value = p {}\nvalue.tag"
   ]
 }

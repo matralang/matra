@@ -129,7 +129,7 @@ matra:
 ---
 \`\`\`main.matra
 let obj = p(title="hello") { "first" }
-["List", obj[0], obj[1], obj["title"], obj.title]
+["List", Morphion.get(obj, 0), obj[0], obj["title"], obj.title]
 \`\`\`
 `
   const bundle = await buildLiterate(source)
@@ -137,6 +137,35 @@ let obj = p(title="hello") { "first" }
     tag: "List",
     props: {},
     children: ["p", "first", "hello", "hello"],
+  })
+})
+
+test("public literate API separates List indexes from Morphion exponents", async () => {
+  const source = `---
+matra:
+  entry: main.matra
+---
+\`\`\`main.matra
+let values = [{hoge: {source: "data"}}, "first", "second"]
+let changed = Morphion.with(values, 1, "changed")
+let items = for value in values { value }
+["List", values[0], values[1], length(values), Morphion.get(values, 0), Morphion.get(changed, 1), Morphion.has(values, 3), items, div { ...values }]
+\`\`\`
+`
+  const bundle = await buildLiterate(source)
+  assert.deepEqual(await runLiterate(bundle), {
+    tag: "List",
+    props: {},
+    children: [
+      "first",
+      "second",
+      2,
+      "hoge",
+      "changed",
+      false,
+      { tag: "List", props: {}, children: ["first", "second"] },
+      { tag: "div", props: {}, children: ["first", "second"] },
+    ],
   })
 })
 

@@ -62,6 +62,13 @@ describe("@matra/html", () => {
     )
   })
 
+  it("preserves ordinary nodes while expanding only explicitly spread children", () => {
+    const ast = parseStaticDocument(
+      'div { section(title="kept") { "one" }; ...section(title="discarded") { "two" }; ["List", "three"] }',
+    )
+    assert.equal(toHTML(ast), '<div><section title="kept">one</section>twothree</div>')
+  })
+
   it("treats nested Lists like spread children in pretty output and scripts", () => {
     const nested = parseStaticDocument('div { ["List", ["List", p { "one" }], p { "two" }] }')
     const spread = parseStaticDocument('div { p { "one" }; p { "two" } }')

@@ -226,7 +226,7 @@ p { "}"; ")"; "null"; "if"; value.__proto__; value.constructor }`),
 })
 
 test("Matra host rejects non-array loops and unknown assignments", async () => {
-  await assert.rejects(() => run("for (x in 1) { x }"), /props-free List/)
+  await assert.rejects(() => run("for (x in 1) { x }"), /document node/)
   await assert.rejects(() => run("x = 2"), /Unknown name/)
   await assert.rejects(() => run("let value = {}\nvalue.constructor"), /Unknown member/)
 })

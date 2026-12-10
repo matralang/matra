@@ -104,12 +104,14 @@ const updated = replaceMorphionValue(terms, 1, "World")
 [Data Model](../../spec/data-model.ja.md#モーフィオンとの対応)が契約を定めます。
 数式展開用の`@matra/math-compute-engine`の`MorphionForm`とは区別します。
 
-`getDocumentMorphionPart(ast, exponent)`は文書nodeから同じパートを取得します。
-Matra Programでは`obj[0]`がtag、`obj[1]`が最初のchild、`obj["title"]`と
-`obj.title`がpropertyを返します。`obj.tag`・`obj.props`・`obj.children`も同名propertyを返します。
+`getDocumentMorphionPart(ast, exponent)`は文書nodeからMorphion指数のパートを取得します。
+Matra Programではtagやpropsに関係なく、`obj[0]`が最初のchildです。
+`Morphion.get/has/with`を使うと、Listを含むどのnodeもMorphion指数で取得・確認・置換でき、
+`Morphion.get(obj, 0)`はtagを返します。`obj["title"]`と`obj.title`はpropertyを返し、
+`obj.tag`・`obj.props`・`obj.children`も同名propertyを返します。
 列は`["List", ...elements]`または通常のconstructor `List(...)`で構築し、
-`length(list)`・`for`・child展開はpropsなしListを使います。存在しないパートは
-`RangeError`です。詳細は[文法](../../spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
+`length(obj)`・`for`・child展開も任意のnodeのchildrenを扱います。詳細は
+[文法](../../spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
 
 `hasDocumentMorphionPart(ast, exponent)`はパートの存在を確認します。`null`や
 `false`などの値を持つパートも存在すると判定し、不正なnode・指数は`TypeError`で拒否します。
