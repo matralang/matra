@@ -69,7 +69,13 @@ try {
   const graphicsManifest = JSON.parse(
     await readFile(join(nodeModulesDirectory, "@matra/graphics/package.json"), "utf8"),
   )
-  assert.equal(graphicsManifest.peerDependencies["@matra/core"], "^0.3.1 || ^0.4.0")
+  const expectedGraphics = JSON.parse(
+    await readFile(new URL("../../graphics/package.json", import.meta.url), "utf8"),
+  )
+  assert.equal(
+    graphicsManifest.peerDependencies["@matra/core"],
+    expectedGraphics.peerDependencies["@matra/core"],
+  )
   for (const relativePath of [
     "language-configuration.json",
     "syntaxes/matra.tmLanguage.json",

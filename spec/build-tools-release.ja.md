@@ -705,7 +705,8 @@ Git tag、GitHub Release、ZIP公開は行っていません。
 ### Morphion文書profileのnpm候補
 
 2026-12-10の公開準備です。Core `0.5.0`、HTML `0.5.0`、Command `0.3.0`、
-site-generation `0.5.0`、markdown-unified `0.1.5`、CLI `0.6.0`を`latest`へ公開する方針です。
+site-generation `0.5.0`、markdown-unified `0.1.5`、CLI `0.6.0`、Graphics `0.2.3`を
+`latest`へ公開する方針です。
 文書nodeのtag・props・children表現と、全node共通の0始まりのchildren操作、
 `Morphion.get/has/with`、登録済み部品のnode構文呼び出しを含みます。
 破壊的変更の範囲と移行例は[Morphion移行ガイド](./morphion-migration.ja.md)を参照してください。
@@ -727,14 +728,21 @@ html:             sha512-8UJoOBRK/9DxK0d2CAHncnsWIHx1Hpa/OBQhjA6dpyFcACT0e2VE8P5
 command:          sha512-8Qztuk+2Mz0fUoHn2+Wy6Ue5Big7JHlLiArZYwFkbM1B1rBVgSF2EnDe2pM4qzoYiQckwMXno33k8ueb07S5Pg==
 site-generation:  sha512-E9p6+KAtv5wYFO+WPz7f74ydWd4uWZbRYAx5t2KmHDzU86TBrpHcRHBQ9cFIRsuVHejcN5hu+xT8PsmpII0dMg==
 markdown-unified: sha512-L2n+eoPR8Zjo9ihnNinuSZmjQPMxiKrzpAx80/OnqVF0OsPnslLuczSiFXB9u3pEiP3xHExB384S5pMw6ep0xA==
+graphics:         sha512-0+OZYUB1NISIQ2MyVx3+8zpyiVQpBkrm81pBWSmtbLxJ8rta5QwInhlzlNBf77xPpSizzU8BLbjzM4EPDr1yxA==
 cli:              sha512-x6XeLquxdE8601lRLW9yUPc06lTmCSR1ZPgTczDa893YRCwwje7zWKdsIDvLcAv1SPMXLzFEilLb1Rf578YC2Q==
 ```
 
 未実装・未確定のMorphion種別、汎用正規化・交換形式、MathJSON連携は保留とし、
-今回の公開要件には含めません。Styles、数式、Graphics、Kernelのpackageは公開しません。
+今回の公開要件には含めません。Styles、数式、Kernelのpackageは公開しません。
 既存の`preview`、Git tag、GitHub Release、ZIP、websiteも変更しません。
 
 候補tarballの隔離導入と関連test・lint、候補commitのCIを確認してから、
-Core、HTML、Command、site-generation、markdown-unified、CLIの順に検証済みtarballを公開します。
+Core、HTML、Command、site-generation、markdown-unified、Graphics、CLIの順に検証済みtarballを公開します。
 追加認証は利用者がターミナルで完了し、認証情報をチャットへ送らないでください。
 公開後はversion・`latest`・integrityを照合し、registryからCLI単独を隔離導入してbuild/devを確認します。
+
+初回候補`6592732`のnpm CIと配布CIは成功しましたが、portable CIはGraphicsのCore peer範囲で停止しました。
+Graphics `0.2.3`に`^0.5.0`を追加して旧版対応を維持し、利用者の承認により公開対象へ追加します。
+packed検証のpeer照合と旧配列構文の部品サンプルも更新して、候補commitのCIを再検証します。
+修正後のGraphics 21 test・lint・型チェック、packed applied-route検証、packed literate検証が
+Node.js 24で成功しました。公開用Graphics tarballもCore `0.5.0`とのstrict peer導入とSVG描画を確認しました。

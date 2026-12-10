@@ -4,6 +4,7 @@
 
 CLI `0.6.0`はCore `0.5.0`、Command `0.3.0`、HTML `0.5.0`、
 site-generation `0.5.0`、markdown-unified `0.1.5`と共に準備します。styles `0.2.1`は再公開しません。
+Graphics `0.2.3`もCore `0.5.0`へのpeer対応として公開します。CLIには同梱しません。
 今回の正式リリースはnpmのみです。ZIPは別途checkoutから組み立てる実験的配布であり、
 npm公開、Gitタグ作成、ZIP公開は別の操作です。
 
@@ -47,6 +48,7 @@ checksumを確認して展開してください。展開したフォルダーを
 
 CLI `0.6.0` is prepared alongside Core `0.5.0`, Command `0.3.0`, HTML `0.5.0`,
 site-generation `0.5.0`, and markdown-unified `0.1.5`. Styles `0.2.1` is not republished.
+Graphics `0.2.3` is also published with Core `0.5.0` peer support; it is not bundled with the CLI.
 This stable release publishes to npm only. The experimental ZIP is assembled separately from checkout sources;
 publishing to npm, creating a Git tag, and releasing a ZIP are separate operations.
 

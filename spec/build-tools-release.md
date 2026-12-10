@@ -745,7 +745,7 @@ version check. No Git tag, GitHub Release or ZIP was published.
 ### Morphion document profile npm candidates
 
 Prepared on 2026-12-10 for publication to `latest`: Core `0.5.0`, HTML `0.5.0`, Command `0.3.0`,
-site-generation `0.5.0`, markdown-unified `0.1.5`, and CLI `0.6.0`.
+site-generation `0.5.0`, markdown-unified `0.1.5`, CLI `0.6.0`, and Graphics `0.2.3`.
 The candidates include document nodes with tag, props and children, common zero-based children
 operations for all nodes, `Morphion.get/has/with`, and node-syntax calls to registered components.
 See the [Morphion migration guide](./morphion-migration.md) for breaking changes and migration examples.
@@ -767,15 +767,24 @@ html:             sha512-8UJoOBRK/9DxK0d2CAHncnsWIHx1Hpa/OBQhjA6dpyFcACT0e2VE8P5
 command:          sha512-8Qztuk+2Mz0fUoHn2+Wy6Ue5Big7JHlLiArZYwFkbM1B1rBVgSF2EnDe2pM4qzoYiQckwMXno33k8ueb07S5Pg==
 site-generation:  sha512-E9p6+KAtv5wYFO+WPz7f74ydWd4uWZbRYAx5t2KmHDzU86TBrpHcRHBQ9cFIRsuVHejcN5hu+xT8PsmpII0dMg==
 markdown-unified: sha512-L2n+eoPR8Zjo9ihnNinuSZmjQPMxiKrzpAx80/OnqVF0OsPnslLuczSiFXB9u3pEiP3xHExB384S5pMw6ep0xA==
+graphics:         sha512-0+OZYUB1NISIQ2MyVx3+8zpyiVQpBkrm81pBWSmtbLxJ8rta5QwInhlzlNBf77xPpSizzU8BLbjzM4EPDr1yxA==
 cli:              sha512-x6XeLquxdE8601lRLW9yUPc06lTmCSR1ZPgTczDa893YRCwwje7zWKdsIDvLcAv1SPMXLzFEilLb1Rf578YC2Q==
 ```
 
 Unimplemented or undecided Morphion kinds, generic normalization and exchange formats, and MathJSON
-integration are deferred and are not release requirements. Styles, math, Graphics and Kernel packages
+integration are deferred and are not release requirements. Styles, math and Kernel packages
 are not published. Existing `preview` tags, Git tags, GitHub Releases, ZIPs and the website remain unchanged.
 
 After isolated candidate installation, related tests and lint, and candidate-commit CI, publish the
-verified tarballs in this order: Core, HTML, Command, site-generation, markdown-unified, CLI.
+verified tarballs in this order: Core, HTML, Command, site-generation, markdown-unified, Graphics, CLI.
 The user completes additional authentication in a terminal; never send credentials through chat.
 After publication, verify versions, `latest` tags and integrity, then install the CLI alone from the
 registry into an isolated prefix and verify build/dev.
+
+The initial candidate `6592732` passed npm and distribution CI, but portable CI stopped at the Graphics
+Core peer range. With the user's approval, Graphics `0.2.3` adds `^0.5.0` while retaining older Core support
+and joins the publication scope. Update the packed peer check and the old array-syntax component sample,
+then reverify candidate-commit CI.
+After the fixes, all 21 Graphics tests, lint, type checks, packed applied-route verification and packed
+literate verification passed on Node.js 24. The release Graphics tarball also passed strict-peer
+installation with Core `0.5.0` and SVG rendering checks.

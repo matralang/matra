@@ -119,7 +119,7 @@ await generateSite({
   components: { Card: { source: card.entry.source } },
   pages: [{
     kind: "matra", route: "/", data: { title: "<Direct>" },
-    source: 'Card({ title: page.data.title }, [p { "Packed body" }])',
+    source: 'Card(title=page.data.title) { p { "Packed body" } }',
   }],
 })
 assert.match(await readFile("direct-site/index.html", "utf8"), /<article><h2>&lt;Direct&gt;<\\/h2><p>Packed body<\\/p><\\/article>/)
