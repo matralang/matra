@@ -805,12 +805,27 @@ published preset. Basic and blog dev servers returned HTTP 200 and expected HTML
 Registry installation and interactive operations on physical Windows hardware remain unverified.
 No Git tag, GitHub Release, ZIP publication or website change was performed.
 
-### Morphion migration diagnostic npm patch candidate
+### Morphion migration diagnostic npm patch
 
-Prepared on 2026-12-10 to publish Core only as `0.5.1` to npm `latest`.
+Published Core only as `0.5.1` to npm `latest` on 2026-12-10.
 The patch adds runtime hints for legacy empty arrays and node `.length` access, and corrects
 migration-guide and grammar links. No other Core packages, Git tag, GitHub Release, ZIP,
 website or VS Code Marketplace publication is in scope.
 
 All 358 Core tests, the Rust seed empty-node diagnostic test, Biome and `git diff --check` passed.
-Isolated installation of the candidate tarball and candidate-commit CI remain required before publication.
+Isolated installation of both the candidate tarball and the registry package verified the TypeScript
+and Wasm diagnostics and preservation of an existing `length` prop.
+
+The candidate tarball from source commit `98a06465de143d58956d06a4c9addc7fea25b76b` was published
+after the user completed additional authentication in their terminal. The downloaded registry
+tarball's SHA-512 is byte-identical to the candidate, and `latest` points to `0.5.1`.
+
+```text
+core: sha512-8piuXiJjWgAQIhsiru8lD1HQAE2IT+iLLEntf/mEzUYmZaa1/m+CvnhX9REcs0360NvOPH5iurb0De0d1/83RQ==
+```
+
+[npm CI](https://github.com/matralang/matra/actions/runs/48461581602),
+[portable CI](https://github.com/matralang/matra/actions/runs/48461581642), and
+[distribution CI](https://github.com/matralang/matra/actions/runs/48461582593) all passed.
+The existing `next`, `preview` and `site-preview` tags remain unchanged.
+No Git tag, GitHub Release, ZIP, website or VS Code Marketplace change was made.

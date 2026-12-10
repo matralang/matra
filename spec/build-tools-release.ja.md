@@ -763,12 +763,27 @@ macOS arm64 / Node.js 24.17.0でregistryからCLI `0.6.0`だけを隔離prefix�
 Windows実機でのregistry導入と対話操作は未確認です。
 Git tag・GitHub Release・ZIP公開・websiteの変更は行っていません。
 
-### Morphion移行診断のnpm patch候補
+### Morphion移行診断のnpm patch公開
 
-2026-12-10、Coreのみを`0.5.1`としてnpmの`latest`へ公開する候補です。
+2026-12-10、Coreのみを`0.5.1`としてnpmの`latest`へ公開しました。
 旧空配列とnodeの`.length`参照に移行先を案内する実行時診断を追加し、
 移行ガイド・文法リンクを補正します。Core以外のpackage、Git tag、GitHub Release、
 ZIP、website、VS Code Marketplaceは対象外です。
 
 Coreの358 test、Rust seedの空node診断test、Biomeと`git diff --check`が成功しました。
-候補tarballの隔離導入と候補commitのCIは、公開前に確認します。
+候補tarballの隔離導入とregistryからの隔離導入で、TypeScriptとWasm双方の診断、
+既存`length` propの挙動を確認しました。
+
+source commit `98a06465de143d58956d06a4c9addc7fea25b76b`の候補tarballを公開しました。
+追加認証は利用者がターミナルで完了しました。registryから取得したtarballのSHA-512は
+候補tarballとbyte単位で一致し、`latest`は`0.5.1`を指しています。
+
+```text
+core: sha512-8piuXiJjWgAQIhsiru8lD1HQAE2IT+iLLEntf/mEzUYmZaa1/m+CvnhX9REcs0360NvOPH5iurb0De0d1/83RQ==
+```
+
+[npm CI](https://github.com/matralang/matra/actions/runs/48461581602)、
+[portable CI](https://github.com/matralang/matra/actions/runs/48461581642)、
+[配布CI](https://github.com/matralang/matra/actions/runs/48461582593)はすべて成功しました。
+既存の`next`・`preview`・`site-preview`は維持されています。
+Git tag・GitHub Release・ZIP・website・VS Code Marketplaceは変更していません。
