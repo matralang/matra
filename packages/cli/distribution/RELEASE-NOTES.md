@@ -1,20 +1,18 @@
-# Matra build tools 0.6.0
+# Matra build tools 0.6.1
 
 ## 日本語
 
-CLI `0.6.0`はCore `0.5.0`、Command `0.3.0`、HTML `0.5.0`、
-site-generation `0.5.0`、markdown-unified `0.1.5`と共に準備します。styles `0.2.1`は再公開しません。
-Graphics `0.2.3`もCore `0.5.0`へのpeer対応として公開します。CLIには同梱しません。
-今回の正式リリースはnpmのみです。ZIPは別途checkoutから組み立てる実験的配布であり、
+CLI `0.6.1`はCore `0.5.1`、Command `0.3.0`、HTML `0.5.0`、
+site-generation `0.5.0`、styles `0.2.1`に依存します。他のpackageは再公開しません。
+Graphics `0.2.3`とmarkdown-unified `0.1.5`はCLIには同梱しません。
+今回の公開候補はnpmのみです。ZIPは別途checkoutから組み立てる実験的配布であり、
 npm公開、Gitタグ作成、ZIP公開は別の操作です。
 
 ### 今回の変更
 
-- 文書nodeのtag・props・childrenを分離し、全nodeで数値添字・`length`・`for`・明示spreadがchildrenを扱います。
-- Morphion番地は`Morphion.get/has/with`で操作し、登録済み部品をnode構文で呼び出せます。
-- v0.xの破壊的変更です。[Morphion移行ガイド](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.ja.md)を参照してください。
-  未実装・未確定のMorphion種別や交換形式、MathJSON連携は今回の公開範囲に含めません。
-- npm公開後は`npm install --global @matra/cli@0.6.0`で導入できます。プリセットはCLI・ZIPには含めず、
+- Core `0.5.1`の空`[]`とnodeの未定義`.length`に対する移行診断を利用できます。
+- `0.6.0`の破壊的変更については[Morphion移行ガイド](https://github.com/matralang/matra/blob/9aed9f03808b2fd8dc64f75ababa48ac3343a392/spec/morphion-migration.ja.md)を参照してください。
+- npm公開後は`npm install --global @matra/cli@0.6.1`で導入できます。プリセットはCLI・ZIPには含めず、
   必要なサイトでのみ`npm install @matra/markdown-unified@0.1.5`して利用します。
 
 ### Windowsの既知のダウンロード警告
@@ -46,20 +44,17 @@ checksumを確認して展開してください。展開したフォルダーを
 
 ## English
 
-CLI `0.6.0` is prepared alongside Core `0.5.0`, Command `0.3.0`, HTML `0.5.0`,
-site-generation `0.5.0`, and markdown-unified `0.1.5`. Styles `0.2.1` is not republished.
-Graphics `0.2.3` is also published with Core `0.5.0` peer support; it is not bundled with the CLI.
-This stable release publishes to npm only. The experimental ZIP is assembled separately from checkout sources;
+CLI `0.6.1` depends on Core `0.5.1`, Command `0.3.0`, HTML `0.5.0`,
+site-generation `0.5.0`, and styles `0.2.1`. No other packages are republished.
+Graphics `0.2.3` and markdown-unified `0.1.5` are not bundled with the CLI.
+This release candidate targets npm only. The experimental ZIP is assembled separately from checkout sources;
 publishing to npm, creating a Git tag, and releasing a ZIP are separate operations.
 
 ### Changes in this release
 
-- Document nodes separate tag, props and children; numeric indexing, `length`, `for` and explicit spread
-  operate on children for every node.
-- Use `Morphion.get/has/with` for Morphion addresses and node syntax to call registered components.
-- This is a breaking v0.x change. See the [Morphion migration guide](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.md).
-  Unimplemented or undecided Morphion kinds, exchange formats and MathJSON integration are out of scope.
-- After npm publication, install `npm install --global @matra/cli@0.6.0`.
+- Core `0.5.1` provides migration diagnostics for empty `[]` and missing node `.length`.
+- See the [Morphion migration guide](https://github.com/matralang/matra/blob/9aed9f03808b2fd8dc64f75ababa48ac3343a392/spec/morphion-migration.md) for the breaking changes in `0.6.0`.
+- After npm publication, install `npm install --global @matra/cli@0.6.1`.
   The preset is not bundled with the CLI or ZIP; install `@matra/markdown-unified@0.1.5` in the site if needed.
 
 ### Known Windows download warning
@@ -97,15 +92,15 @@ Save the ZIP and checksum together and adjust filenames for your target.
 
 ```sh
 # macOS arm64
-shasum -a 256 -c matra-0.6.0-darwin-arm64.zip.sha256
+shasum -a 256 -c matra-0.6.1-darwin-arm64.zip.sha256
 # Linux x64
-sha256sum -c matra-0.6.0-linux-x64.zip.sha256
+sha256sum -c matra-0.6.1-linux-x64.zip.sha256
 ```
 
 Windows PowerShell（x64の例 / x64 example）：
 
 ```powershell
-$zip = "matra-0.6.0-win32-x64.zip"
+$zip = "matra-0.6.1-win32-x64.zip"
 $expected = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
     throw "Checksum mismatch"
@@ -118,12 +113,12 @@ if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected)
 
 ```sh
 # macOS arm64 example
-export PATH="/absolute/path/to/matra-0.6.0-darwin-arm64:$PATH"
+export PATH="/absolute/path/to/matra-0.6.1-darwin-arm64:$PATH"
 ```
 
 ```powershell
 # Windows x64 example
-$env:Path = "C:\path\to\matra-0.6.0-win32-x64;$env:Path"
+$env:Path = "C:\path\to\matra-0.6.1-win32-x64;$env:Path"
 ```
 
 ```sh

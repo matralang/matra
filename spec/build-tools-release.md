@@ -829,3 +829,19 @@ core: sha512-8piuXiJjWgAQIhsiru8lD1HQAE2IT+iLLEntf/mEzUYmZaa1/m+CvnhX9REcs0360Nv
 [distribution CI](https://github.com/matralang/matra/actions/runs/48461582593) all passed.
 The existing `next`, `preview` and `site-preview` tags remain unchanged.
 No Git tag, GitHub Release, ZIP, website or VS Code Marketplace change was made.
+
+### CLI 0.6.1 npm candidate
+
+CLI `0.6.0` pins Core `0.5.0` exactly. Publishing CLI `0.6.1` alone to npm `latest`
+would make the Core `0.5.1` migration diagnostics available through the CLI.
+No other package is republished; Git tag, GitHub Release, ZIP and website are out of scope.
+
+Related tests and lint passed on Node.js 24.17.0. The Windows-only test was skipped locally.
+Isolated verification with the CLI candidate tarball and registry dependencies covered dependency
+versions, init/build/dev, site generation and preset compatibility. Installing the CLI candidate
+alone into a separate prefix also resolved Core `0.5.1` and passed init/build.
+Candidate-commit CI and post-publication registry verification are still required.
+
+```text
+cli: sha512-iXyWX6G7wKxAELSqB7rgTkryPgY0JCiJoDPL+ngqZE1tIrMhLTIkCgwgDQ4d16XMBgw/znUy64979WnHhbsLUw==
+```

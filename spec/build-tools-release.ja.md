@@ -787,3 +787,19 @@ core: sha512-8piuXiJjWgAQIhsiru8lD1HQAE2IT+iLLEntf/mEzUYmZaa1/m+CvnhX9REcs0360Nv
 [配布CI](https://github.com/matralang/matra/actions/runs/48461582593)はすべて成功しました。
 既存の`next`・`preview`・`site-preview`は維持されています。
 Git tag・GitHub Release・ZIP・website・VS Code Marketplaceは変更していません。
+
+### CLI 0.6.1のnpm候補
+
+CLI `0.6.0`はCore `0.5.0`を厳密指定するため、Core `0.5.1`の移行診断をCLIから
+利用できるよう、CLI `0.6.1`のみをnpmの`latest`へ公開する候補です。
+他のpackageは再公開せず、Git tag・GitHub Release・ZIP・websiteは対象外です。
+
+Node.js 24.17.0で関連testとlintが成功しました。Windows専用testはローカルでは
+skipしました。CLI候補tarballとregistry公開済みの依存を使う隔離検証で、
+依存version、init/build/dev、サイト生成とプリセット互換性を確認しました。
+CLI候補のみを別の隔離prefixに導入してもCore `0.5.1`が解決され、init/buildが成功しました。
+候補commitのCIと公開後のregistry照合は別途必要です。
+
+```text
+cli: sha512-iXyWX6G7wKxAELSqB7rgTkryPgY0JCiJoDPL+ngqZE1tIrMhLTIkCgwgDQ4d16XMBgw/znUy64979WnHhbsLUw==
+```
