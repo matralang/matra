@@ -128,6 +128,14 @@ article.card.card(lang="ja", options={theme: "dark"}, series=["List", 10, 20]) {
   )
 })
 
+test("Matra seed runtime suggests List syntax for empty nodes and node length", async () => {
+  await assert.rejects(() => run("[]"), /empty node literal.*Use List\(\)/i)
+  await assert.rejects(
+    () => run("let value = p {}\nvalue.length"),
+    /Morphion exponent not found: length.*length\(value\)/,
+  )
+})
+
 test("Matra seed emits explicitly expanded loop results", async () => {
   assert.deepEqual(
     await run(

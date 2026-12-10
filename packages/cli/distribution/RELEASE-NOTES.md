@@ -12,7 +12,7 @@ npm公開、Gitタグ作成、ZIP公開は別の操作です。
 
 - 文書nodeのtag・props・childrenを分離し、全nodeで数値添字・`length`・`for`・明示spreadがchildrenを扱います。
 - Morphion番地は`Morphion.get/has/with`で操作し、登録済み部品をnode構文で呼び出せます。
-- v0.xの破壊的変更です。[Morphion移行ガイド](../../../spec/morphion-migration.ja.md)を参照してください。
+- v0.xの破壊的変更です。[Morphion移行ガイド](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.ja.md)を参照してください。
   未実装・未確定のMorphion種別や交換形式、MathJSON連携は今回の公開範囲に含めません。
 - npm公開後は`npm install --global @matra/cli@0.6.0`で導入できます。プリセットはCLI・ZIPには含めず、
   必要なサイトでのみ`npm install @matra/markdown-unified@0.1.5`して利用します。
@@ -57,7 +57,7 @@ publishing to npm, creating a Git tag, and releasing a ZIP are separate operatio
 - Document nodes separate tag, props and children; numeric indexing, `length`, `for` and explicit spread
   operate on children for every node.
 - Use `Morphion.get/has/with` for Morphion addresses and node syntax to call registered components.
-- This is a breaking v0.x change. See the [Morphion migration guide](../../../spec/morphion-migration.md).
+- This is a breaking v0.x change. See the [Morphion migration guide](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.md).
   Unimplemented or undecided Morphion kinds, exchange formats and MathJSON integration are out of scope.
 - After npm publication, install `npm install --global @matra/cli@0.6.0`.
   The preset is not bundled with the CLI or ZIP; install `@matra/markdown-unified@0.1.5` in the site if needed.

@@ -26,6 +26,15 @@ test("references files that contain valid JSON", async () => {
   ])
 })
 
+test("provides a snippet for grouping multiple nodes in a List", async () => {
+  const snippets = await load("snippets/matra.json")
+  assert.deepEqual(snippets["List group"], {
+    prefix: "list-group",
+    body: ["List {", "  $0", "}"],
+    description: "Group multiple node expressions as a List value",
+  })
+})
+
 test("grammar covers both Matra syntax forms and interpolation", async () => {
   const grammar = await load("syntaxes/matra.tmLanguage.json")
   const includes = grammar.patterns.map(({ include }) => include)

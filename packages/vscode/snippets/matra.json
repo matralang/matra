@@ -19,6 +19,11 @@
     "body": ["${1:p} { \"${2:text}\" }"],
     "description": "Create a block-style element with text"
   },
+  "List group": {
+    "prefix": "list-group",
+    "body": ["List {", "  $0", "}"],
+    "description": "Group multiple node expressions as a List value"
+  },
   "Conditional element": {
     "prefix": "m-if",
     "body": ["${1:div}[m-if=\"${2:condition}\"] {", "  $0", "}"],

@@ -150,6 +150,11 @@ function validateExponent(exponent) {
 /** @param {unknown} target @param {string} name */
 export function getMatraMember(target, name) {
   if (isNodeShape(target)) {
+    if (name === "length" && !Object.hasOwn(target.props, name)) {
+      throw new RangeError(
+        "Morphion exponent not found: length. Use length(value) to count node children.",
+      )
+    }
     return getDocumentMorphionPart(target, name)
   }
   if (target == null || !Object.hasOwn(Object(target), name))
@@ -162,6 +167,9 @@ export function getMatraMember(target, name) {
  * @returns {import("./types.js").MatraAST}
  */
 export function nodeFromItems(items) {
+  if (items.length === 0) {
+    throw new TypeError("An empty node literal has no tag. Use List() to construct an empty List.")
+  }
   const [head, ...children] = items
   const { tag, props } = readNodeHead(head)
   return cloneCoefficient({ tag, props, children })

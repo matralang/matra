@@ -140,7 +140,8 @@ an evaluation failure skips subsequent elements. The head is a nonempty string t
 a plain object with exactly one nonempty tag key whose value is a plain props object.
 `["p", "Hello"]` and `[{p: {class: "lead"}}, "Hello"]` are accepted.
 `[]`, `[1, 2]`, `[["p"], "x"]`, `[{}]`, `[{a: {}, b: {}}]`, and `[{p: 1}]`
-throw `TypeError` during evaluation. Invalid heads have no syntax diagnostic offset.
+throw `TypeError` during evaluation. Empty `[]` suggests `List()` for an empty List.
+Evaluation-time node-head errors do not include a source offset.
 Commas are required, trailing commas are rejected, and whitespace, newlines and
 line comments follow the existing delimiter rules. Missing delimiters point at the next token or EOF.
 
@@ -148,10 +149,23 @@ line comments follow the existing delimiter rules. Missing delimiters point at t
 
 `List(...)` and `Rational(...)` are ordinary, shadowable built-in functions constructing
 props-free nodes with those tags. They do not evaluate mathematics. `List { ... }` uses
-ordinary node syntax. `List()` constructs an empty List. `length(node)` returns the child
+ordinary node syntax to return multiple nodes as one List value. An if expression returns
+the selected branch block's final expression, so wrap multiple returned nodes in a List.
+Separate expressions in the node body with ordinary statement separators, not commas.
+`List()` constructs an empty List. `length(node)` returns the child
 count of any node; `for` and child spread also operate on children regardless of tag or props.
 Non-node inputs throw `TypeError`. Built-ins are available
 in explicit evaluation and the Wasm host; static extraction does not execute calls.
+
+```matra
+let result = if show {
+  List {
+    h2 { "Title" };
+    p { "Excerpt" };
+    a(href="/") { "Read" }
+  }
+}
+```
 
 ### Document node part access
 
@@ -181,7 +195,9 @@ static extraction does not execute them.
 
 Missing children or properties throw `RangeError`; negative, fractional, or
 unsafe numeric keys and keys other than numbers and strings throw `TypeError`.
-Dot access on nodes follows the same rules. The prototype chain is not searched.
+If a node has no `length` prop, `node.length` suggests `length(node)`; an existing
+`length` prop is returned normally. Dot access on nodes follows the same rules.
+The prototype chain is not searched.
 Retrieved values and children used for spread or iteration are copied from the input.
 `obj[]`, a missing `]`, multiple keys, and a trailing comma are syntax errors at
 the next token or EOF. Newlines and line comments are permitted inside brackets.

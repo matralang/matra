@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { describe, it } from "node:test"
-import { evaluateStatic, parse, staticValueToAST } from "@matra/core"
+import { evaluate, evaluateStatic, parse, staticValueToAST } from "@matra/core"
 
 const htmlSource = await import("../dist/index.js")
 const { toHTML } = htmlSource
@@ -93,6 +93,19 @@ describe("@matra/html", () => {
       () => toHTML(parseStaticDocument('p(class=["List", p {}]) {}')),
       /scalar children/,
     )
+  })
+
+  it("renders a List block returned by a conditional as multiple nodes", () => {
+    const branch = evaluate(
+      parse(`if true {
+  List {
+    h2 { "Title" };
+    p { "Excerpt" };
+    a(href="/") { "Read" }
+  }
+}`),
+    )
+    assert.equal(toHTML(branch), '<h2>Title</h2><p>Excerpt</p><a href="/">Read</a>')
   })
 
   it("renders markup nodes with decoded text and HTML void semantics", () => {

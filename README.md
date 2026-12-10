@@ -6,7 +6,8 @@ Matra is maintained as a pnpm workspace monorepo. Published packages keep the
 `@matra/*` scope.
 
 Morphion node construction and JSON interchange now use `[head, ...children]`;
-sequences use List nodes. See the [migration guide](spec/morphion-migration.md).
+sequences use List nodes. See the
+[migration guide for Core 0.5.0](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.md).
 
 ## Specification
 

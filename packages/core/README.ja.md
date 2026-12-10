@@ -9,7 +9,7 @@ Matra Coreは、ソースの構文解析と評価、およびHTML・Math・Graph
 
 公開`parse(source)`は、文と式からなる`MatraModule`を返します。
 renderer用の`MatraAST`やMatraJSONを直接返すAPIではありません。
-文法と評価の正本は[Grammar v0.3](../../spec/grammar.ja.md)です。
+文法と評価の正本は[Core 0.5.0のGrammar v0.3](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/grammar.ja.md)です。
 
 ```ts
 import { evaluateStatic, parse, staticValueToAST } from "@matra/core"
@@ -111,7 +111,7 @@ Matra Programではtagやpropsに関係なく、`obj[0]`が最初のchildです�
 `obj.tag`・`obj.props`・`obj.children`も同名propertyを返します。
 列は`["List", ...elements]`または通常のconstructor `List(...)`で構築し、
 `length(obj)`・`for`・child展開も任意のnodeのchildrenを扱います。詳細は
-[文法](../../spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
+[Core 0.5.0の文法](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/grammar.ja.md#文書nodeのパート参照)を参照してください。
 
 `hasDocumentMorphionPart(ast, exponent)`はパートの存在を確認します。`null`や
 `false`などの値を持つパートも存在すると判定し、不正なnode・指数は`TypeError`で拒否します。
@@ -182,7 +182,7 @@ const mapped = mapDocumentMorphionNodes(
 
 callbackの戻り値などの契約は[値の契約](../../spec/morphion-values.ja.md#文書nodeの変換)を参照してください。
 
-v0.xの破壊的な値表現の変更は[Morphion移行ガイド](../../spec/morphion-migration.ja.md)を参照してください。
+v0.xの破壊的な値表現の変更は[Core 0.5.0のMorphion移行ガイド](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.ja.md)を参照してください。
 
 ## 2つの文書ツリー表現
 

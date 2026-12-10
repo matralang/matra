@@ -6,7 +6,7 @@ Matraはpnpm workspaceのmonorepoとして管理されています。公開パ�
 `@matra/*` scopeで提供します。
 
 Morphion nodeの構築とJSON交換表現は`[head, ...children]`、列はList nodeに統一しました。
-移行方法は[移行ガイド](spec/morphion-migration.ja.md)を参照してください。
+移行方法は[Core 0.5.0の移行ガイド](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.ja.md)を参照してください。
 
 ## 仕様
 

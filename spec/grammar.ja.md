@@ -135,7 +135,8 @@ number literal は符号を含まず、負数は prefix `-` として解析す�
 headは非空stringのtag、または非空tagを唯一のkeyとし通常objectのpropsを値とする通常object。
 `["p", "Hello"]`と`[{p: {class: "lead"}}, "Hello"]`を受理する。
 `[]`、`[1, 2]`、`[["p"], "x"]`、`[{}]`、`[{a: {}, b: {}}]`、`[{p: 1}]`は
-評価時の`TypeError`とする。不正なheadに構文エラーのoffsetは付けない。
+評価時の`TypeError`とする。空の`[]`は`List()`で空Listを作るよう案内する。
+評価時のnode headエラーにはソース位置offsetを付けない。
 commaは必須、末尾commaは禁止。空白・改行・line commentは既存のdelimiter規則に従い、
 delimiterの欠落は次tokenまたはEOFを指す。
 
@@ -143,9 +144,23 @@ delimiterの欠落は次tokenまたはEOFを指す。
 
 `List(...)`と`Rational(...)`は同名tagのpropsなしnodeを構築する通常の組込み関数で、
 shadowingできる。数式を評価するものではない。`List { ... }`は通常のnode構文を使い、
+複数nodeを一つのList値として返す。if式は分岐blockの最後の式の値を返すため、分岐から
+複数nodeを返すにはListで囲む。node body内の式は`,`ではなく通常の区切りで分ける。
 `List()`は空のListを作る。`length(node)`は任意のnodeのchild数を返し、`for`とchild展開も
 tagやpropsに関係なくnodeのchildrenを対象とする。node以外は`TypeError`とする。
+nodeに`length` propがないとき`node.length`を参照すると、`length(node)`を案内する。
+`length` propが存在すれば通常どおりその値を返す。
 組込みは明示的評価とWasm hostで利用でき、静的取得はcallを実行しない。
+
+```matra
+let result = if show {
+  List {
+    h2 { "Title" };
+    p { "Excerpt" };
+    a(href="/") { "Read" }
+  }
+}
+```
 
 ### 文書nodeのパート参照
 

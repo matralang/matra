@@ -9,7 +9,7 @@ tree shared by HTML, Math, and Graphics. Output rules belong to domain packages.
 
 Public `parse(source)` returns a `MatraModule` containing statements and expressions.
 It does not directly return a renderer-ready `MatraAST` or MatraJSON.
-[Grammar v0.3](../../spec/grammar.md) defines source syntax and evaluation.
+[Grammar v0.3 for Core 0.5.0](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/grammar.md) defines source syntax and evaluation.
 
 ```ts
 import { evaluateStatic, parse, staticValueToAST } from "@matra/core"
@@ -121,7 +121,7 @@ exponent, including on Lists; `Morphion.get(obj, 0)` returns the tag.
 `obj.tag`, `obj.props`, and `obj.children` also retrieve same-named props.
 Sequences use `["List", ...elements]` or the ordinary constructor `List(...)`;
 `length(obj)`, `for`, and spread also operate on the children of any node. See the
-[grammar](../../spec/grammar.md#document-node-part-access) for details.
+[grammar for Core 0.5.0](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/grammar.md#document-node-part-access) for details.
 
 `hasDocumentMorphionPart(ast, exponent)` checks whether a part exists. Parts
 containing values such as `null` or `false` are present. Invalid nodes and
@@ -198,7 +198,7 @@ const mapped = mapDocumentMorphionNodes(
 See the [value contract](../../spec/morphion-values.md#document-node-transformation)
 for callback return values and error handling.
 
-See the [Morphion migration guide](../../spec/morphion-migration.md) for the breaking v0.x value changes.
+See the [Morphion migration guide for Core 0.5.0](https://github.com/matralang/matra/blob/20449f57e9dc778d6497d5e2f6fd9084e5c6823d/spec/morphion-migration.md) for the breaking v0.x value changes.
 
 ## Two document tree representations
 

@@ -1026,6 +1026,11 @@ impl Parser<'_> {
 
 // 文書profileの評価後にheadを検証する。nativeの配列型・内部bufferは変更しない。
 fn node_from_items(items: Vec<Value>) -> Result<Value, CompileError> {
+    if items.is_empty() {
+        return Err(CompileError::new(
+            "An empty node literal has no tag. Use List() to construct an empty List.",
+        ));
+    }
     let mut items = items.into_iter();
     let (tag, props) = match items.next() {
         Some(Value::String(tag)) if !tag.is_empty() => (tag, Vec::new()),
@@ -1178,6 +1183,12 @@ mod tests {
                 "{diagnostic}"
             );
         }
+    }
+
+    #[test]
+    fn empty_node_literal_suggests_the_list_constructor() {
+        let error = evaluate_static(&parse("[]").unwrap()).unwrap_err();
+        assert!(error.to_string().contains("Use List()"));
     }
 
     fn static_value(source: &str) -> Value {

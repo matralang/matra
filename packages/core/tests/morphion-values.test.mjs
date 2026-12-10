@@ -20,6 +20,9 @@ test("node JSON preserves addresses, empty coefficients and normalizes empty pro
   assert.deepEqual(astToMatraJSON(ast), json)
   assert.deepEqual(astToMatraJSON(matraJSONToAST([{ hr: {} }])), ["hr"])
   assert.deepEqual(astToMatraJSON(node("List", ["a", "b"])), ["List", "a", "b"])
+  assert.deepEqual(astToMatraJSON(node("p", [], { values: [1, [2]] })), [
+    { p: { values: ["List", 1, ["List", 2]] } },
+  ])
   assert.deepEqual(evaluateStatic(parse('["Rational", 1, 2]')), node("Rational", [1, 2]))
   assert.deepEqual(matraJSONToAST(["p", {}, ["List"]]), node("p", [{}, node("List")]))
 })
@@ -62,6 +65,20 @@ test("node JSON rejects invalid heads and nested invalid values without repair",
   ast.children.push(ast)
   assert.throws(() => astToMatraJSON(ast), /cycles/)
   assert.throws(() => normalizeMatra(ast), /cycles/)
+})
+
+test("legacy empty List and node .length errors suggest their replacements in TypeScript and Wasm", async () => {
+  const cases = [
+    ["[]", /empty node literal.*Use List\(\)/i],
+    ["let value = p {}\nvalue.length", /Morphion exponent not found: length.*length\(value\)/],
+  ]
+  for (const [source, diagnostic] of cases) {
+    assert.throws(() => evaluate(parse(source)), diagnostic)
+    const bundle = await buildMatraProgram(source)
+    const wasm = await instantiateMatra(Buffer.from(bundle.wasm, "base64"))
+    assert.throws(() => wasm.run(), diagnostic)
+  }
+  assert.equal(evaluate(parse("let value = p(length=3) {}\nvalue.length")), 3)
 })
 
 test("node conversion copies results and does not share input or independent values", () => {
