@@ -788,3 +788,19 @@ then reverify candidate-commit CI.
 After the fixes, all 21 Graphics tests, lint, type checks, packed applied-route verification and packed
 literate verification passed on Node.js 24. The release Graphics tarball also passed strict-peer
 installation with Core `0.5.0` and SVG rendering checks.
+
+#### Morphion document profile publication result
+
+On 2026-12-10, the user completed additional authentication in a terminal and published all seven
+packages from candidate commit `20449f57e9dc778d6497d5e2f6fd9084e5c6823d` to npm.
+Registry versions and each `latest` tag were verified; SHA-512 hashes of all seven downloaded tarballs
+match the verified integrities above. Existing `preview`, `next` and `site-preview` tags are unchanged.
+
+[npm CI](https://github.com/matralang/matra/actions/runs/48453674501),
+[portable CI](https://github.com/matralang/matra/actions/runs/48453674428), and
+[distribution CI](https://github.com/matralang/matra/actions/runs/48453674606) all passed.
+On macOS arm64 / Node.js 24.17.0, CLI `0.6.0` alone was installed from the registry into an isolated prefix.
+Verification covered dependency versions, init, basic and blog builds, and a blog build after adding the
+published preset. Basic and blog dev servers returned HTTP 200 and expected HTML; both test servers were stopped.
+Registry installation and interactive operations on physical Windows hardware remain unverified.
+No Git tag, GitHub Release, ZIP publication or website change was performed.

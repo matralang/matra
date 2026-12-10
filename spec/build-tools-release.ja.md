@@ -746,3 +746,19 @@ Graphics `0.2.3`に`^0.5.0`を追加して旧版対応を維持し、利用者�
 packed検証のpeer照合と旧配列構文の部品サンプルも更新して、候補commitのCIを再検証します。
 修正後のGraphics 21 test・lint・型チェック、packed applied-route検証、packed literate検証が
 Node.js 24で成功しました。公開用Graphics tarballもCore `0.5.0`とのstrict peer導入とSVG描画を確認しました。
+
+#### Morphion文書profileの公開結果
+
+2026-12-10、候補commit `20449f57e9dc778d6497d5e2f6fd9084e5c6823d`の7 packageを
+利用者がターミナルで追加認証してnpmへ公開しました。registryのversionと各`latest`を確認し、
+ダウンロードした7 tarballのSHA-512は上記の検証済みintegrityとすべて一致しました。
+既存の`preview`・`next`・`site-preview`は維持されています。
+
+[npm CI](https://github.com/matralang/matra/actions/runs/48453674501)、
+[portable CI](https://github.com/matralang/matra/actions/runs/48453674428)、
+[配布CI](https://github.com/matralang/matra/actions/runs/48453674606)はすべて成功しました。
+macOS arm64 / Node.js 24.17.0でregistryからCLI `0.6.0`だけを隔離prefixへ導入し、
+依存version、init、基本・ブログのbuild、公開プリセット追加後のbuildを確認しました。
+基本・ブログのdevもHTTP 200と期待するHTMLを確認し、検証用serverは停止しました。
+Windows実機でのregistry導入と対話操作は未確認です。
+Git tag・GitHub Release・ZIP公開・websiteの変更は行っていません。
