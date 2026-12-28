@@ -28,6 +28,7 @@ process.on("message", message => {
     send(result)
   }
   const memory = () => {
+    if (data.limits.rssMb === undefined) return true
     const rss = process.memoryUsage.rss()
     if (rss > data.limits.rssMb * 1024 * 1024) {
       end({

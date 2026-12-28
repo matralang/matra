@@ -153,6 +153,7 @@ test("invalid limits and adapters without Worker descriptors fail before executi
     { timeoutMs: NaN },
     { heapMb: -1 },
     { maxCallDepth: 1.5 },
+    { memoryMb: 0 },
     { typo: 1 },
     { timeoutMs: 2 ** 31 },
   ]) {
@@ -162,6 +163,19 @@ test("invalid limits and adapters without Worker descriptors fail before executi
   await assert.rejects(runMarkdownLiterate(index, { limits: {} }), /trusted/)
   const custom = { ...index, code: { ...index.code, worker: undefined } }
   await assert.rejects(run(custom), failure("UNSUPPORTED_ADAPTER"))
+})
+
+test("hard memory limits fail closed without a supported delegated cgroup", async () => {
+  const configuredRoot = process.env.MATRA_CGROUP_ROOT
+  delete process.env.MATRA_CGROUP_ROOT
+  try {
+    await assert.rejects(
+      run(await build("`1+2`"), { memoryMb: 128 }),
+      failure("UNSUPPORTED_MEMORY_LIMIT"),
+    )
+  } finally {
+    if (configuredRoot !== undefined) process.env.MATRA_CGROUP_ROOT = configuredRoot
+  }
 })
 
 test("parent heap flags cannot silently override the requested Worker budget", () => {

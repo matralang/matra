@@ -429,7 +429,9 @@ export async function runMarkdownLiterate(index, options = {}) {
       options.capabilities !== undefined)
   ) {
     const isolate =
-      options.capabilities !== undefined || options.limits?.rssMb !== undefined
+      options.capabilities !== undefined ||
+      options.limits?.rssMb !== undefined ||
+      options.limits?.memoryMb !== undefined
         ? runInProcess
         : runInWorker
     return isolate(

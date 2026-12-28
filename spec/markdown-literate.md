@@ -10,7 +10,8 @@ This implements stages 1–4 and execution budgets from stage 5 of the [work pla
 Ordinary Markdown conversion, FrontMatter execution, Matra Program and compiler source grammar,
 and the Wasm ABI remain compatible. Use trusted documents only. JavaScript VM and Pyodide are not
 OS sandboxes. The optional capability API, Node permissions and RSS monitoring profile is defined below.
-Hard OS memory limits, external expansion and package imports are outside this prototype's guarantees.
+Linux can use a configured cgroup v2 hard memory limit; other operating systems provide sampled RSS
+monitoring only. External expansion and package imports are outside this prototype's guarantees.
 Execution in the current thread has no time or call-depth limit;
 optional Worker execution budgets are defined below. Stages 5–6 remain pending. No automatic fetch or install is added.
 
@@ -119,14 +120,14 @@ reference and last known definition. Send Worker progress on evaluation demands 
 not on every recursive call.
 
 Worker-only execution remains a trusted-input facility without external capability restrictions.
-Select the separate-process profile below when the capability API and RSS monitoring are needed.
+Select the separate-process profile below when the capability API and memory monitoring are needed.
 Neither profile completes stage 5 or supports untrusted inputs.
 
 ## Capability API and process RSS monitoring
 
 `runMarkdownLiterate(index, { trusted: true, capabilities: {}, limits: { rssMb: 512 } })`
 starts a permission-controlled child process and document Worker on Node versions with network
-permissions (Node 25+). Supplying `capabilities` or `limits.rssMb` selects this path. Unsupported
+permissions (Node 25+). Supplying `capabilities`, `limits.rssMb` or `limits.memoryMb` selects this path. Unsupported
 hosts and adapters without a capability broker and Worker descriptors fail with `UNSUPPORTED_CAPABILITIES`; never fall back to Worker-only execution.
 Apply permission flags to both the child and its Worker, denying further Worker creation in document code.
 Allow reads only of distributed runtime files and dependency packages. Deny direct workspace reads/writes,
@@ -159,4 +160,10 @@ The child supervisor samples process-wide RSS every 20 ms and before returning r
 Wasm memory and runtime overhead as well as V8 heap. Temporary overshoot between samples and nonresident
 virtual memory are not bounded; this is not an OS allocation limit. On timeout, cancellation, completion
 or failure, the parent waits for child termination and aborts pending network requests.
-Hard OS memory limits, untrusted inputs and dependency release decisions remain pending.
+On Linux with cgroup v2, `limits.memoryMb` applies `memory.max` to the execution process before Node
+starts. Set `MATRA_CGROUP_ROOT` to a writable delegated cgroup directory with the memory controller
+enabled. If cgroup v2 is unavailable or cannot be configured, execution fails with
+`UNSUPPORTED_MEMORY_LIMIT`. When `memoryMb` is set without `rssMb`, sampled RSS monitoring is disabled
+so it cannot preempt the OS limit; set both to request both safeguards. This does not make execution
+safe for untrusted documents.
+Untrusted inputs and dependency release decisions remain pending.

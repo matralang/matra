@@ -4,6 +4,7 @@ import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { dirname, isAbsolute, join, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { createMemoryCgroup } from "./literate-cgroup.mjs"
 import { readExecutionLimits } from "./literate-isolation.mjs"
 
 function runtimeReads(descriptors) {
@@ -69,7 +70,17 @@ function descriptor(adapter) {
 }
 
 export async function runInProcess(index, options, makeError) {
-  const limits = { rssMb: 512, ...readExecutionLimits(options.limits) }
+  const limits = readExecutionLimits(options.limits)
+  if (limits.memoryMb !== undefined && process.platform !== "linux")
+    throw makeError(
+      "UNSUPPORTED_MEMORY_LIMIT",
+      "Hard memory limits are supported only on Linux with cgroup v2",
+    )
+  if (limits.memoryMb !== undefined && !process.env.MATRA_CGROUP_ROOT)
+    throw makeError(
+      "UNSUPPORTED_MEMORY_LIMIT",
+      "Set MATRA_CGROUP_ROOT to a writable delegated cgroup v2 directory",
+    )
   if (
     !process.allowedNodeEnvironmentFlags.has("--allow-net") ||
     typeof index.code.createHostBroker !== "function"
@@ -97,6 +108,19 @@ export async function runInProcess(index, options, makeError) {
   } catch (error) {
     throw makeError("UNSUPPORTED_CAPABILITIES", error.message)
   }
+  let memoryCgroup
+  if (limits.memoryMb !== undefined) {
+    try {
+      memoryCgroup = createMemoryCgroup(limits.memoryMb)
+    } catch (error) {
+      if (error.code === "UNSUPPORTED_MEMORY_LIMIT") throw makeError(error.code, error.message)
+      throw error
+    }
+  }
+  const processLimits = {
+    ...limits,
+    rssMb: limits.rssMb ?? (limits.memoryMb === undefined ? 512 : undefined),
+  }
   // OSが必要とする環境だけを渡し、認証情報やNode起動設定を引き継がない。
   const env = {
     NODE_OPTIONS: "",
@@ -105,20 +129,43 @@ export async function runInProcess(index, options, makeError) {
       : {}),
   }
   const started = performance.now()
-  const child = spawn(
-    process.execPath,
-    [
-      "--permission",
-      "--allow-worker",
-      ...paths.map(path => `--allow-fs-read=${path}`),
-      fileURLToPath(new URL("./literate-process.mjs", import.meta.url)),
-    ],
-    {
-      cwd: tmpdir(),
-      env,
-      stdio: ["ignore", "pipe", "pipe", "ipc"],
-    },
-  )
+  const nodeArgs = [
+    "--permission",
+    "--allow-worker",
+    ...paths.map(path => `--allow-fs-read=${path}`),
+    fileURLToPath(new URL("./literate-process.mjs", import.meta.url)),
+  ]
+  let child
+  try {
+    child = spawn(
+      memoryCgroup ? "/bin/sh" : process.execPath,
+      memoryCgroup
+        ? [
+            "-c",
+            'printf "%s\\n" "$$" > "$1" || { printf "%s\\n" "MATRA_CGROUP_JOIN_FAILED" >&2; exit 125; }; shift; exec "$@"',
+            "matra-cgroup-launcher",
+            memoryCgroup.procsPath,
+            process.execPath,
+            ...nodeArgs,
+          ]
+        : nodeArgs,
+      {
+        cwd: tmpdir(),
+        env,
+        stdio: ["ignore", "pipe", "pipe", "ipc"],
+      },
+    )
+  } catch (error) {
+    try {
+      memoryCgroup?.dispose()
+    } catch (cleanupError) {
+      throw makeError(
+        "PROCESS_FAILURE",
+        `Could not start execution process: ${error.message}; cgroup cleanup failed: ${cleanupError.message}`,
+      )
+    }
+    throw makeError("PROCESS_FAILURE", error.message)
+  }
   child.stdout.resume()
   let stderr = ""
   child.stderr.on("data", chunk => {
@@ -149,15 +196,42 @@ export async function runInProcess(index, options, makeError) {
       signal?.addEventListener("abort", abort, { once: true })
       if (signal?.aborted) abort()
       child.once("error", error => finish(makeError("PROCESS_FAILURE", error.message, progress)))
-      child.once("exit", (code, signal) =>
+      child.once("exit", (code, signal) => {
+        if (code === 125 && stderr.includes("MATRA_CGROUP_JOIN_FAILED")) {
+          finish(
+            makeError(
+              "UNSUPPORTED_MEMORY_LIMIT",
+              "The execution process could not enter its delegated cgroup",
+              progress,
+            ),
+          )
+          return
+        }
+        if (signal === "SIGKILL" && memoryCgroup) {
+          try {
+            if (memoryCgroup.wasOomKilled()) {
+              finish(
+                makeError(
+                  "LIMIT_MEMORY",
+                  `Process exceeded the ${limits.memoryMb} MiB hard memory limit`,
+                  progress,
+                ),
+              )
+              return
+            }
+          } catch (error) {
+            finish(makeError("PROCESS_FAILURE", error.message, progress))
+            return
+          }
+        }
         finish(
           makeError(
             "PROCESS_FAILURE",
             `Execution process exited without a result (${signal ?? code}): ${stderr}`,
             progress,
           ),
-        ),
-      )
+        )
+      })
       child.on("message", message => {
         if (settled) return
         if (message.type === "progress") progress = message.progress
@@ -183,7 +257,14 @@ export async function runInProcess(index, options, makeError) {
       })
       send({
         type: "start",
-        data: { source: index.source, id: index.id, document: index.document, code, math, limits },
+        data: {
+          source: index.source,
+          id: index.id,
+          document: index.document,
+          code,
+          math,
+          limits: processLimits,
+        },
       })
     })
   } finally {
@@ -192,5 +273,6 @@ export async function runInProcess(index, options, makeError) {
     cancellation.abort()
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
     await closed
+    memoryCgroup?.dispose()
   }
 }

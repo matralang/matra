@@ -14,6 +14,9 @@ import {
 
 const supported = process.allowedNodeEnvironmentFlags.has("--allow-net")
 const profile = { skip: !supported }
+const cgroupProfile = {
+  skip: !supported || process.platform !== "linux" || !process.env.MATRA_CGROUP_ROOT,
+}
 const fence = (language, source) => `\`\`\`${language}\n${source}\n\`\`\``
 const build = (source, extra = {}) =>
   buildMarkdownLiterate(source, { id: "demo", document: "capabilities.md", ...extra })
@@ -338,6 +341,19 @@ test("process RSS includes resident ArrayBuffer and Wasm allocations", profile, 
     )
   }
   assert.equal((await run(await build("`1+2`"))).markdown, "`3`")
+})
+
+test("cgroup v2 hard memory limits stop the execution process", cgroupProfile, async () => {
+  const index = await build(
+    `${fence("js", "const memory = new WebAssembly.Memory({ initial: 1 }); while (true) { const previous = memory.buffer.byteLength; memory.grow(128); new Uint8Array(memory.buffer, previous).fill(1) }")}\n\n![](matra://demo/code/javascript/1)`,
+  )
+  await assert.rejects(
+    runMarkdownLiterate(index, {
+      trusted: true,
+      limits: { memoryMb: 256, timeoutMs: 20000 },
+    }),
+    error => error.code === "LIMIT_MEMORY",
+  )
 })
 
 test("process timeout and cancellation stop pending network requests", profile, async () => {

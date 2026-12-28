@@ -9,7 +9,7 @@ export function readExecutionLimits(value = {}) {
     throw new TypeError("limits must be an object")
   }
   for (const key of Object.keys(value)) {
-    if (!Object.hasOwn(defaults, key) && key !== "rssMb")
+    if (!Object.hasOwn(defaults, key) && key !== "rssMb" && key !== "memoryMb")
       throw new TypeError(`Unknown execution limit: ${key}`)
   }
   const limits = { ...defaults, ...value }

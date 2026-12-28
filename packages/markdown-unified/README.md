@@ -176,12 +176,16 @@ Errors include `LIMIT_TIME`, `LIMIT_HEAP`, `LIMIT_RECURSION`, `CANCELLED`, `UNSU
 `LIMIT_CONFIGURATION` (a parent V8 heap flag overrides Worker limits). Worker descriptors must load
 ordinary JavaScript without relying on parent preloads or loaders. The heap budget excludes ArrayBuffer,
 Wasm and total process memory. This is a trusted-input execution budget, not a permission sandbox.
-The separate-process profile below adds brokered capabilities and sampled RSS monitoring. Hard OS
-memory limits and dependency initialization remain pending; see the bilingual contract above.
+The separate-process profile below adds brokered capabilities and sampled RSS monitoring. On Linux,
+`limits.memoryMb` additionally requests an OS-enforced cgroup v2 limit; configure
+`MATRA_CGROUP_ROOT` to a writable delegated cgroup v2 directory with the memory controller enabled.
+This option fails with `UNSUPPORTED_MEMORY_LIMIT` when that setup is unavailable and never falls back
+to sampled RSS monitoring. Other operating systems still support only the sampled `rssMb` limit.
+Dependency initialization remains pending; see the bilingual contract above.
 
 ### Brokered capabilities and process RSS
 
-On Node 25+ (network permissions required), pass `capabilities` or `limits.rssMb` to select a separate
+On Node 25+ (network permissions required), pass `capabilities`, `limits.rssMb` or `limits.memoryMb` to select a separate
 permission-controlled process. Keep `trusted: true`: Node permissions are a seat belt for trusted
 code, not protection against malicious input. Unsupported hosts fail with `UNSUPPORTED_CAPABILITIES`.
 
@@ -214,3 +218,10 @@ resident ArrayBuffer and Wasm memory. Above `rssMb` (default 512 MiB) the proces
 Sampling can overshoot and does not constrain nonresident virtual memory. This is not a hard OS allocation
 limit. All exit paths wait for process termination and cancel pending network requests. Runtime files and
 dependency packages are readable infrastructure; workspace I/O and networking use only the broker.
+
+On Linux with cgroup v2, `limits.memoryMb` applies `memory.max` to the execution process before Node
+starts. Set `MATRA_CGROUP_ROOT` to a writable delegated cgroup directory where the memory controller is
+enabled. If cgroup v2 is unavailable or cannot be configured, execution fails with
+`UNSUPPORTED_MEMORY_LIMIT`. This OS-enforced limit includes resident ArrayBuffer and Wasm allocations;
+it does not make execution safe for untrusted documents. When `memoryMb` is set without `rssMb`, sampled
+RSS monitoring is disabled so it cannot preempt the OS limit. Set both to request both safeguards.
