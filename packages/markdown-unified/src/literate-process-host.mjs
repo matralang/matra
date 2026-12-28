@@ -10,7 +10,20 @@ import { readExecutionLimits } from "./literate-isolation.mjs"
 function runtimeReads(descriptors) {
   const allowed = new Set(),
     visited = new Set()
+  const addDependencyReadRoot = path => {
+    const pnpmRoot = `${sep}node_modules${sep}.pnpm${sep}`
+    const pnpmIndex = path.indexOf(pnpmRoot)
+    if (pnpmIndex !== -1) {
+      allowed.add(path.slice(0, pnpmIndex + `${sep}node_modules`.length))
+      return
+    }
+    const nodeModules = `${sep}node_modules${sep}`
+    const nodeModulesIndex = path.indexOf(nodeModules)
+    if (nodeModulesIndex !== -1)
+      allowed.add(path.slice(0, nodeModulesIndex + `${sep}node_modules`.length))
+  }
   const visit = entry => {
+    addDependencyReadRoot(entry)
     let root = realpathSync(entry)
     if (!existsSync(join(root, "package.json"))) root = dirname(root)
     while (!existsSync(join(root, "package.json"))) {
@@ -22,9 +35,8 @@ function runtimeReads(descriptors) {
     if (visited.has(root)) return
     visited.add(root)
     const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
-    allowed.add(join(root, "package.json"))
-    if (root.includes(`${sep}node_modules${sep}`)) allowed.add(root)
-    else {
+    if (!root.includes(`${sep}node_modules${sep}`)) {
+      allowed.add(join(root, "package.json"))
       if (!Array.isArray(manifest.files))
         throw new Error("Runtime packages must declare distributed files")
       for (const path of manifest.files) {
@@ -46,7 +58,6 @@ function runtimeReads(descriptors) {
         if (Object.hasOwn(manifest.optionalDependencies ?? {}, name)) continue
         throw new Error(`Runtime dependency is missing: ${name}`)
       }
-      allowed.add(directory)
       visit(directory)
     }
   }

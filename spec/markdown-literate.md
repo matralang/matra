@@ -131,7 +131,7 @@ starts a permission-controlled child process and document Worker on Node version
 permissions (Node 25+). Supplying `capabilities`, `limits.rssMb` or `limits.memoryMb` selects this path. Unsupported
 hosts and adapters without a capability broker and Worker descriptors fail with `UNSUPPORTED_CAPABILITIES`; never fall back to Worker-only execution.
 Apply permission flags to both the child and its Worker, denying further Worker creation in document code.
-Allow reads only of distributed runtime files and dependency packages. Deny direct workspace reads/writes,
+Allow reads only of distributed runtime files and installed Node dependency trees. Deny direct workspace reads/writes,
 networking, child processes, native addons, WASI and FFI. Inherit only minimal environment variables.
 
 Host grants are `clock: true`, `random: true`, `files: { root, read: true, write: true }`, and

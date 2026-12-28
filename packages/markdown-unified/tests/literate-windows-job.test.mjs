@@ -1,31 +1,42 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 const windows = process.platform === "win32"
 const launcher = fileURLToPath(new URL("../src/literate-windows-job.ps1", import.meta.url))
-const run = (memoryMb, source) =>
-  spawnSync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-NonInteractive",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-File",
-      launcher,
-      "-MemoryBytes",
-      String(memoryMb * 1024 * 1024),
-      "-Executable",
-      process.execPath,
-      "-ArgumentsJson",
-      JSON.stringify(["-e", source]),
-    ],
-    { encoding: "utf8", timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true },
-  )
+const run = (memoryMb, source) => {
+  const directory = mkdtempSync(join(tmpdir(), "matra-job-"))
+  const script = join(directory, "program.cjs")
+  writeFileSync(script, source)
+  try {
+    return spawnSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        launcher,
+        "-MemoryBytes",
+        String(memoryMb * 1024 * 1024),
+        "-Executable",
+        process.execPath,
+        "-ArgumentsJson",
+        JSON.stringify([script]),
+      ],
+      { encoding: "utf8", timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true },
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+}
 
-test("Windows Job Object launcher runs a Node process", { skip: !windows }, () => {
+test("Windows Job Object launcher runs a Node script", { skip: !windows }, () => {
   const result = run(512, 'process.stdout.write("job-ready")')
   assert.equal(result.error, undefined, result.error?.message)
   assert.equal(result.status, 0, result.stderr)

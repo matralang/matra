@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   literate-platforms:
+    timeout-minutes: 15
     strategy:
       matrix:
         os: [macos-latest, windows-latest]

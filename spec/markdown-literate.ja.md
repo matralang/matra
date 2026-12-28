@@ -128,7 +128,7 @@ Nodeのnetwork permissionを使える環境（Node 25以降）で、権限制御
 `capabilities`または`limits.rssMb`を指定した場合にこの経路を選び、未対応環境や能力仲介・Worker記述子のないアダプターは
 `UNSUPPORTED_CAPABILITIES`で拒否する。Workerのみの既存経路へfallbackしない。
 子processとWorkerは両方にpermission flagを設定する。文書用Workerには追加のWorker生成も許さない。
-runtimeの配布ファイルと依存packageだけを読み取り可能にし、作業領域の直接読み書き、通信、
+runtimeの配布ファイルとインストール済みNode依存treeだけを読み取り可能にし、作業領域の直接読み書き、通信、
 child process、native addon、WASI、FFIは許可しない。環境変数は実行に必要な最小限だけを引き継ぐ。
 
 ホストが許可する能力は`clock: true`、`random: true`、

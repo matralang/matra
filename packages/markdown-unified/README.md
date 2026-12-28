@@ -217,7 +217,7 @@ RSS monitoring samples the whole execution process every 20 ms and before return
 resident ArrayBuffer and Wasm memory. Above `rssMb` (default 512 MiB) the process stops with `LIMIT_MEMORY`.
 Sampling can overshoot and does not constrain nonresident virtual memory. This is not a hard OS allocation
 limit. All exit paths wait for process termination and cancel pending network requests. Runtime files and
-dependency packages are readable infrastructure; workspace I/O and networking use only the broker.
+installed Node dependency trees are readable infrastructure; workspace I/O and networking use only the broker.
 
 On Linux with cgroup v2, `limits.memoryMb` applies `memory.max` before Node starts. On Windows it
 sets the Job Object private-commit limit before resuming the suspended Node process; the PowerShell
