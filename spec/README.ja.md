@@ -42,6 +42,8 @@ Matraはルート付きツリーを記述する、ドメイン非依存の記法
 - [Markdownによる多言語の文芸的プログラミング](./literate-modules.ja.md) — 名前付きfenceを
   仮想ファイルとして扱い、JavaScriptの公開値（関数・データ）とMatraを接続する。
   明示入口と`.js.part`の初版契約・実行手順、および後続の短縮形・module連携の設計案。
+- [Markdown文芸的プログラミングの作業計画](./literate-markdown-plan.ja.md) — 見出しスコープ、
+  文書内参照、遅延評価、TeX数式連携の実装順と完了条件。
 
 ## 適用範囲
 

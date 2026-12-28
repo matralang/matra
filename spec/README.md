@@ -47,6 +47,8 @@ Historical proposal (not the current specification): [Matra Program for syntax](
 - [Multilingual literate programming in Markdown](./literate-modules.md) — proposal for virtual files
   in named fences connecting JavaScript public values (functions and data) to Matra.
   Includes the initial explicit-entry/`.js.part` contract and execution procedure, with later shorthand/module proposals.
+- [Markdown literate programming work plan](./literate-markdown-plan.md) — implementation stages
+  and acceptance criteria for heading scopes, document references, lazy evaluation, and TeX integration.
 
 ## Scope
 
