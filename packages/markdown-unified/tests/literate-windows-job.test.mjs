@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 
 const windows = process.platform === "win32"
 const launcher = fileURLToPath(new URL("../src/literate-windows-job.ps1", import.meta.url))
-const run = (memoryMb, source, args = []) => {
+const run = (memoryMb, source, args = [], input) => {
   const directory = mkdtempSync(join(tmpdir(), "matra-job-"))
   const script = join(directory, "program.cjs")
   writeFileSync(script, source)
@@ -29,7 +29,13 @@ const run = (memoryMb, source, args = []) => {
         "-ArgumentsBase64",
         Buffer.from([script, ...args].join("\0")).toString("base64"),
       ],
-      { encoding: "utf8", timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true },
+      {
+        encoding: "utf8",
+        timeout: 30000,
+        maxBuffer: 1024 * 1024,
+        windowsHide: true,
+        input,
+      },
     )
   } finally {
     rmSync(directory, { recursive: true, force: true })
@@ -37,10 +43,15 @@ const run = (memoryMb, source, args = []) => {
 }
 
 test("Windows Job Object launcher runs a Node script", { skip: !windows }, () => {
-  const result = run(512, "process.stdout.write(process.argv[2])", ["job-ready"])
+  const result = run(
+    512,
+    'process.stdin.once("data", input => process.stdout.write(process.argv[2] + ":" + input))',
+    ["job-ready"],
+    "stdin-ready",
+  )
   assert.equal(result.error, undefined, result.error?.message)
   assert.equal(result.status, 0, result.stderr)
-  assert.equal(result.stdout, "job-ready")
+  assert.equal(result.stdout, "job-ready:stdin-ready")
 })
 
 test("Windows Job Object terminates a process at its committed-memory limit", {
