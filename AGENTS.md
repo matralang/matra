@@ -19,6 +19,22 @@
 - 性能上のボトルネックが計測または明確に確認できる場合は、 WebAssembly を選択肢として検討する。
 - 変更後は関連するテストと lint を実行する。
 
+## 開発中の検証負荷
+
+- 通常開発は、変更範囲のテスト・型チェック・lintと`git diff --check`を1環境で実行する。
+  文書・CI設定だけの変更では、対応するlint・設定検証を優先し、全ビルドを繰り返さない。
+- `test:literate:package`、`test:applied-routes:package`、`verify:npm-cli`、
+  `distribution:build`などの重い配布物検証は通常省略する。
+- リリース準備、利用者からの明示的な依頼、または`exports`・`files`・依存関係・`bin`・
+  compiler同梱・配布スクリプトを変更した場合は、必要な配布物検証を1環境で実行する。
+  通常の機能変更だけで配布物検証を毎回繰り返さない。
+- OS・Node.jsの全構成検証はリリース候補の確定時に行う。文法変更時の関連test・
+  bootstrap・Stage 2/3のbyte equalityの要件は維持する。
+- GitHub Actionsでは、通常のpush・pull requestはUbuntu・Node.js 24の代表構成を検証し、
+  配布ZIPは検証しない。タグpushでは全構成を検証する。手動実行では、portable runtimeと
+  npm CLIの`full_matrix`を有効にすると全構成を検証でき、bundled distributionsは
+  手動実行すると全ターゲットを検証する。
+
 ## npm 公開
 
 - 公開時に追加認証を求められた場合は、利用者にターミナルでの操作を依頼する。認証情報をチャットで受け取らない。

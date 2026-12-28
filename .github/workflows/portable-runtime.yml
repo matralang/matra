@@ -4,17 +4,25 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Verify every supported OS and Node.js version (release preparation)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ (startsWith(github.ref, 'refs/tags/') || inputs.full_matrix) && 'full' || 'development' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.full_matrix }}
 
 jobs:
   portable:
     strategy:
       fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
-        node: [22, 24]
+      # 通常開発は代表環境だけを使い、タグ・明示指定時に全構成を検証する。
+      matrix: ${{ fromJSON((startsWith(github.ref, 'refs/tags/') || inputs.full_matrix) && '{"os":["windows-latest","macos-latest","ubuntu-latest"],"node":[22,24]}' || '{"os":["ubuntu-latest"],"node":[24]}') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -31,8 +39,10 @@ jobs:
       - name: Verify applied-route packages
         run: pnpm run test:applied-routes
       - name: Verify packed applied-route distributions
+        if: startsWith(github.ref, 'refs/tags/') || inputs.full_matrix
         run: pnpm run test:applied-routes:package
       - name: Verify packed literate distribution
+        if: startsWith(github.ref, 'refs/tags/') || inputs.full_matrix
         run: pnpm test:literate:package
       - name: Verify host contracts and self-hosted sample
         run: pnpm test:portable

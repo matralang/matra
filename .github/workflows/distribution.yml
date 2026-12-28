@@ -1,8 +1,9 @@
 name: Verify bundled distributions
 
 on:
+  # native ZIPの全対象検証はタグか手動実行だけで行う。
   push:
-  pull_request:
+    tags: ["**"]
   workflow_dispatch:
     inputs:
       create_draft:
