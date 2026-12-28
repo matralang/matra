@@ -44,6 +44,12 @@
 
 - Markdown 文書を追加・更新する場合は、プロジェクトの Markdownlint 設定に準拠する。
 
+## GitHub Issues
+
+- 実装・不具合修正などの開発作業では、変更に着手する前に[Matra Issue スキル](.github/skills/matra-issues/SKILL.md)で既存Issueを確認する。
+- Issueの読み書き先は`matralang/matra`に限定し、他プロジェクト固有のProjectやIssue運用手順を適用しない。
+- Issueの新規作成やクローズは、ユーザーが依頼または確認した場合に限る。
+
 ## Matra Programの文法変更
 
 文法変更では、実装を先に変更せず、まず仕様・互換性・検証範囲を明確にする。
