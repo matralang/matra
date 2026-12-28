@@ -29,7 +29,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 26
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.97.1 --profile minimal
       - run: pnpm install --frozen-lockfile
+      - name: Build core runtime artifacts
+        run: pnpm --filter @matra/core run build
       - run: pnpm --filter @matra/markdown-unified run test
   npm-cli:
     strategy:
