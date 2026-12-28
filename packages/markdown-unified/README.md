@@ -118,3 +118,39 @@ plugins and reports the original filename and line. External URLs are not fetche
 safety. Embeds can load third-party content; choose a trusted origin, an appropriate sandbox and
 content-security policy for the site. Legacy cards, embeds, ads and analytics remain site-specific.
 See the [site contract](../../spec/site-generation.md) / [日本語](../../spec/site-generation.ja.md).
+
+## Experimental literate Markdown
+
+The Node.js subpath `@matra/markdown-unified/experimental/literate` implements the first prototype
+milestone in the [work plan](../../spec/literate-markdown-plan.md). Install `@matra/core` alongside
+this package for execution. Use trusted documents only: this prototype does not enforce capability,
+time, memory or recursion limits. Ordinary Markdown conversion remains inert.
+
+```js
+import { readFile } from "node:fs/promises"
+import {
+  buildMarkdownLiterate,
+  runMarkdownLiterate,
+} from "@matra/markdown-unified/experimental/literate"
+
+const source = await readFile("addition.md", "utf8")
+const index = await buildMarkdownLiterate(source, { id: "demo", document: "addition.md" })
+const result = await runMarkdownLiterate(index, { trusted: true })
+console.log(result.markdown)
+console.log(result.stats) // { blocks: 1, bindings: 2, calls: 1 }
+```
+
+Try [addition.md](./examples/addition.md). `buildMarkdownLiterate` (also exported as
+`indexMarkdownLiterate`) indexes the Markdown AST and validates unused executable fences without
+initializing them. `resolveMarkdownReference(index, uri)` resolves names or block positions without
+execution. `runMarkdownLiterate` returns a new Markdown string and per-run counters. The index is an
+in-memory object containing Maps, parsed code and adapters, not a portable JSON bundle. Do not run
+its generated Markdown a second time as source; it is intended for display through a Markdown renderer.
+Definitions are removed from displayed output; source fences and ordinary links/images remain intact.
+
+For [golden-ratio.md](./examples/golden-ratio.md), also install `@matra/math-compute-engine`, then
+pass `math: createMarkdownMathAdapter()` from that package to the build options. The adapter preserves
+exact expressions and serializes expanded values to TeX. The [English contract](../../spec/markdown-literate.md)
+and [日本語の契約](../../spec/markdown-literate.ja.md) describe supported syntax, scoping, URI rules,
+structured diagnostics, compatibility, and pending stages 5–6. `MarkdownLiterateError.diagnostics`
+contains the original document, position and related definition locations.

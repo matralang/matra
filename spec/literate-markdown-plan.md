@@ -2,7 +2,8 @@
 
 [English](./literate-markdown-plan.md) | [日本語](./literate-markdown-plan.ja.md)
 
-Status: Design proposal. This plan describes neither an implemented feature nor a formal specification. [Specification index](./README.md)
+Status: A trusted-input prototype of stages 1–4 is implemented; see the [prototype contract](./markdown-literate.md).
+Stages 5–6 (capability/resource enforcement, external dependencies and release decisions) remain pending. [Specification index](./README.md)
 
 ## Goals and compatibility
 
@@ -149,6 +150,10 @@ prevent access through standard APIs. Limit the prototype to trusted inputs. Do 
 execution in environments that cannot enforce the restrictions.
 
 ## Open questions before specification
+
+The [prototype contract](./markdown-literate.md) settles initial rules for IDs, entry points, headings,
+URIs, binding right-hand sides and supported languages. External expansion, dependency management
+and enforceable runtime restrictions remain open.
 
 1. How are document IDs and entry points supplied? When does the title heading appear in a path?
    What shorthand should references within the same document use?

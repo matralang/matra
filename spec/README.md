@@ -49,6 +49,7 @@ Historical proposal (not the current specification): [Matra Program for syntax](
   Includes the initial explicit-entry/`.js.part` contract and execution procedure, with later shorthand/module proposals.
 - [Markdown literate programming work plan](./literate-markdown-plan.md) — implementation stages
   and acceptance criteria for heading scopes, document references, lazy evaluation, and TeX integration.
+- [Markdown literate programming prototype](./markdown-literate.md) — opt-in heading index, lazy evaluation, Python/JavaScript/Matra and exact TeX integration for trusted inputs.
 
 ## Scope
 

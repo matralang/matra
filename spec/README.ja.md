@@ -44,6 +44,7 @@ Matraはルート付きツリーを記述する、ドメイン非依存の記法
   明示入口と`.js.part`の初版契約・実行手順、および後続の短縮形・module連携の設計案。
 - [Markdown文芸的プログラミングの作業計画](./literate-markdown-plan.ja.md) — 見出しスコープ、
   文書内参照、遅延評価、TeX数式連携の実装順と完了条件。
+- [Markdown文芸的プログラミング試作](./markdown-literate.ja.md) — 明示APIによる見出し索引、遅延評価、Python・JavaScript・Matraと厳密なTeX連携。信頼済み入力に限定。
 
 ## 適用範囲
 

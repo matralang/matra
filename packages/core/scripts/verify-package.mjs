@@ -17,6 +17,9 @@ const html = fileURLToPath(new URL("../../html/", import.meta.url))
 const cliPackage = fileURLToPath(new URL("../../cli/", import.meta.url))
 const siteGeneration = fileURLToPath(new URL("../../site-generation/", import.meta.url))
 const styles = fileURLToPath(new URL("../../styles/", import.meta.url))
+const markdownUnified = fileURLToPath(new URL("../../markdown-unified/", import.meta.url))
+const math = fileURLToPath(new URL("../../math/", import.meta.url))
+const mathComputeEngine = fileURLToPath(new URL("../../math-compute-engine/", import.meta.url))
 const invoke = (cwd, ...args) =>
   execFileSync(managerCommand, [...managerArgs, ...args], {
     cwd,
@@ -31,6 +34,9 @@ try {
   invoke(cliPackage, "pack", "--out", join(root, "cli.tgz"))
   invoke(siteGeneration, "pack", "--out", join(root, "site-generation.tgz"))
   invoke(styles, "pack", "--out", join(root, "styles.tgz"))
+  invoke(markdownUnified, "pack", "--out", join(root, "markdown-unified.tgz"))
+  invoke(math, "pack", "--out", join(root, "math.tgz"))
+  invoke(mathComputeEngine, "pack", "--out", join(root, "math-compute-engine.tgz"))
   await writeFile(join(root, "package.json"), '{"private":true,"type":"module"}\n')
   await writeFile(
     join(root, "pnpm-workspace.yaml"),
@@ -39,7 +45,10 @@ try {
       "  '@matra/command': file:./command.tgz\n" +
       "  '@matra/html': file:./html.tgz\n" +
       "  '@matra/site-generation': file:./site-generation.tgz\n" +
-      "  '@matra/styles': file:./styles.tgz\n",
+      "  '@matra/styles': file:./styles.tgz\n" +
+      "  '@matra/markdown-unified': file:./markdown-unified.tgz\n" +
+      "  '@matra/math': file:./math.tgz\n" +
+      "  '@matra/math-compute-engine': file:./math-compute-engine.tgz\n",
   )
   invoke(
     root,
@@ -51,6 +60,9 @@ try {
     "./cli.tgz",
     "./site-generation.tgz",
     "./styles.tgz",
+    "./markdown-unified.tgz",
+    "./math.tgz",
+    "./math-compute-engine.tgz",
   )
   const corePackage = JSON.parse(await readFile(join(core, "package.json"), "utf8"))
   const htmlPackage = JSON.parse(await readFile(join(html, "package.json"), "utf8"))
@@ -75,6 +87,14 @@ try {
     "utf8",
   )
   await writeFile(join(root, "web-page.md"), markdown)
+  const addition = await readFile(
+    new URL("../../markdown-unified/examples/addition.md", import.meta.url),
+    "utf8",
+  )
+  const goldenRatio = await readFile(
+    new URL("../../markdown-unified/examples/golden-ratio.md", import.meta.url),
+    "utf8",
+  )
   const script = `
 import assert from "node:assert/strict"
 import { mkdir, readFile, realpath, symlink } from "node:fs/promises"
@@ -95,6 +115,18 @@ import {
   LiterateError,
 } from "@matra/core/experimental/literate"
 import { toHTML } from "@matra/html"
+import { buildMarkdownLiterate, runMarkdownLiterate } from "@matra/markdown-unified/experimental/literate"
+import { createMarkdownMathAdapter } from "@matra/math-compute-engine"
+const markdownIndex = await buildMarkdownLiterate(${JSON.stringify(addition)}, { id: "demo" })
+const markdownResult = await runMarkdownLiterate(markdownIndex, { trusted: true })
+assert.equal(markdownResult.stats.calls, 1)
+assert.equal(markdownResult.stats.blocks, 1)
+assert.equal(markdownResult.markdown.split(String.fromCharCode(96) + "8" + String.fromCharCode(96)).length - 1, 2)
+const mathIndex = await buildMarkdownLiterate(${JSON.stringify(goldenRatio)}, { id: "demo", math: createMarkdownMathAdapter() })
+const mathResult = await runMarkdownLiterate(mathIndex, { trusted: true })
+assert.ok(mathResult.markdown.includes(String.fromCharCode(92) + "sqrt{5}"))
+assert.ok(!mathResult.markdown.includes("1.618"))
+
 import { generateSite } from "@matra/site-generation"
 assert.deepEqual(
   staticValueToBrowserAST(evaluate(parse('article { h1 { "Browser entry" } }'))),

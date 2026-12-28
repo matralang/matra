@@ -139,3 +139,6 @@ export async function buildMatraProgram(
 ): Promise<LiterateBundle> {
   return buildProgram(source, options)
 }
+
+// Markdown ASTの索引化はオプションのMarkdown packageが担当する。
+export { createMarkdownCodeAdapter } from "./literate/markdown-code.mjs"

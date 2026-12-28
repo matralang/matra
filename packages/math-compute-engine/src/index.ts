@@ -126,3 +126,5 @@ function exactScalarNumber(value: unknown): number | undefined {
   }
   return undefined
 }
+
+export { createMarkdownMathAdapter } from "./markdown-literate.js"

@@ -809,3 +809,110 @@ function wrapPythonFunction(functionValue, pyodide, callHelper) {
     }
   }
 }
+
+// Markdown試作では、構文検証とブロック初期化を分離する。
+const markdownHelpers = `
+def _matra_markdown_analyze(source):
+    tree = ast.parse(source)
+    compile(tree, "<markdown-fence>", "exec")
+    names = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom, ast.AsyncFunctionDef, ast.Await, ast.AsyncFor, ast.AsyncWith)):
+            raise SyntaxError("Imports and async are unsupported in Markdown fences", ("<fence>", node.lineno, node.col_offset + 1, ""))
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            names.append(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(not isinstance(target, ast.Name) for target in targets):
+                raise SyntaxError("Top-level destructuring is unsupported")
+            names.extend(target.id for target in targets)
+    return json.dumps({"names": names, "hasValue": bool(tree.body and isinstance(tree.body[-1], ast.Expr))})
+
+def _matra_markdown_info(source):
+    try:
+        return _matra_markdown_analyze(source)
+    except SyntaxError as error:
+        return json.dumps({"error": str(error), "line": error.lineno or 1, "column": (error.offset or 1) - 1})
+
+class _MatraMarkdownScope(dict):
+    def __init__(self, resolve, names):
+        super().__init__()
+        self.resolve = resolve
+        self.names = names
+    def __missing__(self, key):
+        if key in self.names:
+            return self.resolve(key)
+        raise KeyError(key)
+
+def _matra_markdown_run(source, resolve, names):
+    tree = ast.parse(source)
+    last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+    scope = _MatraMarkdownScope(resolve, names)
+    exec(compile(tree, "<markdown-fence>", "exec"), scope)
+    result = eval(compile(ast.Expression(last.value), "<markdown-fence>", "eval"), scope) if last else None
+    return scope, result
+`
+
+export async function analyzeMarkdownPython(source) {
+  parserRuntime ??= createRuntime().catch(error => {
+    parserRuntime = undefined
+    throw error
+  })
+  const runtime = await parserRuntime
+  runtime.runPython(markdownHelpers)
+  const analyze = runtime.globals.get("_matra_markdown_info")
+  try {
+    const info = JSON.parse(analyze(source))
+    if (info.error) {
+      const error = new SyntaxError(info.error)
+      error.loc = { line: info.line, column: info.column }
+      throw error
+    }
+    return info
+  } finally {
+    analyze.destroy()
+  }
+}
+
+export async function createMarkdownPythonSession() {
+  const runtime = await createRuntime()
+  runtime.runPython(markdownHelpers)
+  const run = runtime.globals.get("_matra_markdown_run")
+  const proxies = [run]
+  const convert = value => {
+    if (typeof value === "function") {
+      proxies.push(value)
+      return (...args) => {
+        const result = value(...args)
+        return convert(result)
+      }
+    }
+    if (value && typeof value.toJs === "function") {
+      try {
+        return value.toJs({ dict_converter: Object.fromEntries, create_pyproxies: false })
+      } finally {
+        value.destroy()
+      }
+    }
+    return value
+  }
+  return {
+    evaluate(plan, resolve) {
+      const names = runtime.toPy(resolve.names)
+      let pair
+      try {
+        pair = run(plan.source, resolve, names)
+      } finally {
+        names.destroy()
+      }
+      const scope = pair.get(0)
+      proxies.push(pair, scope)
+      const exports = Object.fromEntries(plan.names.map(name => [name, convert(scope.get(name))]))
+      return { exports, value: plan.hasValue ? convert(pair.get(1)) : undefined }
+    },
+    close() {
+      for (const proxy of proxies.reverse()) proxy.destroy()
+    },
+  }
+}

@@ -70,7 +70,10 @@ export class EvaluationRequiredError extends Error {
 
 class Scope {
   private readonly bindings = new Map<string, RuntimeValue>()
-  constructor(private readonly parent?: Scope) {}
+  constructor(
+    private readonly parent?: Scope,
+    private readonly resolveExternal?: (name: string) => RuntimeValue,
+  ) {}
   declare(name: string, value: RuntimeValue): void {
     if (this.bindings.has(name)) throw new SyntaxError(`Duplicate binding: ${name}`)
     this.bindings.set(name, value)
@@ -78,6 +81,7 @@ class Scope {
   get(name: string): RuntimeValue {
     if (this.bindings.has(name)) return this.bindings.get(name)
     if (this.parent) return this.parent.get(name)
+    if (this.resolveExternal) return this.resolveExternal(name)
     throw new ReferenceError(`Unknown name: ${name}`)
   }
   assign(name: string, value: RuntimeValue): void {
@@ -109,8 +113,16 @@ export function evaluate(module: MatraModule): StaticValue | undefined {
   return new Evaluator(false).run(module.statements, builtinScope())
 }
 
-function builtinScope(): Scope {
-  const builtins = new Scope()
+/** Markdownホスト用。外部束縛は参照された時点で解決する。 */
+export function evaluateWithBindings(
+  module: MatraModule,
+  resolve: (name: string) => unknown,
+): unknown {
+  return new Evaluator(false).run(module.statements, builtinScope(resolve))
+}
+
+function builtinScope(resolve?: (name: string) => unknown): Scope {
+  const builtins = new Scope(undefined, resolve)
   for (const [name, value] of Object.entries(documentBuiltins)) builtins.declare(name, value)
   return new Scope(builtins)
 }

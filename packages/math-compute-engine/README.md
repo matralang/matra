@@ -115,3 +115,14 @@ elements, symbol mappings, and rejected inputs are described in the
 support are not implemented. This feature changes neither existing APIs nor
 Matra Program/compiler source grammar. Replacing an existing API would require
 separately documenting its impact and migration as a v0.x breaking change.
+
+## Heading-scoped Markdown prototype
+
+Pass `createMarkdownMathAdapter()` to
+`buildMarkdownLiterate(source, { id: "demo", math: createMarkdownMathAdapter() })` from
+`@matra/markdown-unified/experimental/literate`. This separate opt-in API supports heading scopes,
+multiple `aligned` definitions, acyclic references between definitions, positional references to
+anonymous math, and exact TeX output. Cycles and conditionals produce build diagnostics.
+Use trusted inputs only; capability and resource limits are not enforced.
+See the [prototype contract](../../spec/markdown-literate.md) and
+[golden ratio example](../markdown-unified/examples/golden-ratio.md).

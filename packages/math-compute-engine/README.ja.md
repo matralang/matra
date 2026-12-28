@@ -94,3 +94,12 @@ Content MathML MVPは対応するMathML 3式木の入出力、Strict形式への
 に記載しています。CD定義の検証とMathML 4対応は未実装です。この機能は既存APIや
 Matra Program／compiler sourceの文法を変更しません。既存APIを置換する場合は、v0.xの
 破壊的変更として影響範囲とmigrationを別途明記します。
+
+## 見出しスコープ付きMarkdown試作
+
+`createMarkdownMathAdapter()`は、`@matra/markdown-unified/experimental/literate`の
+`buildMarkdownLiterate(source, { id: "demo", math: createMarkdownMathAdapter() })`へ渡すアダプターです。
+従来のFrontMatter方式とは別の明示APIで、数式の見出しスコープ、`aligned`の複数定義、
+非循環な定義間参照、無名数式の番号参照、厳密なTeX出力を扱います。
+数式の循環・条件分岐はbuild時に診断します。信頼済み入力専用であり、能力や資源の制限は保証しません。
+[試作の契約](../../spec/markdown-literate.ja.md)と[黄金比例](../markdown-unified/examples/golden-ratio.md)を参照してください。
