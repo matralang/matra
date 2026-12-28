@@ -21,6 +21,7 @@ jobs:
   literate-platforms:
     timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -35,6 +36,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build core runtime artifacts
         run: pnpm --filter @matra/core run build
+      - name: Build HTML runtime artifacts
+        run: pnpm --filter @matra/html run build
       - run: pnpm --filter @matra/markdown-unified run test
   npm-cli:
     strategy:

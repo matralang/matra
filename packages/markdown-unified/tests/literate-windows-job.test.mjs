@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 
 const windows = process.platform === "win32"
 const launcher = fileURLToPath(new URL("../src/literate-windows-job.ps1", import.meta.url))
-const run = (memoryMb, source) => {
+const run = (memoryMb, source, args = []) => {
   const directory = mkdtempSync(join(tmpdir(), "matra-job-"))
   const script = join(directory, "program.cjs")
   writeFileSync(script, source)
@@ -26,8 +26,8 @@ const run = (memoryMb, source) => {
         String(memoryMb * 1024 * 1024),
         "-Executable",
         process.execPath,
-        "-ArgumentsJson",
-        JSON.stringify([script]),
+        "-ArgumentsBase64",
+        Buffer.from(JSON.stringify([script, ...args])).toString("base64"),
       ],
       { encoding: "utf8", timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true },
     )
@@ -37,7 +37,7 @@ const run = (memoryMb, source) => {
 }
 
 test("Windows Job Object launcher runs a Node script", { skip: !windows }, () => {
-  const result = run(512, 'process.stdout.write("job-ready")')
+  const result = run(512, "process.stdout.write(process.argv[2])", ["job-ready"])
   assert.equal(result.error, undefined, result.error?.message)
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.stdout, "job-ready")

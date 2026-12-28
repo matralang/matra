@@ -1,7 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][UInt64]$MemoryBytes,
   [Parameter(Mandatory = $true)][string]$Executable,
-  [Parameter(Mandatory = $true)][string]$ArgumentsJson
+  [Parameter(Mandatory = $true)][string]$ArgumentsBase64
 )
 
 $ErrorActionPreference = "Stop"
@@ -360,6 +360,7 @@ public static class MatraWindowsJob
 
 try {
   Add-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop | Out-Null
+  $ArgumentsJson = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($ArgumentsBase64))
   $arguments = @($ArgumentsJson | ConvertFrom-Json)
   $exitCode = [MatraWindowsJob]::Run($Executable, [string[]]$arguments, $MemoryBytes)
   exit $exitCode

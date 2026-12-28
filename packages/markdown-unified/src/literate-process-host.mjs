@@ -185,8 +185,8 @@ export async function runInProcess(index, options, makeError) {
             String(limits.memoryMb * 1024 * 1024),
             "-Executable",
             process.execPath,
-            "-ArgumentsJson",
-            JSON.stringify(nodeArgs),
+            "-ArgumentsBase64",
+            Buffer.from(JSON.stringify(nodeArgs)).toString("base64"),
           ]
         : memoryCgroup
           ? [
