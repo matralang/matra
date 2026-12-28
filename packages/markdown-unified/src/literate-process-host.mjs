@@ -225,10 +225,14 @@ export async function runInProcess(index, options, makeError) {
   let timer,
     abort,
     progress,
+    phase = windowsMemoryLimit ? "waiting-for-ready" : undefined,
     settled = false
   const send = message => {
     if (settled) return
     if (windowsMemoryLimit) {
+      if (message.type === "start") phase = "start-sent"
+      else if (message.type === "capabilityResult") phase = "capability-result-sent"
+      else if (message.type === "stop") phase = "stop-sent"
       if (!child.stdin.destroyed && child.stdin.writable)
         child.stdin.write(`${JSON.stringify(message)}\n`)
     } else if (child.connected) child.send(message, () => {})
@@ -254,7 +258,13 @@ export async function runInProcess(index, options, makeError) {
       }
       timer = setTimeout(
         () =>
-          finish(makeError("LIMIT_TIME", `Execution exceeded ${limits.timeoutMs} ms`, progress)),
+          finish(
+            makeError(
+              "LIMIT_TIME",
+              `Execution exceeded ${limits.timeoutMs} ms${phase ? ` (${phase})` : ""}`,
+              progress,
+            ),
+          ),
         Math.max(0, limits.timeoutMs - (performance.now() - started)),
       )
       abort = () => finish(makeError("CANCELLED", "Execution was cancelled", progress))
@@ -334,9 +344,14 @@ export async function runInProcess(index, options, makeError) {
       })
       const handleMessage = message => {
         if (settled) return
-        if (message.type === "ready") send(startMessage)
-        else if (message.type === "progress") progress = message.progress
-        else if (message.type === "capability") {
+        if (message.type === "ready") {
+          phase = "ready"
+          send(startMessage)
+        } else if (message.type === "progress") {
+          phase = "progress"
+          progress = message.progress
+        } else if (message.type === "capability") {
+          phase = "waiting-for-capability"
           void broker.call(message.method, message.args).then(
             value => send({ type: "capabilityResult", id: message.id, record: { value } }),
             error =>
