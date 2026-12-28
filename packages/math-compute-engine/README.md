@@ -123,6 +123,6 @@ Pass `createMarkdownMathAdapter()` to
 `@matra/markdown-unified/experimental/literate`. This separate opt-in API supports heading scopes,
 multiple `aligned` definitions, acyclic references between definitions, positional references to
 anonymous math, and exact TeX output. Cycles and conditionals produce build diagnostics.
-Use trusted inputs only; capability and resource limits are not enforced.
+Use trusted inputs only; capability and total memory limits are not enforced. The Markdown host's optional Worker budgets also support this adapter.
 See the [prototype contract](../../spec/markdown-literate.md) and
 [golden ratio example](../markdown-unified/examples/golden-ratio.md).

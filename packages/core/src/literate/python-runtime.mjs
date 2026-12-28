@@ -845,6 +845,20 @@ class _MatraMarkdownScope(dict):
             return self.resolve(key)
         raise KeyError(key)
 
+def _matra_markdown_start_profile(enter, leave):
+    previous = sys.getprofile()
+    def profile(frame, event, argument):
+        if frame.f_code.co_filename == "<markdown-fence>" and frame.f_code.co_name != "<module>":
+            if event == "call":
+                enter()
+            elif event == "return":
+                leave()
+    sys.setprofile(profile)
+    return previous
+
+def _matra_markdown_stop_profile(previous):
+    sys.setprofile(previous)
+
 def _matra_markdown_run(source, resolve, names):
     tree = ast.parse(source)
     last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
@@ -875,16 +889,30 @@ export async function analyzeMarkdownPython(source) {
   }
 }
 
-export async function createMarkdownPythonSession() {
+export async function createMarkdownPythonSession(hooks) {
   const runtime = await createRuntime()
   runtime.runPython(markdownHelpers)
   const run = runtime.globals.get("_matra_markdown_run")
-  const proxies = [run]
+  const startProfile = hooks ? runtime.globals.get("_matra_markdown_start_profile") : undefined
+  const stopProfile = hooks ? runtime.globals.get("_matra_markdown_stop_profile") : undefined
+  const proxies = [run, ...(hooks ? [startProfile, stopProfile] : [])]
+  const guarded = action => {
+    if (!hooks) return action()
+    const depth = hooks.checkpoint()
+    const previous = startProfile(hooks.enter, hooks.leave)
+    try {
+      return action()
+    } finally {
+      stopProfile(previous)
+      previous?.destroy?.()
+      hooks.restore(depth)
+    }
+  }
   const convert = value => {
     if (typeof value === "function") {
       proxies.push(value)
       return (...args) => {
-        const result = value(...args)
+        const result = guarded(() => value(...args))
         return convert(result)
       }
     }
@@ -902,7 +930,7 @@ export async function createMarkdownPythonSession() {
       const names = runtime.toPy(resolve.names)
       let pair
       try {
-        pair = run(plan.source, resolve, names)
+        pair = guarded(() => run(plan.source, resolve, names))
       } finally {
         names.destroy()
       }

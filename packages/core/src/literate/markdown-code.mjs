@@ -34,8 +34,82 @@ function parseMatra(source) {
   }
 }
 
+function visitJavaScript(node, visitor) {
+  if (!node || typeof node !== "object") return
+  if (typeof node.type === "string") visitor(node)
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value))
+      value.forEach(child => {
+        visitJavaScript(child, visitor)
+      })
+    else if (value && typeof value === "object") visitJavaScript(value, visitor)
+  }
+}
+
+function scriptFor(source, names) {
+  const syntax = parseJavaScript(source, { ecmaVersion: "latest", sourceType: "script" })
+  const last = syntax.body.at(-1)
+  const hasValue = last?.type === "ExpressionStatement"
+  const prefix = hasValue ? source.slice(0, last.start) : source
+  const value = hasValue ? source.slice(last.expression.start, last.expression.end) : "undefined"
+  return new Script(
+    `(function() {\n${prefix}\nreturn {exports: {${names.join(",")}}, value: (${value})}\n})()`,
+  )
+}
+
+function guardedScript(plan, bindings) {
+  const identifiers = new Set(bindings)
+  const tokens = []
+  const syntax = parseJavaScript(plan.source, {
+    ecmaVersion: "latest",
+    sourceType: "script",
+    onToken: tokens,
+  })
+  visitJavaScript(syntax, node => {
+    if (node.type === "Identifier") identifiers.add(node.name)
+  })
+  const fresh = initial => {
+    let name = initial
+    while (identifiers.has(name)) name += "_"
+    identifiers.add(name)
+    return name
+  }
+  const enter = fresh("__matra_enter"),
+    leave = fresh("__matra_leave")
+  const edits = []
+  visitJavaScript(syntax, node => {
+    if (
+      !["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(node.type)
+    )
+      return
+    if (node.body.type === "BlockStatement") {
+      let start = node.body.start + 1
+      for (const statement of node.body.body) {
+        if (!statement.directive) break
+        start = statement.end
+      }
+      edits.push({ offset: start, text: `\n${enter}();try{\n` })
+      edits.push({ offset: node.body.end - 1, text: `\n}finally{${leave}()}\n` })
+    } else {
+      const arrow = tokens
+        .filter(
+          token =>
+            token.type.label === "=>" && token.start >= node.start && token.end <= node.body.start,
+        )
+        .at(-1)
+      edits.push({ offset: arrow.end, text: `{${enter}();try{return (\n` })
+      edits.push({ offset: node.end, text: `\n)}finally{${leave}()}}` })
+    }
+  })
+  let source = plan.source
+  for (const edit of edits.sort((a, b) => b.offset - a.offset))
+    source = source.slice(0, edit.offset) + edit.text + source.slice(edit.offset)
+  return { script: scriptFor(source, plan.names), enter, leave }
+}
+
 export function createMarkdownCodeAdapter() {
   return {
+    worker: { module: import.meta.url, factory: "createMarkdownCodeAdapter" },
     parseExpression(source) {
       const module = parseMatra(source)
       if (module.statements.length !== 1 || module.statements[0].kind !== "expression") {
@@ -74,22 +148,15 @@ export function createMarkdownCodeAdapter() {
       }
       const last = syntax.body.at(-1)
       const hasValue = last?.type === "ExpressionStatement"
-      const prefix = hasValue ? source.slice(0, last.start) : source
-      const value = hasValue
-        ? source.slice(last.expression.start, last.expression.end)
-        : "undefined"
-      const script = new Script(
-        `(function() {\n${prefix}\nreturn {exports: {${names.join(",")}}, value: (${value})}\n})()`,
-      )
-      return { names, hasValue, script, language }
+      return { names, hasValue, script: scriptFor(source, names), source, language }
     },
-    async createSession(plans) {
+    async createSession(plans, hooks = undefined) {
       const python = plans.some(plan => plan.language === "python")
-        ? await createMarkdownPythonSession()
+        ? await createMarkdownPythonSession(hooks)
         : undefined
       return {
         expression(module, resolve) {
-          return evaluateWithBindings(module, resolve)
+          return evaluateWithBindings(module, resolve, hooks)
         },
         evaluate(plan, resolve) {
           if (plan.language === "python") return python.evaluate(plan, resolve)
@@ -99,7 +166,14 @@ export function createMarkdownCodeAdapter() {
             for (const name of resolve.names) {
               Object.defineProperty(globals, name, { get: () => resolve(name), configurable: true })
             }
-            return plan.script.runInContext(createContext(globals))
+            let script = plan.script
+            if (hooks) {
+              const guarded = guardedScript(plan, resolve.names)
+              Object.defineProperty(globals, guarded.enter, { value: hooks.enter })
+              Object.defineProperty(globals, guarded.leave, { value: hooks.leave })
+              script = guarded.script
+            }
+            return script.runInContext(createContext(globals))
           }
           const statements = [...plan.module.statements]
           let value = { kind: "literal", value: null }
@@ -131,6 +205,7 @@ export function createMarkdownCodeAdapter() {
               ],
             },
             resolve,
+            hooks,
           )
           if (!plan.hasValue) result.value = undefined
           return result

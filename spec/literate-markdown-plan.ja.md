@@ -3,7 +3,8 @@
 [English](./literate-markdown-plan.md) | [日本語](./literate-markdown-plan.ja.md)
 
 状態：段階1〜4の信頼済み入力向け試作を実装。[試作の契約](./markdown-literate.ja.md)を参照。
-段階5・6（能力・資源制限、外部依存と公開判断）は未完了。[仕様索引](./README.ja.md)
+段階5では信頼済み入力のWorker実行・時間・heap・再帰深度上限・中止を実装。
+能力の強制と総メモリ制限、段階6の外部依存と公開判断は未完了。[仕様索引](./README.ja.md)
 
 ## 目的と互換性
 
@@ -149,6 +150,7 @@ $$
 ## 検証の入口
 
 - [Markdown変換](../packages/markdown-unified/src/index.mjs)：`pnpm --filter @matra/markdown-unified run test`
+- [実行上限](../packages/markdown-unified/tests/literate-limits.test.mjs)：`node --test packages/markdown-unified/tests/literate-limits.test.mjs`
 - [数式アダプター](../packages/math-compute-engine/)：`pnpm --filter @matra/math-compute-engine run test`
 - [文芸的プログラミングの実行系](../packages/core/src/literate/)：`node --test crates/matra-seed/tests/literate-runtime.test.mjs`
 - 統合時は`pnpm run typecheck`、`pnpm run lint`、`git diff --check`を実行し、公開パッケージに影響する場合は

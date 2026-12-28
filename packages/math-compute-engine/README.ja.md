@@ -101,5 +101,5 @@ Matra Program／compiler sourceの文法を変更しません。既存APIを置�
 `buildMarkdownLiterate(source, { id: "demo", math: createMarkdownMathAdapter() })`へ渡すアダプターです。
 従来のFrontMatter方式とは別の明示APIで、数式の見出しスコープ、`aligned`の複数定義、
 非循環な定義間参照、無名数式の番号参照、厳密なTeX出力を扱います。
-数式の循環・条件分岐はbuild時に診断します。信頼済み入力専用であり、能力や資源の制限は保証しません。
+数式の循環・条件分岐はbuild時に診断します。信頼済み入力専用であり、能力・総メモリの制限は保証しません。MarkdownホストのWorker実行上限を併用できます。
 [試作の契約](../../spec/markdown-literate.ja.md)と[黄金比例](../markdown-unified/examples/golden-ratio.md)を参照してください。

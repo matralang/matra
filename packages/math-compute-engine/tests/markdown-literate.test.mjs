@@ -113,3 +113,23 @@ test("math validates cycles before simplification and accepts sized parentheses"
     return true
   })
 })
+
+test("unused math cycles through binding right-hand sides and URI aliases fail during build", async () => {
+  await rejects("**a**: $b+1$\n\n$b=a+1$", "TEX_CYCLE")
+  await rejects("**a**: $b+1$\n\n**b**: $a+1$", "TEX_CYCLE")
+  await rejects(
+    "[a](matra://demo/other/b)\n\n$f(x)=a(x)$\n\n## other\n\n[f](matra://demo/f)\n\n$b(x)=f(x)$",
+    "TEX_CYCLE",
+  )
+  const result = await run("**a**: $b+1$\n\n$b=2$\n\n![](matra://demo/a)")
+  assert.match(result.markdown, /\$3\$$/)
+})
+
+test("math adapter reconstructs in a Worker with the same exact output", async () => {
+  const index = await build("$f(x)=x^2$\n\n$g(x)=f(x)+1$\n\n`g(3)`")
+  const expected = await runMarkdownLiterate(index, { trusted: true })
+  assert.deepEqual(
+    await runMarkdownLiterate(index, { trusted: true, limits: { timeoutMs: 10000 } }),
+    expected,
+  )
+})

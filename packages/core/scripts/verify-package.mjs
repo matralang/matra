@@ -121,11 +121,13 @@ const markdownIndex = await buildMarkdownLiterate(${JSON.stringify(addition)}, {
 const markdownResult = await runMarkdownLiterate(markdownIndex, { trusted: true })
 assert.equal(markdownResult.stats.calls, 1)
 assert.equal(markdownResult.stats.blocks, 1)
+assert.deepEqual(await runMarkdownLiterate(markdownIndex, { trusted: true, limits: { timeoutMs: 10000, maxCallDepth: 16 } }), markdownResult)
 assert.equal(markdownResult.markdown.split(String.fromCharCode(96) + "8" + String.fromCharCode(96)).length - 1, 2)
 const mathIndex = await buildMarkdownLiterate(${JSON.stringify(goldenRatio)}, { id: "demo", math: createMarkdownMathAdapter() })
 const mathResult = await runMarkdownLiterate(mathIndex, { trusted: true })
 assert.ok(mathResult.markdown.includes(String.fromCharCode(92) + "sqrt{5}"))
 assert.ok(!mathResult.markdown.includes("1.618"))
+assert.deepEqual(await runMarkdownLiterate(mathIndex, { trusted: true, limits: { timeoutMs: 10000 } }), mathResult)
 
 import { generateSite } from "@matra/site-generation"
 assert.deepEqual(
@@ -387,7 +389,7 @@ if (browserValue !== undefined) void staticValueToAST(browserValue)
     { cwd: root, encoding: "utf8" },
   )
   console.log(
-    "Packed Core/Command/HTML/CLI/Site/Styles: APIs, types, init/build/site/dev, missing/corrupt compiler, and Rust-free execution passed.",
+    "Packed Core/Command/HTML/CLI/Site/Styles/Markdown/Math: APIs, types, init/build/site/dev, missing/corrupt compiler, and Rust-free execution passed.",
   )
 } finally {
   await rm(root, { recursive: true, force: true })

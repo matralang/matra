@@ -123,8 +123,8 @@ See the [site contract](../../spec/site-generation.md) / [日本語](../../spec/
 
 The Node.js subpath `@matra/markdown-unified/experimental/literate` implements the first prototype
 milestone in the [work plan](../../spec/literate-markdown-plan.md). Install `@matra/core` alongside
-this package for execution. Use trusted documents only: this prototype does not enforce capability,
-time, memory or recursion limits. Ordinary Markdown conversion remains inert.
+this package for execution. Use trusted documents only: capability restrictions and total memory
+limits are not enforced. Optional Worker budgets are described below. Ordinary Markdown conversion remains inert.
 
 ```js
 import { readFile } from "node:fs/promises"
@@ -154,3 +154,26 @@ exact expressions and serializes expanded values to TeX. The [English contract](
 and [日本語の契約](../../spec/markdown-literate.ja.md) describe supported syntax, scoping, URI rules,
 structured diagnostics, compatibility, and pending stages 5–6. `MarkdownLiterateError.diagnostics`
 contains the original document, position and related definition locations.
+
+### Optional execution budgets
+
+```js
+const result = await runMarkdownLiterate(index, {
+  trusted: true,
+  limits: { timeoutMs: 10_000, heapMb: 128, maxCallDepth: 64 },
+  signal: controller.signal,
+})
+```
+
+Create `controller` with `new AbortController()` if cancellation is needed, or omit `signal`.
+Supplying `limits` or `signal` rebuilds and runs the source in a fresh Worker. Defaults are 30 seconds,
+128 MiB of V8 old-generation heap, and 128 nested document function calls. Time includes startup,
+Python preparation, evaluation and output serialization. The parent terminates the Worker on timeout
+or cancellation; recursive calls inside each supported language share a depth budget.
+Custom adapters must provide a Worker descriptor; bounded execution never falls back to the current thread.
+
+Errors include `LIMIT_TIME`, `LIMIT_HEAP`, `LIMIT_RECURSION`, `CANCELLED`, `UNSUPPORTED_ADAPTER`, and
+`LIMIT_CONFIGURATION` (a parent V8 heap flag overrides Worker limits). Worker descriptors must load
+ordinary JavaScript without relying on parent preloads or loaders. The heap budget excludes ArrayBuffer,
+Wasm and total process memory. This is a trusted-input execution budget, not a permission sandbox.
+Capability enforcement and dependency initialization remain stage 5 work; see the bilingual contract above.

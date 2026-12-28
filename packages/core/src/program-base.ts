@@ -117,8 +117,9 @@ export function evaluate(module: MatraModule): StaticValue | undefined {
 export function evaluateWithBindings(
   module: MatraModule,
   resolve: (name: string) => unknown,
+  hooks?: { enter(): void; leave(): void },
 ): unknown {
-  return new Evaluator(false).run(module.statements, builtinScope(resolve))
+  return new Evaluator(false, hooks).run(module.statements, builtinScope(resolve))
 }
 
 function builtinScope(resolve?: (name: string) => unknown): Scope {
@@ -128,7 +129,10 @@ function builtinScope(resolve?: (name: string) => unknown): Scope {
 }
 
 class Evaluator {
-  constructor(private readonly staticOnly: boolean) {}
+  constructor(
+    private readonly staticOnly: boolean,
+    private readonly hooks?: { enter(): void; leave(): void },
+  ) {}
   private dynamic(kind: string): void {
     if (this.staticOnly)
       throw new EvaluationRequiredError(`Static evaluation does not execute ${kind}.`)
@@ -164,15 +168,20 @@ class Evaluator {
         case "fn": {
           this.dynamic("function declaration")
           scope.declare(statement.name, (...args: RuntimeValue[]) => {
-            const local = new Scope(scope)
-            statement.parameters.forEach((name, index) => {
-              local.declare(name, args[index] ?? null)
-            })
+            this.hooks?.enter()
             try {
-              return this.run(statement.body, local)
-            } catch (flow) {
-              if (flow instanceof Returned) return flow.value
-              throw flow
+              const local = new Scope(scope)
+              statement.parameters.forEach((name, index) => {
+                local.declare(name, args[index] ?? null)
+              })
+              try {
+                return this.run(statement.body, local)
+              } catch (flow) {
+                if (flow instanceof Returned) return flow.value
+                throw flow
+              }
+            } finally {
+              this.hooks?.leave()
             }
           })
           break

@@ -1,8 +1,10 @@
+import { types } from "node:util"
 import { toString as textContent } from "mdast-util-to-string"
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
+import { IN_PROCESS_LIMITS, runInWorker } from "./literate-isolation.mjs"
 
 const identifier = /^[A-Za-z_$][\w$]*$/
 const languages = {
@@ -218,7 +220,7 @@ export async function buildMarkdownLiterate(source, options = {}) {
       return undefined
     }
   }
-  const collect = async (node, scope) => {
+  const collect = async (node, scope, inTable = false) => {
     if (node.type === "code" && Object.hasOwn(languages, node.lang)) {
       const language = languages[node.lang]
       const plan = await attempt(node, () => code.analyze(language, node.value))
@@ -289,15 +291,16 @@ export async function buildMarkdownLiterate(source, options = {}) {
     }
     if (node.type === "image") {
       if (node.url.startsWith("matra:"))
-        index.outputs.push({ kind: "expand", uri: node.url, node, scope })
+        index.outputs.push({ kind: "expand", uri: node.url, node, scope, inTable })
       return
     }
     if (node.type === "inlineCode") {
       const plan = await attempt(node, () => code.parseExpression(node.value))
-      if (plan) index.outputs.push({ kind: "expression", plan, node, scope })
+      if (plan) index.outputs.push({ kind: "expression", plan, node, scope, inTable })
       return
     }
-    for (const child of node.children ?? []) await collect(child, scope)
+    for (const child of node.children ?? [])
+      await collect(child, scope, inTable || node.type === "table")
   }
   const stack = [{ depth: 0, scope: root }]
   for (const [offset, node] of index.tree.children.entries()) {
@@ -334,9 +337,15 @@ export async function buildMarkdownLiterate(source, options = {}) {
           ...index.blocks.filter(block => block.kind === "math"),
           ...index.bindings
             .filter(item => item.mathPlan)
-            .map(item => ({ plan: item.mathPlan, scope: item.scope, node: item.node })),
+            .map(item => ({
+              plan: item.mathPlan,
+              scope: item.scope,
+              node: item.node,
+              definition: item,
+            })),
         ],
-        (scope, name) => unique(index, candidates(scope, name, true), scope.node, name),
+        (scope, name, node = scope.node) =>
+          unique(index, candidates(scope, name, true), node, name),
       ),
     )
   if (index.diagnostics.length) throw new MarkdownLiterateError(index.diagnostics)
@@ -365,25 +374,32 @@ function serialize(index, node, value, definition) {
       "Call the function explicitly before expanding it",
       related,
     )
+  if (value && typeof value === "object" && types.isProxy(value))
+    raise(index, node, "VALUE_CONVERSION", "Output cannot contain proxies", related)
   if (index.math?.isValue(value)) return `$${index.math.toTeX(value)}$`
   const validate = (item, active = new Set()) => {
     if (item === null || typeof item === "string" || typeof item === "boolean") return
     if (typeof item === "number" && Number.isFinite(item)) return
     if (typeof item !== "object" || active.has(item))
       throw new TypeError("Output must be finite JSON data")
+    if (types.isProxy(item)) throw new TypeError("Output cannot contain proxies")
+    if (Object.getOwnPropertySymbols(item).length)
+      throw new TypeError("Output cannot contain symbol keys")
     if (Array.isArray(item)) {
-      if (
-        Object.keys(item).length !== item.length ||
-        !item.every((_, index) => Object.hasOwn(item, index))
-      )
+      if (Object.keys(item).length !== item.length)
         throw new TypeError("Output arrays must be dense")
+      for (let index = 0; index < item.length; index++) {
+        if (!Object.hasOwn(item, index)) throw new TypeError("Output arrays must be dense")
+      }
     } else {
       const prototype = Object.getPrototypeOf(item)
       if (prototype !== null && Object.getPrototypeOf(prototype) !== null)
         throw new TypeError("Output objects must be plain JSON data")
     }
     active.add(item)
-    for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(item))) {
+    for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(item))) {
+      if (!descriptor.enumerable && !(Array.isArray(item) && key === "length"))
+        throw new TypeError("Output properties must be enumerable")
       if (!Object.hasOwn(descriptor, "value"))
         throw new TypeError("Output cannot contain accessors")
       validate(descriptor.value, active)
@@ -405,19 +421,79 @@ export async function runMarkdownLiterate(index, options = {}) {
     throw new TypeError("Expected a Markdown literate index")
   if (options.trusted !== true)
     throw new TypeError("Markdown execution requires { trusted: true } and trusted input")
+  if (
+    !options[IN_PROCESS_LIMITS] &&
+    (options.limits !== undefined || options.signal !== undefined)
+  ) {
+    return runInWorker(
+      index,
+      options,
+      (code, message, progress, diagnostics) =>
+        new MarkdownLiterateError(
+          diagnostics ?? [
+            {
+              code,
+              message,
+              document: index.document,
+              position: progress?.reference ?? index.tree.position,
+              related: progress?.definition
+                ? [{ document: index.document, position: progress.definition }]
+                : [],
+            },
+          ],
+        ),
+    )
+  }
+  const execution = options[IN_PROCESS_LIMITS]
+  let reference, lastDefinition, failure
+  let depth = 0
+  const hooks = execution
+    ? {
+        enter() {
+          if (depth >= execution.limits.maxCallDepth) {
+            failure ??= new MarkdownLiterateError([
+              diagnostic(
+                index,
+                reference?.node,
+                "LIMIT_RECURSION",
+                `Call depth exceeded ${execution.limits.maxCallDepth}`,
+                lastDefinition ? [lastDefinition] : [],
+              ),
+            ])
+            throw failure
+          }
+          depth++
+        },
+        leave() {
+          depth--
+        },
+        checkpoint() {
+          return depth
+        },
+        restore(value) {
+          depth = value
+        },
+      }
+    : undefined
+  const progress = definition =>
+    execution?.progress({
+      reference: reference?.node.position,
+      definition: definition?.node.position,
+    })
   const session = await index.code.createSession(
     index.blocks.filter(block => block.kind === "code").map(block => block.plan),
+    hooks,
   )
   const cache = new Map(),
     active = new Set(),
     functions = new WeakMap()
   const stats = { blocks: 0, bindings: 0, calls: 0 }
-  let reference, lastDefinition
   const instrument = (value, node) => {
     if (typeof value !== "function") return value
     if (!functions.has(value)) {
       const wrapped = (...args) => {
         stats.calls++
+        progress({ node })
         try {
           return value(...args)
         } catch (error) {
@@ -478,12 +554,14 @@ export async function runMarkdownLiterate(index, options = {}) {
   const blockValue = block =>
     once(block, block.node, () => {
       stats.blocks++
+      progress(block)
       return session.evaluate(block.plan, resolver(block.scope, true))
     })
   const mathResolve = scope => name =>
     demand(unique(index, candidates(scope, name, true), reference?.node, name))
   const demand = definition => {
     lastDefinition = definition
+    progress(definition)
     return once(definition, definition.node, () => {
       if (definition.kind === "binding") {
         stats.bindings++
@@ -522,6 +600,7 @@ export async function runMarkdownLiterate(index, options = {}) {
     for (const output of index.outputs) {
       reference = output
       lastDefinition = undefined
+      progress()
       let text = ""
       if (output.kind !== "remove") {
         try {
@@ -529,8 +608,11 @@ export async function runMarkdownLiterate(index, options = {}) {
             output.kind === "expand"
               ? demand(output.target)
               : session.expression(output.plan, resolver(output.scope))
+          if (failure) throw failure
           text = serialize(index, output.node, value, lastDefinition)
+          if (output.inTable) text = text.replaceAll("|", "\\|")
         } catch (error) {
+          if (failure) throw failure
           if (error instanceof MarkdownLiterateError) throw error
           raise(
             index,

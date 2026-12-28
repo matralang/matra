@@ -6,10 +6,11 @@
 
 `@matra/markdown-unified/experimental/literate`の`buildMarkdownLiterate`と
 `runMarkdownLiterate`を明示的に呼ぶNode.js向け実験機能である。
-[作業計画](./literate-markdown-plan.ja.md)の段階1〜4を対象とする。
+[作業計画](./literate-markdown-plan.ja.md)の段階1〜4と、段階5の実行上限を対象とする。
 通常のMarkdown変換、FrontMatter方式、Matra Program、compiler source、Wasm ABIは変更しない。
 文書は信頼済み入力に限る。JavaScript VMとPyodideはOS sandboxではなく、標準APIの能力制限、
-実行時間・メモリ・再帰深度の強制、外部展開、package importはこの試作の保証範囲外である。
+総メモリ制限、外部展開、package importはこの試作の保証範囲外である。
+同一threadでの実行には時間・再帰深度上限を設けない。別Worker実行の上限は後節で定める。
 これらを必要とする段階5・6は未完了である。通信や依存の自動取得・installは実装しない。
 
 ## 入力と索引
@@ -58,6 +59,7 @@ Pythonはtop-levelの関数宣言・単純代入を索引化する。import/expo
 `runMarkdownLiterate(bundle, { trusted: true })`は新しいrunを作り、`markdown`と
 `stats`（初期化・束縛評価・呼び出し回数）を返す。信頼済みであることの明示が必須である。
 値は新しいMarkdownのcode spanとして安全にescapeし、文字列はJSONの引用符付き、複合値はJSONとする。
+GFMの表内では展開した`|`もescapeする。値検証ではaccessorを呼び出さず、symbol key・proxy・非JSON propertyを拒否する。
 数式値はTeXへ再直列化して数式として展開する。定義元のソースは書き換えない。
 run間の値・Python/JavaScriptの状態は共有しない。
 
@@ -69,7 +71,7 @@ inline/display mathと`aligned`の各行を解析する。変数・parameterは�
 `f(x)=x^2`と`g(x)=f(x)+1`の同じスコープ内参照、親の定義への参照を許す。
 同名定義はスコープごとに独立する。定義のみの数式ブロックに戻り値はない。
 無名の式はMathJSONで厳密に評価し、近似小数化しない。
-数式の直接・間接循環、条件分岐、未解決のユーザー関数をbuild時に診断する。
+数式の直接・間接循環（数式の右辺束縛を経由する場合を含む）、条件分岐、未解決のユーザー関数をbuild時に診断する。
 自由な記号変数は記号式として保持する。
 
 ## 検証例と表示互換性
@@ -85,3 +87,33 @@ inline/display mathと`aligned`の各行を解析する。変数・parameterは�
 CommonMark単体には数式描画規則がなく、元TeXが見える。
 `matra://`画像を通常のプレビューで配信・解決するサービスはないため、空のaltでは画像が見えない場合がある。
 VS Code・GitHubの実機プレビューは自動テストでは検証していない。
+
+## 段階5：信頼済み入力の実行上限
+
+`runMarkdownLiterate(index, { trusted: true, limits: { timeoutMs, heapMb, maxCallDepth } })`は、
+索引の元sourceとアダプターのWorker記述子から別Workerで再build・実行する。
+`limits`を省略した従来の同一thread実行は維持する。カスタムアダプターにWorker記述子がなければ、
+上限付き実行は`UNSUPPORTED_ADAPTER`で拒否し、同一threadへfallbackしない。
+文法、ASTの意味、Wasm ABIは変更しない。
+
+各値は1から`2^31-1`までの整数とし、省略時は`timeoutMs: 30000`、`heapMb: 128`、`maxCallDepth: 128`。
+wall timeはWorkerの起動・構文検証・Pythonの準備・実行・直列化を含み、超過時は親がWorkerを停止して
+`LIMIT_TIME`を返す。V8のold-generation heapの上限超過は`LIMIT_HEAP`。
+これは[Node WorkerのresourceLimits](https://nodejs.org/api/worker_threads.html#new-workerfilename-options)に基づく
+JavaScript heapの制限であり、ArrayBuffer、Wasm memory、process全体のメモリ上限ではない。
+親のV8 heap flagでWorkerの設定が上書きされる構成は`LIMIT_CONFIGURATION`で拒否する。
+Workerには親のpreload・loader・`NODE_OPTIONS`を引き継がず、配布済みJavaScriptアダプターを使う。
+ホストの`AbortSignal`を`signal`へ渡せば、実行前・実行中の中止を`CANCELLED`として扱う。
+終了・失敗・中止のいずれでもWorkerの停止を待ってから返す。
+
+Matra関数、JavaScriptの通常関数・arrow・method、Python文書関数の呼び出しを共通の深度で数える。
+上限を超えたら`LIMIT_RECURSION`とし、外部呼び出しだけでなく同一ブロック内の自己再帰も対象にする。
+深度計測はfence内で定義された関数を対象とし、`eval`などで動的生成したコードは保証対象外とする。
+有限のブロック間・言語間の相互再帰は許す。値の循環は従来どおり`VALUE_CYCLE`。
+上限違反は文書側が例外を捕捉しても成功扱いにせず、参照元と最後に判明した定義元を示す。
+Workerへの進捗通知は評価要求・ブロック初期化単位で行い、再帰の各呼び出しでは送らない。
+
+この段階も信頼済み入力専用である。Worker、VM、Pyodideは権限sandboxではなく、
+標準APIを経由する時計・乱数・ファイル・通信を禁止する保証は追加しない。
+能力の強制、明示API、外部依存の初期化、Wasmを含む総メモリ制限は段階5の残課題であり、
+段階5全体の完了や非信頼入力の実行対応を意味しない。

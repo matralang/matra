@@ -260,3 +260,38 @@ test("actual function state confirms one lazy call, separate calls, and fresh ru
   }
   await rejects(fence("python", "return 1"), "SYNTAX")
 })
+
+test("GFM table expansion escapes pipes without changing the displayed code value", async () => {
+  const source = `${fence("js", 'function pipe() { return "a|b" }')}\n| value |\n| --- |\n| \`pipe()\` |`
+  const result = await run(await build(source))
+  assert.match(result.markdown, /`"a\\\|b"`/)
+  const rendered = await createUnifiedMarkdown()({
+    body: result.markdown,
+    document: "table.md",
+    metadata: {},
+  })
+  const cells = []
+  const visit = node => {
+    if (node.tag === "td") cells.push(node)
+    if (typeof node === "object") node.children?.forEach(visit)
+  }
+  rendered.content.forEach(visit)
+  assert.equal(cells.length, 1)
+  assert.equal(cells[0].children[0].children[0], '"a|b"')
+})
+
+test("JSON boundary rejects symbol keys, hidden data, accessors and proxies without calling getters", async () => {
+  for (const expression of [
+    '({ [Symbol("key")]: 1 })',
+    'Object.defineProperty({}, "hidden", { value: 1 })',
+    'Object.defineProperty([], "0", { get() { throw new Error("getter invoked") }, enumerable: true })',
+    'new Proxy({}, { getOwnPropertyDescriptor() { throw new Error("proxy invoked") } })',
+  ]) {
+    const index = await build(`${fence("js", expression)}\n![](matra://demo/code/javascript/1)`)
+    await assert.rejects(run(index), error => {
+      assert.equal(error.code, "VALUE_CONVERSION")
+      assert.doesNotMatch(error.message, /invoked/)
+      return true
+    })
+  }
+})

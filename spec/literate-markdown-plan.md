@@ -3,7 +3,8 @@
 [English](./literate-markdown-plan.md) | [日本語](./literate-markdown-plan.ja.md)
 
 Status: A trusted-input prototype of stages 1–4 is implemented; see the [prototype contract](./markdown-literate.md).
-Stages 5–6 (capability/resource enforcement, external dependencies and release decisions) remain pending. [Specification index](./README.md)
+Stage 5 now includes trusted Worker execution, time/heap/call-depth budgets and cancellation.
+Capability enforcement, total memory bounds, external dependencies and release decisions remain pending. [Specification index](./README.md)
 
 ## Goals and compatibility
 
@@ -171,6 +172,7 @@ General AST queries, TeX recurrences and conditionals, and an image service for 
 ## Verification
 
 - [Markdown conversion](../packages/markdown-unified/src/index.mjs): `pnpm --filter @matra/markdown-unified run test`
+- [Execution budgets](../packages/markdown-unified/tests/literate-limits.test.mjs): `node --test packages/markdown-unified/tests/literate-limits.test.mjs`
 - [Math adapter](../packages/math-compute-engine/): `pnpm --filter @matra/math-compute-engine run test`
 - [Literate runtime](../packages/core/src/literate/): `node --test crates/matra-seed/tests/literate-runtime.test.mjs`
 - During integration, run `pnpm run typecheck`, `pnpm run lint`, and `git diff --check`.

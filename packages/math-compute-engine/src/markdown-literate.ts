@@ -17,6 +17,7 @@ interface MathBlock {
   plan: MathPlan
   scope: unknown
   node: { position?: unknown }
+  definition?: Definition
 }
 interface Definition {
   kind: string
@@ -76,6 +77,7 @@ export function createMarkdownMathAdapter() {
     return result
   }
   return {
+    worker: { module: import.meta.url, factory: "createMarkdownMathAdapter" },
     isValue,
     toTeX(value: unknown): string {
       if (!isValue(value)) throw new TypeError("Expected a math value")
@@ -143,7 +145,10 @@ export function createMarkdownMathAdapter() {
         dependencies: new Map(),
       }
     },
-    validate(blocks: MathBlock[], lookup: (scope: unknown, name: string) => Definition) {
+    validate(
+      blocks: MathBlock[],
+      lookup: (scope: unknown, name: string, node?: MathBlock["node"]) => Definition,
+    ) {
       const edges = new Map<Definition, Definition[]>()
       for (const block of blocks) {
         const expressions = block.plan.declarations.length
@@ -165,15 +170,15 @@ export function createMarkdownMathAdapter() {
           )) {
             let target: Definition | undefined
             try {
-              target = lookup(block.scope, name)
+              target = lookup(block.scope, name, block.node)
             } catch (error) {
+              if ((error as { code?: string }).code !== "UNRESOLVED_REFERENCE") throw error
               if (block.plan.functions.includes(name))
                 failure(
                   "TEX_UNRESOLVED_FUNCTION",
                   `Unknown math function: ${name}`,
                   block.node.position,
                 )
-              if ((error as { code?: string }).code !== "UNRESOLVED_REFERENCE") throw error
             }
             if (target) {
               dependencies.add(name)
@@ -181,7 +186,9 @@ export function createMarkdownMathAdapter() {
             }
           }
           block.plan.dependencies.set(declaration.name, dependencies)
-          if (declaration.name) edges.set(lookup(block.scope, declaration.name), targets)
+          if (block.definition) edges.set(block.definition, targets)
+          else if (declaration.name)
+            edges.set(lookup(block.scope, declaration.name, block.node), targets)
         }
       }
       const active = new Set<Definition>(),

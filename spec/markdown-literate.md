@@ -6,11 +6,12 @@
 
 Explicitly opt in through `buildMarkdownLiterate` and `runMarkdownLiterate` from
 `@matra/markdown-unified/experimental/literate` on Node.js.
-This implements stages 1–4 of the [work plan](./literate-markdown-plan.md).
+This implements stages 1–4 and execution budgets from stage 5 of the [work plan](./literate-markdown-plan.md).
 Ordinary Markdown conversion, FrontMatter execution, Matra Program and compiler source grammar,
 and the Wasm ABI remain compatible. Use trusted documents only. JavaScript VM and Pyodide are not
-OS sandboxes. Enforced capabilities, time/memory/recursion limits, external expansion and package imports
-are outside this prototype's guarantees. Stages 5–6 remain pending. No automatic fetch or install is added.
+OS sandboxes. Enforced capabilities, total memory limits, external expansion and package imports
+are outside this prototype's guarantees. Execution in the current thread has no time or call-depth limit;
+optional Worker execution budgets are defined below. Stages 5–6 remain pending. No automatic fetch or install is added.
 
 ## Input and index
 
@@ -60,7 +61,8 @@ failure with reference and definition locations. Safe recursion limits belong to
 `runMarkdownLiterate(bundle, { trusted: true })` creates a fresh run and returns `markdown` and
 `stats` (block initialization, binding evaluation and call counts). The explicit trust acknowledgement
 is required. Serialize values into safely escaped Markdown code spans: quote strings using JSON and
-use JSON for compound values. Serialize math values back into TeX math. Preserve definition sources.
+use JSON for compound values. Escape expanded `|` characters inside GFM tables. Validate data without invoking accessors and reject symbol keys, proxies and non-JSON properties.
+Serialize math values back into TeX math. Preserve definition sources.
 Never share values or Python/JavaScript state across runs.
 
 ## Math adapter
@@ -71,7 +73,7 @@ ASCII letters; functions use a single letter or `\operatorname{fib}`. Document b
 longer names. Allow same-scope acyclic references such as `f(x)=x^2` and `g(x)=f(x)+1` and access to
 parent definitions. Identically named definitions in different scopes are independent.
 Definitions-only math blocks have no return value. Preserve exact MathJSON for anonymous expressions,
-without decimal approximation. Diagnose direct/indirect math cycles, conditionals, and unresolved
+without decimal approximation. Diagnose direct/indirect math cycles (including math binding right-hand sides), conditionals, and unresolved
 user functions at build time. Preserve free symbolic variables as symbolic expressions.
 
 ## Examples and rendering
@@ -87,3 +89,34 @@ square root and fraction. Source uses standard fences and math for VS Code and G
 CommonMark alone does not specify math rendering and shows the original TeX.
 Ordinary previews have no service to resolve `matra://` images, so empty alt text may render invisibly.
 Actual VS Code and GitHub previews are not covered by automated tests.
+
+## Stage 5: execution budgets for trusted inputs
+
+`runMarkdownLiterate(index, { trusted: true, limits: { timeoutMs, heapMb, maxCallDepth } })`
+rebuilds and executes the original source in a separate Worker using the adapters' Worker descriptors.
+Omitting `limits` preserves the existing execution in the current thread. Reject bounded runs using
+custom adapters without Worker descriptors with `UNSUPPORTED_ADAPTER`; never fall back to an unbounded run.
+Grammar, AST semantics, and the Wasm ABI do not change.
+
+Each limit is an integer from 1 through `2^31-1`, defaulting to `timeoutMs: 30000`, `heapMb: 128`, and `maxCallDepth: 128`.
+Wall time includes Worker startup, validation, Python setup, execution, and serialization.
+The parent terminates the Worker on expiration and returns `LIMIT_TIME`. V8 old-generation heap
+exhaustion produces `LIMIT_HEAP`. This uses [Node Worker resourceLimits](https://nodejs.org/api/worker_threads.html#new-workerfilename-options)
+and limits JavaScript heap, not ArrayBuffer, Wasm memory, or total process memory.
+Reject parent V8 heap flags that override the Worker configuration with `LIMIT_CONFIGURATION`.
+Do not inherit parent preloads, loaders or `NODE_OPTIONS`; adapters must be distributed JavaScript.
+Pass an `AbortSignal` as `signal` to cancel before or during execution with `CANCELLED`.
+Wait for Worker termination on success, failure, and cancellation.
+
+Count Matra functions, ordinary JavaScript functions/arrows/methods, and Python document functions
+against one call depth. Exceeding it produces `LIMIT_RECURSION`, including self-recursion inside a fence.
+Depth accounting covers functions defined in fences; dynamically generated code such as `eval` is outside this guarantee.
+Allow terminating mutual recursion across blocks and languages. Value cycles still produce `VALUE_CYCLE`.
+Catching a budget exception in document code cannot turn a failed run into a success. Report the
+reference and last known definition. Send Worker progress on evaluation demands and block initialization,
+not on every recursive call.
+
+This remains a trusted-input facility. Workers, VM and Pyodide do not provide a permission sandbox.
+There is no guarantee that clock, randomness, files, or network access through standard APIs is denied.
+Enforceable capabilities, explicit host APIs, dependency initialization, and total memory limits
+including Wasm remain stage 5 work. This does not complete stage 5 or support untrusted inputs.

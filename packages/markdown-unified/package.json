@@ -13,7 +13,7 @@
     "src"
   ],
   "scripts": {
-    "build": "node --check src/index.mjs && node --check src/literate.mjs",
+    "build": "node --check src/index.mjs && node --check src/literate.mjs && node --check src/literate-isolation.mjs && node --check src/literate-worker.mjs",
     "check": "pnpm run build",
     "test": "node --test"
   },
