@@ -153,5 +153,5 @@ $$
 - [実行上限](../packages/markdown-unified/tests/literate-limits.test.mjs)：`node --test packages/markdown-unified/tests/literate-limits.test.mjs`
 - [数式アダプター](../packages/math-compute-engine/)：`pnpm --filter @matra/math-compute-engine run test`
 - [文芸的プログラミングの実行系](../packages/core/src/literate/)：`node --test crates/matra-seed/tests/literate-runtime.test.mjs`
-- 統合時は`pnpm run typecheck`、`pnpm run lint`、`git diff --check`を実行し、公開パッケージに影響する場合は
-  `pnpm test:literate:package`も実行する。プレビューはVS Code・GitHubで実例を確認し、CommonMarkでの差を記録する。
+- 統合時は`pnpm run typecheck`、`pnpm run lint`、`git diff --check`を実行し、リリース準備または配布境界（`exports`・`files`・依存関係・compiler同梱など）を変更した場合だけ、
+  `pnpm test:literate:package`も1環境で実行する。通常の機能変更では配布物検証を省略できる。プレビューはVS Code・GitHubで実例を確認し、CommonMarkでの差を記録する。

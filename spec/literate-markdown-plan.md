@@ -177,5 +177,6 @@ General AST queries, TeX recurrences and conditionals, and an image service for 
 - [Math adapter](../packages/math-compute-engine/): `pnpm --filter @matra/math-compute-engine run test`
 - [Literate runtime](../packages/core/src/literate/): `node --test crates/matra-seed/tests/literate-runtime.test.mjs`
 - During integration, run `pnpm run typecheck`, `pnpm run lint`, and `git diff --check`.
-  Also run `pnpm test:literate:package` if the published package is affected.
+  Run `pnpm test:literate:package` in one environment for release preparation or distribution-boundary
+  changes (`exports`, `files`, dependencies, bundled compiler, etc.). Ordinary feature changes can skip package verification.
   Preview the examples in VS Code and on GitHub, and record differences in CommonMark rendering.
