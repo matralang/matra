@@ -1,8 +1,11 @@
 import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
+import { once } from "node:events"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { createInterface } from "node:readline"
 import { test } from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { createMarkdownCodeAdapter } from "@matra/core/experimental/literate"
@@ -33,6 +36,34 @@ const denied =
     assert.ok(error.diagnostics[0].position.start.line > 0)
     return true
   }
+
+test("stdio process transport returns JSON messages", { timeout: 10000 }, async () => {
+  const script = fileURLToPath(new URL("../src/literate-process.mjs", import.meta.url))
+  const child = spawn(process.execPath, [script, "--matra-ipc-stdio-v1"], {
+    stdio: ["pipe", "pipe", "pipe"],
+  })
+  const lines = createInterface({ input: child.stdout })
+  const message = once(lines, "line")
+  child.stdin.write(
+    `${JSON.stringify({
+      type: "start",
+      data: {
+        source: "",
+        id: "stdio",
+        document: "stdio.md",
+        code: { module: "file:///missing-adapter.mjs", factory: "create" },
+        limits: { heapMb: 64, rssMb: 512 },
+      },
+    })}\n`,
+  )
+  const [line] = await message
+  assert.equal(JSON.parse(line).type, "error")
+  const closed = once(child, "close")
+  child.stdin.end('{"type":"stop"}\n')
+  const [code] = await closed
+  lines.close()
+  assert.equal(code, 1)
+})
 
 test("unsupported capability hosts and adapters fail before executing document code", async () => {
   const index = await build("`runtime.now()`")

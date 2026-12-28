@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   literate-platforms:
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

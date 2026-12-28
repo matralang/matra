@@ -158,6 +158,7 @@ export async function runInProcess(index, options, makeError) {
     "--allow-worker",
     ...paths.map(path => `--allow-fs-read=${path}`),
     fileURLToPath(new URL("./literate-process.mjs", import.meta.url)),
+    ...(windowsMemoryLimit ? ["--matra-ipc-stdio-v1"] : []),
   ]
   let child
   try {
@@ -186,7 +187,7 @@ export async function runInProcess(index, options, makeError) {
             "-Executable",
             process.execPath,
             "-ArgumentsBase64",
-            Buffer.from(JSON.stringify(nodeArgs)).toString("base64"),
+            Buffer.from(nodeArgs.join("\0"), "utf8").toString("base64"),
           ]
         : memoryCgroup
           ? [
@@ -201,7 +202,7 @@ export async function runInProcess(index, options, makeError) {
       {
         cwd: tmpdir(),
         env,
-        stdio: ["ignore", "pipe", "pipe", "ipc"],
+        stdio: windowsMemoryLimit ? ["pipe", "pipe", "pipe"] : ["ignore", "pipe", "pipe", "ipc"],
       },
     )
   } catch (error) {
@@ -215,7 +216,7 @@ export async function runInProcess(index, options, makeError) {
     }
     throw makeError("PROCESS_FAILURE", error.message)
   }
-  child.stdout.resume()
+  if (!windowsMemoryLimit) child.stdout.resume()
   let stderr = ""
   child.stderr.on("data", chunk => {
     stderr = (stderr + chunk.toString()).slice(-16384)
@@ -226,7 +227,11 @@ export async function runInProcess(index, options, makeError) {
     progress,
     settled = false
   const send = message => {
-    if (!settled && child.connected) child.send(message, () => {})
+    if (settled) return
+    if (windowsMemoryLimit) {
+      if (!child.stdin.destroyed && child.stdin.writable)
+        child.stdin.write(`${JSON.stringify(message)}\n`)
+    } else if (child.connected) child.send(message, () => {})
   }
   try {
     return await new Promise((resolve, reject) => {
@@ -316,7 +321,7 @@ export async function runInProcess(index, options, makeError) {
           ),
         )
       })
-      child.on("message", message => {
+      const handleMessage = message => {
         if (settled) return
         if (message.type === "progress") progress = message.progress
         else if (message.type === "capability") {
@@ -343,7 +348,39 @@ export async function runInProcess(index, options, makeError) {
             send({ type: "stop" })
           } else finish(error)
         }
-      })
+      }
+      if (windowsMemoryLimit) {
+        let output = ""
+        child.stdout.setEncoding("utf8")
+        child.stdout.on("data", chunk => {
+          output += chunk
+          let newline = output.indexOf("\n")
+          while (newline !== -1) {
+            const line = output.slice(0, newline)
+            output = output.slice(newline + 1)
+            if (line) {
+              let message
+              try {
+                message = JSON.parse(line)
+              } catch (error) {
+                finish(
+                  makeError(
+                    "PROCESS_FAILURE",
+                    `Invalid execution process message: ${error.message}`,
+                    progress,
+                  ),
+                )
+                return
+              }
+              handleMessage(message)
+            }
+            newline = output.indexOf("\n")
+          }
+        })
+        child.stdin.on("error", error => {
+          if (!settled) finish(makeError("PROCESS_FAILURE", error.message, progress))
+        })
+      } else child.on("message", handleMessage)
       send({
         type: "start",
         data: {

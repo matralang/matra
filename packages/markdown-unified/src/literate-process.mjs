@@ -5,12 +5,13 @@ let worker,
   monitor,
   finished = false,
   nextId = 0
+const stdioTransport = process.argv[2] === "--matra-ipc-stdio-v1"
 const pending = new Map()
 const send = message => {
-  if (process.connected) process.send(message)
+  if (stdioTransport) process.stdout.write(`${JSON.stringify(message)}\n`)
+  else if (process.connected) process.send(message)
 }
-process.on("disconnect", () => process.exit(1))
-process.on("message", message => {
+const receive = message => {
   if (message.type === "stop") {
     process.exit(1)
     return
@@ -80,4 +81,22 @@ process.on("message", message => {
     }),
   )
   memory()
-})
+}
+if (stdioTransport) {
+  let input = ""
+  process.stdin.setEncoding("utf8")
+  process.stdin.on("data", chunk => {
+    input += chunk
+    let newline = input.indexOf("\n")
+    while (newline !== -1) {
+      const line = input.slice(0, newline)
+      input = input.slice(newline + 1)
+      if (line) receive(JSON.parse(line))
+      newline = input.indexOf("\n")
+    }
+  })
+  process.stdin.on("end", () => process.exit(1))
+} else {
+  process.on("disconnect", () => process.exit(1))
+  process.on("message", receive)
+}

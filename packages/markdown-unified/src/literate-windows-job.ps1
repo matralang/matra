@@ -232,6 +232,13 @@ public static class MatraWindowsJob
         }
     }
 
+    public static int RunBase64(string executable, string encodedArguments, ulong memoryBytes)
+    {
+        var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(encodedArguments));
+        var arguments = decoded.Split(new[] { '\0' }, StringSplitOptions.None);
+        return Run(executable, arguments, memoryBytes);
+    }
+
     public static int Run(string executable, string[] arguments, ulong memoryBytes)
     {
         if (!Environment.Is64BitProcess) throw new InvalidOperationException("64-bit PowerShell is required");
@@ -360,9 +367,7 @@ public static class MatraWindowsJob
 
 try {
   Add-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop | Out-Null
-  $ArgumentsJson = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($ArgumentsBase64))
-  $arguments = @($ArgumentsJson | ConvertFrom-Json)
-  $exitCode = [MatraWindowsJob]::Run($Executable, [string[]]$arguments, $MemoryBytes)
+  $exitCode = [MatraWindowsJob]::RunBase64($Executable, $ArgumentsBase64, $MemoryBytes)
   exit $exitCode
 } catch {
   [Console]::Error.WriteLine("MATRA_JOB_SETUP_FAILED: " + $_.Exception.Message)

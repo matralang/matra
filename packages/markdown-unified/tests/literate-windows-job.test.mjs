@@ -27,7 +27,7 @@ const run = (memoryMb, source, args = []) => {
         "-Executable",
         process.execPath,
         "-ArgumentsBase64",
-        Buffer.from(JSON.stringify([script, ...args])).toString("base64"),
+        Buffer.from([script, ...args].join("\0")).toString("base64"),
       ],
       { encoding: "utf8", timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true },
     )
