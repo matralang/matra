@@ -96,6 +96,7 @@ if (stdioTransport) {
     }
   })
   process.stdin.on("end", () => process.exit(1))
+  send({ type: "ready" })
 } else {
   process.on("disconnect", () => process.exit(1))
   process.on("message", receive)

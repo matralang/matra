@@ -43,6 +43,9 @@ test("stdio process transport returns JSON messages", { timeout: 10000 }, async 
     stdio: ["pipe", "pipe", "pipe"],
   })
   const lines = createInterface({ input: child.stdout })
+  const ready = once(lines, "line")
+  const [readyLine] = await ready
+  assert.equal(JSON.parse(readyLine).type, "ready")
   const message = once(lines, "line")
   child.stdin.write(
     `${JSON.stringify({

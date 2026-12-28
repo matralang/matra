@@ -233,6 +233,17 @@ export async function runInProcess(index, options, makeError) {
         child.stdin.write(`${JSON.stringify(message)}\n`)
     } else if (child.connected) child.send(message, () => {})
   }
+  const startMessage = {
+    type: "start",
+    data: {
+      source: index.source,
+      id: index.id,
+      document: index.document,
+      code,
+      math,
+      limits: processLimits,
+    },
+  }
   try {
     return await new Promise((resolve, reject) => {
       const finish = (error, result) => {
@@ -323,7 +334,8 @@ export async function runInProcess(index, options, makeError) {
       })
       const handleMessage = message => {
         if (settled) return
-        if (message.type === "progress") progress = message.progress
+        if (message.type === "ready") send(startMessage)
+        else if (message.type === "progress") progress = message.progress
         else if (message.type === "capability") {
           void broker.call(message.method, message.args).then(
             value => send({ type: "capabilityResult", id: message.id, record: { value } }),
@@ -381,17 +393,7 @@ export async function runInProcess(index, options, makeError) {
           if (!settled) finish(makeError("PROCESS_FAILURE", error.message, progress))
         })
       } else child.on("message", handleMessage)
-      send({
-        type: "start",
-        data: {
-          source: index.source,
-          id: index.id,
-          document: index.document,
-          code,
-          math,
-          limits: processLimits,
-        },
-      })
+      if (!windowsMemoryLimit) send(startMessage)
     })
   } finally {
     clearTimeout(timer)
