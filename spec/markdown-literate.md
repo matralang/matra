@@ -9,8 +9,9 @@ Explicitly opt in through `buildMarkdownLiterate` and `runMarkdownLiterate` from
 This implements stages 1–4 and execution budgets from stage 5 of the [work plan](./literate-markdown-plan.md).
 Ordinary Markdown conversion, FrontMatter execution, Matra Program and compiler source grammar,
 and the Wasm ABI remain compatible. Use trusted documents only. JavaScript VM and Pyodide are not
-OS sandboxes. Enforced capabilities, total memory limits, external expansion and package imports
-are outside this prototype's guarantees. Execution in the current thread has no time or call-depth limit;
+OS sandboxes. The optional capability API, Node permissions and RSS monitoring profile is defined below.
+Hard OS memory limits, external expansion and package imports are outside this prototype's guarantees.
+Execution in the current thread has no time or call-depth limit;
 optional Worker execution budgets are defined below. Stages 5–6 remain pending. No automatic fetch or install is added.
 
 ## Input and index
@@ -46,7 +47,8 @@ Prose inline code must be a single Matra expression, for example `1 + 2`, `add(3
 `"add(3, 5)"`. Never execute the contents of a string. Use a `text` fence for literal code examples.
 Binding expressions stay unevaluated until demanded and are cached per run. Function calls run
 on every call. `![](matra://demo/main/sum)` also demands a value. Direct function output produces
-`FUNCTION_OUTPUT`; a definitions-only block produces `NO_VALUE`. Missing values differ from `null`.
+`FUNCTION_OUTPUT`; a definitions-only block produces `NO_VALUE`. Missing values differ from `null`. Convert Python `None`, including inside lists and dictionaries,
+to `null`; a block without a final expression still has no value.
 Keep ordinary links and images without fetching them. Do not evaluate code in link labels or image alt text.
 
 Executable fences use `matra`, `javascript` (`js`), and `python` (`py`). Untagged and other fences
@@ -116,7 +118,45 @@ Catching a budget exception in document code cannot turn a failed run into a suc
 reference and last known definition. Send Worker progress on evaluation demands and block initialization,
 not on every recursive call.
 
-This remains a trusted-input facility. Workers, VM and Pyodide do not provide a permission sandbox.
-There is no guarantee that clock, randomness, files, or network access through standard APIs is denied.
-Enforceable capabilities, explicit host APIs, dependency initialization, and total memory limits
-including Wasm remain stage 5 work. This does not complete stage 5 or support untrusted inputs.
+Worker-only execution remains a trusted-input facility without external capability restrictions.
+Select the separate-process profile below when the capability API and RSS monitoring are needed.
+Neither profile completes stage 5 or supports untrusted inputs.
+
+## Capability API and process RSS monitoring
+
+`runMarkdownLiterate(index, { trusted: true, capabilities: {}, limits: { rssMb: 512 } })`
+starts a permission-controlled child process and document Worker on Node versions with network
+permissions (Node 25+). Supplying `capabilities` or `limits.rssMb` selects this path. Unsupported
+hosts and adapters without a capability broker and Worker descriptors fail with `UNSUPPORTED_CAPABILITIES`; never fall back to Worker-only execution.
+Apply permission flags to both the child and its Worker, denying further Worker creation in document code.
+Allow reads only of distributed runtime files and dependency packages. Deny direct workspace reads/writes,
+networking, child processes, native addons, WASI and FFI. Inherit only minimal environment variables.
+
+Host grants are `clock: true`, `random: true`, `files: { root, read: true, write: true }`, and
+`network: { origins: ["https://example.com"] }`. Omitted capabilities are denied; inherited configuration properties do not grant authority.
+Documents request them through the reserved `runtime` namespace: `now()`, `random()`, `read_text(path)`,
+`write_text(path, text)`, and `fetch_text(url)`. Name collisions produce `HOST_NAME_COLLISION`.
+All three languages use the same synchronous API; the parent process brokers actual operations.
+Supply public file constants for Pyodide NODEFS initialization and restore `process.binding` afterward.
+This compatibility step grants neither private bindings nor file operations.
+Denied requests produce `CAPABILITY_DENIED` with `capability`, reference and definition locations.
+Catching an exception in document code cannot turn a capability violation into a successful run.
+
+This profile rejects standard JavaScript entry points such as `Date`, `performance`, `Math.random`,
+`crypto` and `fetch`, plus Python `open`, dynamic import and dynamic code generation.
+Grants do not enable those standard entry points: use `runtime` explicitly. Never fetch ordinary
+links/images or execute fetched text. [Node permissions](https://nodejs.org/api/permissions.html) are not a security boundary against malicious
+code; the trusted-input requirement remains in force.
+
+Use existing portable file path rules, rejecting traversal, absolute paths, symlinks and case mismatches.
+Require strict UTF-8 and limit individual reads, writes and responses to 256 KiB.
+Allow only explicitly granted HTTP(S) origins. Reject userinfo, fragments and redirects.
+Reuse responses to identical complete URLs within a run, with at most 64 distinct fetched URLs;
+fetch afresh in a new run. This text API adds neither Markdown external expansion syntax nor package imports.
+
+The child supervisor samples process-wide RSS every 20 ms and before returning results. Above
+`rssMb` (512 MiB by default), terminate the whole process with `LIMIT_MEMORY`. Count resident ArrayBuffer,
+Wasm memory and runtime overhead as well as V8 heap. Temporary overshoot between samples and nonresident
+virtual memory are not bounded; this is not an OS allocation limit. On timeout, cancellation, completion
+or failure, the parent waits for child termination and aborts pending network requests.
+Hard OS memory limits, untrusted inputs and dependency release decisions remain pending.

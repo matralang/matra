@@ -8,8 +8,9 @@
 `runMarkdownLiterate`を明示的に呼ぶNode.js向け実験機能である。
 [作業計画](./literate-markdown-plan.ja.md)の段階1〜4と、段階5の実行上限を対象とする。
 通常のMarkdown変換、FrontMatter方式、Matra Program、compiler source、Wasm ABIは変更しない。
-文書は信頼済み入力に限る。JavaScript VMとPyodideはOS sandboxではなく、標準APIの能力制限、
-総メモリ制限、外部展開、package importはこの試作の保証範囲外である。
+文書は信頼済み入力に限る。JavaScript VMとPyodideはOS sandboxではない。
+能力API・Nodeのpermission・RSS監視を使うprofileの範囲は後節で定める。
+OSによるhard memory上限、外部展開、package importはこの試作の保証範囲外である。
 同一threadでの実行には時間・再帰深度上限を設けない。別Worker実行の上限は後節で定める。
 これらを必要とする段階5・6は未完了である。通信や依存の自動取得・installは実装しない。
 
@@ -45,6 +46,7 @@ URL正規化を行わず、`/`で分割して各要素を一度だけpercent dec
 束縛の右辺は要求まで計算せず、一つのrun内で値を再利用する。関数呼び出し自体は毎回実行する。
 `![](matra://demo/main/sum)`も値を要求する。関数値の直接表示は`FUNCTION_OUTPUT`、
 定義だけのブロックの要求は`NO_VALUE`として診断する。`null`と値なしを区別する。
+Pythonの`None`は配列・辞書内も含めて`null`へ変換する。最終式のないブロックは値なしのままとする。
 通常のリンク・画像は保持し、自動取得しない。リンクのラベル・画像の代替テキスト内のコードは評価しない。
 
 実行フェンスは`matra`、`javascript`（`js`）、`python`（`py`）。言語なし・その他は表示専用。
@@ -113,7 +115,46 @@ Matra関数、JavaScriptの通常関数・arrow・method、Python文書関数の
 上限違反は文書側が例外を捕捉しても成功扱いにせず、参照元と最後に判明した定義元を示す。
 Workerへの進捗通知は評価要求・ブロック初期化単位で行い、再帰の各呼び出しでは送らない。
 
-この段階も信頼済み入力専用である。Worker、VM、Pyodideは権限sandboxではなく、
-標準APIを経由する時計・乱数・ファイル・通信を禁止する保証は追加しない。
-能力の強制、明示API、外部依存の初期化、Wasmを含む総メモリ制限は段階5の残課題であり、
-段階5全体の完了や非信頼入力の実行対応を意味しない。
+Workerだけの経路は信頼済み入力専用であり、標準API経由の外部能力を制限しない。
+能力APIとRSS監視を必要とする場合は、次節の別process profileを明示的に選ぶ。
+いずれも非信頼入力の実行対応や段階5全体の完了を意味しない。
+
+## 能力APIとprocess全体のRSS監視
+
+`runMarkdownLiterate(index, { trusted: true, capabilities: {}, limits: { rssMb: 512 } })`は、
+Nodeのnetwork permissionを使える環境（Node 25以降）で、権限制御付き子processと文書用Workerを起動する。
+`capabilities`または`limits.rssMb`を指定した場合にこの経路を選び、未対応環境や能力仲介・Worker記述子のないアダプターは
+`UNSUPPORTED_CAPABILITIES`で拒否する。Workerのみの既存経路へfallbackしない。
+子processとWorkerは両方にpermission flagを設定する。文書用Workerには追加のWorker生成も許さない。
+runtimeの配布ファイルと依存packageだけを読み取り可能にし、作業領域の直接読み書き、通信、
+child process、native addon、WASI、FFIは許可しない。環境変数は実行に必要な最小限だけを引き継ぐ。
+
+ホストが許可する能力は`clock: true`、`random: true`、
+`files: { root, read: true, write: true }`、`network: { origins: ["https://example.com"] }`。
+指定を省略した能力は不許可とし、設定の継承propertyを許可として扱わない。文書では予約名`runtime`の`now()`、`random()`、
+`read_text(path)`、`write_text(path, text)`、`fetch_text(url)`からだけ要求する。
+`runtime`と文書の定義が衝突する場合は`HOST_NAME_COLLISION`とする。
+同じAPIをMatra・JavaScript・Pythonから同期呼び出しでき、実際の操作は親processで仲介する。
+PyodideのNODEFS初期化に必要なfile定数は公開APIで供給し、初期化後は`process.binding`を復元する。
+この互換処理でprivate bindingやfile操作の権限を追加しない。
+未許可操作は`CAPABILITY_DENIED`とし、`capability`、参照元、定義元をdiagnosticへ含める。
+文書側が例外を捕捉しても違反したrunを成功扱いにしない。
+
+JavaScriptの標準`Date`・`performance`・`Math.random`・`crypto`・`fetch`などの入口と、
+Pythonの`open`・動的import・動的code生成をこのprofileでは拒否する。
+能力を許可しても標準APIは開放せず、明示的な`runtime`を使う。
+通常リンクや画像は取得せず、取得したテキストも実行しない。
+[Node permission](https://nodejs.org/api/permissions.html)も悪意あるコードへのsecurity boundaryではないため、信頼済み入力の条件は維持する。
+
+file pathは既存のportable path規則を使い、親参照、絶対path、symlink、大文字小文字の不一致を拒否する。
+テキストは厳密なUTF-8とし、読み書き・応答は各256 KiBまでとする。
+networkはHTTP(S)の明示originだけを許可し、userinfo・fragment・redirectを拒否する。
+同じ完全URLの応答はrun内で再利用し、異なるURLの取得は64件まで。別runでは取得し直す。
+これは明示APIによるテキスト取得であり、Markdownの外部展開記法やpackage importは追加しない。
+
+子processの監視threadは20 msごとと結果返却前にprocess全体のRSSを測り、
+`rssMb`（省略時512 MiB）を超えたら`LIMIT_MEMORY`としてprocess全体を停止する。
+V8 heapに加え、常駐したArrayBuffer・Wasm memory・実行基盤も対象に含む。
+標本間の一時的な超過や未常駐の仮想memoryは制限できず、OSの割り当て上限ではない。
+時間超過・中止・終了・失敗の全経路で親が子processの終了を待ち、未完の通信を中止する。
+OSによるhard memory上限、非信頼入力、依存packageの公開判断は引き続き未完了である。

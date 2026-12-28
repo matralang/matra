@@ -4,7 +4,8 @@
 
 Status: A trusted-input prototype of stages 1–4 is implemented; see the [prototype contract](./markdown-literate.md).
 Stage 5 now includes trusted Worker execution, time/heap/call-depth budgets and cancellation.
-Capability enforcement, total memory bounds, external dependencies and release decisions remain pending. [Specification index](./README.md)
+Node 25+ also supports parent-brokered capabilities, permissions and process RSS monitoring.
+Hard OS memory limits, untrusted inputs, external dependencies and release decisions remain pending. [Specification index](./README.md)
 
 ## Goals and compatibility
 

@@ -295,3 +295,26 @@ test("JSON boundary rejects symbol keys, hidden data, accessors and proxies with
     })
   }
 })
+
+test("Python None is null in values, functions and nested data, but definitions-only blocks have no value", async () => {
+  const source =
+    "## values\n\n" +
+    fence("python", 'nothing = None\ndef result():\n    return [None, {"key": None}]') +
+    "\n![](matra://demo/values/nothing) `result()`"
+  const index = await build(source)
+  assert.match((await run(index)).markdown, /`null` `\[null,\{"key":null\}\]`$/)
+  assert.match(
+    (await run(await build(fence("python", "None") + "\n![](matra://demo/code/python/1)")))
+      .markdown,
+    /`null`$/,
+  )
+  assert.match(
+    (await run(await build(fence("python", "def result():\n    return None") + "\n`result()`")))
+      .markdown,
+    /`null`$/,
+  )
+  await assert.rejects(
+    run(await build(source + "\n![](matra://demo/values/code/python/1)")),
+    error => error.code === "NO_VALUE",
+  )
+})

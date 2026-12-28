@@ -2,6 +2,7 @@ import { createContext, Script } from "node:vm"
 import { parse as parseJavaScript } from "acorn"
 import { parse } from "../program.js"
 import { evaluateWithBindings } from "../program-base.js"
+import { createMarkdownCapabilityBroker } from "./markdown-capabilities.mjs"
 import { analyzeMarkdownPython, createMarkdownPythonSession } from "./python-runtime.mjs"
 
 function rejectUnsupported(node) {
@@ -110,6 +111,7 @@ function guardedScript(plan, bindings) {
 export function createMarkdownCodeAdapter() {
   return {
     worker: { module: import.meta.url, factory: "createMarkdownCodeAdapter" },
+    createHostBroker: createMarkdownCapabilityBroker,
     parseExpression(source) {
       const module = parseMatra(source)
       if (module.statements.length !== 1 || module.statements[0].kind !== "expression") {
@@ -150,9 +152,9 @@ export function createMarkdownCodeAdapter() {
       const hasValue = last?.type === "ExpressionStatement"
       return { names, hasValue, script: scriptFor(source, names), source, language }
     },
-    async createSession(plans, hooks = undefined) {
+    async createSession(plans, hooks = undefined, capabilities = undefined) {
       const python = plans.some(plan => plan.language === "python")
-        ? await createMarkdownPythonSession(hooks)
+        ? await createMarkdownPythonSession(hooks, capabilities)
         : undefined
       return {
         expression(module, resolve) {
@@ -173,7 +175,59 @@ export function createMarkdownCodeAdapter() {
               Object.defineProperty(globals, guarded.leave, { value: hooks.leave })
               script = guarded.script
             }
-            return script.runInContext(createContext(globals))
+            if (capabilities) {
+              const deny = capability => {
+                function denied() {
+                  return capabilities.deny(capability, "Use the explicit runtime API")
+                }
+                return denied
+              }
+              const math = Object.create(null)
+              Object.defineProperties(math, Object.getOwnPropertyDescriptors(Math))
+              math.random = deny("random")
+              function date() {
+                return capabilities.deny("clock", "Use runtime.now()")
+              }
+              date.now = deny("clock")
+              date.parse = Date.parse
+              date.UTC = Date.UTC
+              const performance = Object.create(null)
+              Object.defineProperties(performance, {
+                now: { value: deny("clock") },
+                timeOrigin: { get: deny("clock") },
+              })
+              const defaults = {
+                Date: date,
+                Math: math,
+                performance,
+                crypto: Object.freeze({
+                  getRandomValues: deny("random"),
+                  randomUUID: deny("random"),
+                }),
+                fetch: deny("network"),
+                WebSocket: deny("network"),
+                XMLHttpRequest: deny("network"),
+                require: deny("module.import"),
+                eval: deny("code.generate"),
+                Function: deny("code.generate"),
+              }
+              for (const [name, value] of Object.entries(defaults))
+                if (!Object.hasOwn(globals, name)) Object.defineProperty(globals, name, { value })
+              if (!Object.hasOwn(globals, "process"))
+                Object.defineProperty(globals, "process", { get: deny("process") })
+            }
+            try {
+              return script.runInContext(
+                createContext(
+                  globals,
+                  capabilities ? { codeGeneration: { strings: false, wasm: false } } : undefined,
+                ),
+              )
+            } catch (error) {
+              if (capabilities && error.name === "EvalError")
+                capabilities.deny("code.generate", error.message)
+              throw error
+            }
           }
           const statements = [...plan.module.statements]
           let value = { kind: "literal", value: null }

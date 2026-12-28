@@ -4,7 +4,8 @@
 
 状態：段階1〜4の信頼済み入力向け試作を実装。[試作の契約](./markdown-literate.ja.md)を参照。
 段階5では信頼済み入力のWorker実行・時間・heap・再帰深度上限・中止を実装。
-能力の強制と総メモリ制限、段階6の外部依存と公開判断は未完了。[仕様索引](./README.ja.md)
+Node 25以降では能力APIの親process仲介・permission・process RSS監視も実装。
+OSによるhard memory上限、非信頼入力、段階6の外部依存と公開判断は未完了。[仕様索引](./README.ja.md)
 
 ## 目的と互換性
 

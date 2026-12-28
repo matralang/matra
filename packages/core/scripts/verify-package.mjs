@@ -128,6 +128,20 @@ const mathResult = await runMarkdownLiterate(mathIndex, { trusted: true })
 assert.ok(mathResult.markdown.includes(String.fromCharCode(92) + "sqrt{5}"))
 assert.ok(!mathResult.markdown.includes("1.618"))
 assert.deepEqual(await runMarkdownLiterate(mathIndex, { trusted: true, limits: { timeoutMs: 10000 } }), mathResult)
+if (process.allowedNodeEnvironmentFlags.has("--allow-net")) {
+  assert.deepEqual(await runMarkdownLiterate(mathIndex, { trusted: true, capabilities: {}, limits: { timeoutMs: 10000 } }), mathResult)
+  assert.deepEqual(await runMarkdownLiterate(markdownIndex, { trusted: true, capabilities: {}, limits: { timeoutMs: 15000 } }), markdownResult)
+  const reading = await buildMarkdownLiterate("runtime read: " + String.fromCharCode(96) + 'runtime.read_text("web-page.md")' + String.fromCharCode(96), { id: "demo" })
+  const text = await runMarkdownLiterate(reading, { trusted: true, capabilities: { files: { root: process.cwd(), read: true } } })
+  assert.ok(text.markdown.includes(JSON.stringify(${JSON.stringify(markdown)})))
+  const tick = String.fromCharCode(96)
+  const pythonSource = [tick.repeat(3) + "python", "def write():", '    return runtime.write_text("capability-output.txt", "written")', tick.repeat(3), "", tick + "write()" + tick].join("\\n")
+  const pythonNone = await buildMarkdownLiterate(pythonSource, { id: "demo" })
+  const written = await runMarkdownLiterate(pythonNone, { trusted: true, capabilities: { files: { root: process.cwd(), write: true } } })
+  assert.ok(written.markdown.endsWith(tick + "null" + tick))
+  assert.equal(await readFile("capability-output.txt", "utf8"), "written")
+}
+
 
 import { generateSite } from "@matra/site-generation"
 assert.deepEqual(

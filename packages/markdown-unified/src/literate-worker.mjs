@@ -1,5 +1,6 @@
 import { parentPort, workerData } from "node:worker_threads"
 import { buildMarkdownLiterate, runMarkdownLiterate } from "./literate.mjs"
+import { createCapabilityClient } from "./literate-capability-client.mjs"
 import { IN_PROCESS_LIMITS } from "./literate-isolation.mjs"
 
 async function adapter(descriptor) {
@@ -10,6 +11,18 @@ async function adapter(descriptor) {
 }
 
 try {
+  if (
+    workerData.capabilities &&
+    (!process.permission ||
+      process.permission.has("net") ||
+      process.permission.has("fs.write") ||
+      process.permission.has("worker"))
+  ) {
+    throw Object.assign(new Error("Document Worker permissions are not enforced"), {
+      code: "UNSUPPORTED_CAPABILITIES",
+    })
+  }
+  const capabilities = workerData.capabilities ? createCapabilityClient(parentPort) : undefined
   const index = await buildMarkdownLiterate(workerData.source, {
     id: workerData.id,
     document: workerData.document,
@@ -34,6 +47,7 @@ try {
     [IN_PROCESS_LIMITS]: {
       limits: workerData.limits,
       progress,
+      capabilities,
     },
   })
   parentPort.postMessage({ type: "result", result })

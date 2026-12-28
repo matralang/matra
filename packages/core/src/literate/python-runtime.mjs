@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { constants as fileConstants, readFileSync } from "node:fs"
 import { readFile, realpath } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { dirname, isAbsolute, join, posix as posixPath, relative, resolve, sep } from "node:path"
+import { types } from "node:util"
 import { loadPyodide } from "pyodide"
 
 const require = createRequire(import.meta.url)
@@ -302,11 +303,29 @@ def _matra_call(function, args):
     return _matra_validate(result)
 `
 
+let permissionBootstraps = 0
+let originalBinding
+
 /** @returns {Promise<import("pyodide").PyodideInterface>} */
 async function createRuntime() {
-  const pyodide = await loadPyodide({ indexURL })
-  pyodide.runPython(helpers)
-  return pyodide
+  // PyodideのNODEFS初期化が要求する定数だけを公開APIで供給する。
+  // process.bindingへの権限を追加せず、初期化後は必ず元へ戻す。
+  const permission = Boolean(process.permission)
+  if (permission && permissionBootstraps++ === 0) {
+    originalBinding = process.binding
+    const binding = originalBinding
+    process.binding = name => (name === "constants" ? { fs: fileConstants } : binding(name))
+  }
+  try {
+    const pyodide = await loadPyodide({ indexURL })
+    pyodide.runPython(helpers)
+    return pyodide
+  } finally {
+    if (permission && --permissionBootstraps === 0) {
+      process.binding = originalBinding
+      originalBinding = undefined
+    }
+  }
 }
 
 function moduleName(block) {
@@ -859,10 +878,22 @@ def _matra_markdown_start_profile(enter, leave):
 def _matra_markdown_stop_profile(previous):
     sys.setprofile(previous)
 
-def _matra_markdown_run(source, resolve, names):
+def _matra_markdown_run(source, resolve, names, deny=None):
     tree = ast.parse(source)
     last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
     scope = _MatraMarkdownScope(resolve, names)
+    if deny is not None:
+        import builtins
+        bindings = dict(vars(builtins))
+        def no_open(*args, **kwargs):
+            mode = args[1] if len(args) > 1 else kwargs.get("mode", "r")
+            return deny("file.write" if any(flag in mode for flag in "wax+") else "file.read", "Use the explicit runtime API")
+        def no_import(*args, **kwargs):
+            return deny("module.import", "Dynamic imports are unsupported")
+        def no_code(*args, **kwargs):
+            return deny("code.generate", "Dynamic code generation is unsupported")
+        bindings.update(open=no_open, __import__=no_import, eval=no_code, exec=no_code, compile=no_code)
+        scope["__builtins__"] = bindings
     exec(compile(tree, "<markdown-fence>", "exec"), scope)
     result = eval(compile(ast.Expression(last.value), "<markdown-fence>", "eval"), scope) if last else None
     return scope, result
@@ -889,7 +920,38 @@ export async function analyzeMarkdownPython(source) {
   }
 }
 
-export async function createMarkdownPythonSession(hooks) {
+// PyodideのNone表現を、値なしとは別の共通nullへ戻す。
+function markdownPythonData(value, copied = new Map()) {
+  if (value === undefined) return null
+  if (!value || typeof value !== "object" || types.isProxy(value)) return value
+  const prototype = Object.getPrototypeOf(value)
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return value
+  const descriptors = Object.getOwnPropertyDescriptors(value)
+  if (
+    Object.getOwnPropertySymbols(value).length ||
+    Object.entries(descriptors).some(
+      ([key, descriptor]) =>
+        !Object.hasOwn(descriptor, "value") ||
+        (!descriptor.enumerable && !(Array.isArray(value) && key === "length")),
+    )
+  )
+    return value
+  if (copied.has(value)) return copied.get(value)
+  const result = Array.isArray(value) ? new Array(value.length) : {}
+  copied.set(value, result)
+  for (const [key, descriptor] of Object.entries(descriptors)) {
+    if (!descriptor.enumerable || !Object.hasOwn(descriptor, "value")) continue
+    Object.defineProperty(result, key, {
+      value: markdownPythonData(descriptor.value, copied),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  }
+  return result
+}
+
+export async function createMarkdownPythonSession(hooks, capabilities) {
   const runtime = await createRuntime()
   runtime.runPython(markdownHelpers)
   const run = runtime.globals.get("_matra_markdown_run")
@@ -918,19 +980,21 @@ export async function createMarkdownPythonSession(hooks) {
     }
     if (value && typeof value.toJs === "function") {
       try {
-        return value.toJs({ dict_converter: Object.fromEntries, create_pyproxies: false })
+        return markdownPythonData(
+          value.toJs({ dict_converter: Object.fromEntries, create_pyproxies: false }),
+        )
       } finally {
         value.destroy()
       }
     }
-    return value
+    return markdownPythonData(value)
   }
   return {
     evaluate(plan, resolve) {
       const names = runtime.toPy(resolve.names)
       let pair
       try {
-        pair = guarded(() => run(plan.source, resolve, names))
+        pair = guarded(() => run(plan.source, resolve, names, capabilities?.deny))
       } finally {
         names.destroy()
       }

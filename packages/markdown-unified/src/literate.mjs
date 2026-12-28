@@ -5,6 +5,7 @@ import remarkMath from "remark-math"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
 import { IN_PROCESS_LIMITS, runInWorker } from "./literate-isolation.mjs"
+import { runInProcess } from "./literate-process-host.mjs"
 
 const identifier = /^[A-Za-z_$][\w$]*$/
 const languages = {
@@ -423,9 +424,15 @@ export async function runMarkdownLiterate(index, options = {}) {
     throw new TypeError("Markdown execution requires { trusted: true } and trusted input")
   if (
     !options[IN_PROCESS_LIMITS] &&
-    (options.limits !== undefined || options.signal !== undefined)
+    (options.limits !== undefined ||
+      options.signal !== undefined ||
+      options.capabilities !== undefined)
   ) {
-    return runInWorker(
+    const isolate =
+      options.capabilities !== undefined || options.limits?.rssMb !== undefined
+        ? runInProcess
+        : runInWorker
+    return isolate(
       index,
       options,
       (code, message, progress, diagnostics) =>
@@ -446,6 +453,53 @@ export async function runMarkdownLiterate(index, options = {}) {
   }
   const execution = options[IN_PROCESS_LIMITS]
   let reference, lastDefinition, failure
+  const capabilities = execution?.capabilities
+  if (capabilities) {
+    const check = scope => {
+      const [definition] = scope.definitions.get("runtime") ?? []
+      if (definition)
+        raise(
+          index,
+          definition.node,
+          "HOST_NAME_COLLISION",
+          "runtime is reserved by the capability host",
+        )
+      for (const child of scope.children.values()) check(child)
+    }
+    check(index.root)
+  }
+  const capabilityFailure = () => {
+    const record = capabilities?.failure
+    if (record && !failure) {
+      const item = diagnostic(
+        index,
+        reference?.node ?? index.tree,
+        record.code,
+        record.message,
+        lastDefinition ? [lastDefinition] : [],
+      )
+      item.capability = record.capability
+      failure = new MarkdownLiterateError([item])
+    }
+    return failure
+  }
+  const notePermission = error => {
+    if (capabilities && error?.name === "EvalError")
+      capabilities.deny("code.generate", error.message)
+    if (capabilities && error?.code === "ERR_ACCESS_DENIED") {
+      const capability =
+        {
+          FileSystemRead: "file.read",
+          FileSystemWrite: "file.write",
+          Network: "network",
+          WorkerThreads: "worker",
+          ChildProcess: "process",
+        }[error.permission] ||
+        error.permission ||
+        "process"
+      capabilities.deny(capability, error.message)
+    }
+  }
   let depth = 0
   const hooks = execution
     ? {
@@ -483,6 +537,7 @@ export async function runMarkdownLiterate(index, options = {}) {
   const session = await index.code.createSession(
     index.blocks.filter(block => block.kind === "code").map(block => block.plan),
     hooks,
+    capabilities,
   )
   const cache = new Map(),
     active = new Set(),
@@ -497,6 +552,7 @@ export async function runMarkdownLiterate(index, options = {}) {
         try {
           return value(...args)
         } catch (error) {
+          notePermission(error)
           if (error instanceof MarkdownLiterateError) throw error
           raise(
             index,
@@ -514,6 +570,7 @@ export async function runMarkdownLiterate(index, options = {}) {
   }
   const resolver = (scope, explicitOnly = false) => {
     const resolve = name => {
+      if (capabilities && name === "runtime") return capabilities.runtime
       let found = candidates(scope, name, true)
       if (explicitOnly) found = found.filter(item => item.kind === "binding")
       return demand(unique(index, found, reference?.node, name))
@@ -523,6 +580,7 @@ export async function runMarkdownLiterate(index, options = {}) {
       for (const [name, definitions] of current.definitions)
         if (!explicitOnly || definitions.some(item => item.kind === "binding")) names.add(name)
     }
+    if (capabilities) names.add("runtime")
     resolve.names = [...names]
     return resolve
   }
@@ -536,6 +594,7 @@ export async function runMarkdownLiterate(index, options = {}) {
       cache.set(key, value)
       return value
     } catch (error) {
+      notePermission(error)
       if (error instanceof MarkdownLiterateError) {
         error.diagnostics[0].related.push({ document: index.document, position: node.position })
         throw error
@@ -608,11 +667,12 @@ export async function runMarkdownLiterate(index, options = {}) {
             output.kind === "expand"
               ? demand(output.target)
               : session.expression(output.plan, resolver(output.scope))
-          if (failure) throw failure
+          if (capabilityFailure()) throw failure
           text = serialize(index, output.node, value, lastDefinition)
           if (output.inTable) text = text.replaceAll("|", "\\|")
         } catch (error) {
-          if (failure) throw failure
+          notePermission(error)
+          if (capabilityFailure()) throw failure
           if (error instanceof MarkdownLiterateError) throw error
           raise(
             index,

@@ -123,8 +123,8 @@ See the [site contract](../../spec/site-generation.md) / [日本語](../../spec/
 
 The Node.js subpath `@matra/markdown-unified/experimental/literate` implements the first prototype
 milestone in the [work plan](../../spec/literate-markdown-plan.md). Install `@matra/core` alongside
-this package for execution. Use trusted documents only: capability restrictions and total memory
-limits are not enforced. Optional Worker budgets are described below. Ordinary Markdown conversion remains inert.
+this package for execution. Use trusted documents only. Optional Worker budgets and a permission-controlled
+process profile are described below; neither is an OS sandbox. Ordinary Markdown conversion remains inert.
 
 ```js
 import { readFile } from "node:fs/promises"
@@ -176,4 +176,41 @@ Errors include `LIMIT_TIME`, `LIMIT_HEAP`, `LIMIT_RECURSION`, `CANCELLED`, `UNSU
 `LIMIT_CONFIGURATION` (a parent V8 heap flag overrides Worker limits). Worker descriptors must load
 ordinary JavaScript without relying on parent preloads or loaders. The heap budget excludes ArrayBuffer,
 Wasm and total process memory. This is a trusted-input execution budget, not a permission sandbox.
-Capability enforcement and dependency initialization remain stage 5 work; see the bilingual contract above.
+The separate-process profile below adds brokered capabilities and sampled RSS monitoring. Hard OS
+memory limits and dependency initialization remain pending; see the bilingual contract above.
+
+### Brokered capabilities and process RSS
+
+On Node 25+ (network permissions required), pass `capabilities` or `limits.rssMb` to select a separate
+permission-controlled process. Keep `trusted: true`: Node permissions are a seat belt for trusted
+code, not protection against malicious input. Unsupported hosts fail with `UNSUPPORTED_CAPABILITIES`.
+
+```js
+const result = await runMarkdownLiterate(index, {
+  trusted: true,
+  capabilities: {
+    clock: true,
+    files: { root: process.cwd(), read: true },
+    network: { origins: ["https://example.com"] },
+  },
+  limits: { timeoutMs: 10_000, rssMb: 512 },
+})
+```
+
+Use the document's reserved `runtime` namespace: `runtime.now()`, `runtime.random()`,
+`runtime.read_text("input.txt")`, `runtime.write_text("output.txt", "text")`, or
+`runtime.fetch_text("https://example.com/data.txt")`. Omitted grants are denied; random access needs
+`random: true`, and writes need `files.write: true`. The parent brokers these operations for all three
+languages. Standard entry points remain denied even when the corresponding explicit capability is granted.
+A denial carries `CAPABILITY_DENIED`, `capability`, and source locations. Catching it does not permit success.
+
+Files use portable, symlink-free workspace paths. Text and responses are limited to 256 KiB.
+Fetch only granted HTTP(S) origins without credentials, fragments or redirects. Reuse each full URL's
+response within a run, up to 64 distinct URLs, and fetch anew on a new run. Ordinary links/images stay inert;
+fetched text is never executed. This adds neither package imports nor Markdown external expansion syntax.
+
+RSS monitoring samples the whole execution process every 20 ms and before returning results, including
+resident ArrayBuffer and Wasm memory. Above `rssMb` (default 512 MiB) the process stops with `LIMIT_MEMORY`.
+Sampling can overshoot and does not constrain nonresident virtual memory. This is not a hard OS allocation
+limit. All exit paths wait for process termination and cancel pending network requests. Runtime files and
+dependency packages are readable infrastructure; workspace I/O and networking use only the broker.
