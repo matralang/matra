@@ -11,6 +11,10 @@ const send = message => {
 }
 process.on("disconnect", () => process.exit(1))
 process.on("message", message => {
+  if (message.type === "stop") {
+    process.exit(1)
+    return
+  }
   if (message.type === "capabilityResult") {
     const buffer = pending.get(message.id)
     if (buffer) {

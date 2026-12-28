@@ -71,12 +71,16 @@ function descriptor(adapter) {
 
 export async function runInProcess(index, options, makeError) {
   const limits = readExecutionLimits(options.limits)
-  if (limits.memoryMb !== undefined && process.platform !== "linux")
+  if (limits.memoryMb !== undefined && process.platform !== "linux" && process.platform !== "win32")
     throw makeError(
       "UNSUPPORTED_MEMORY_LIMIT",
-      "Hard memory limits are supported only on Linux with cgroup v2",
+      "Hard memory limits are supported only on Linux with cgroup v2 or Windows with Job Objects",
     )
-  if (limits.memoryMb !== undefined && !process.env.MATRA_CGROUP_ROOT)
+  if (
+    limits.memoryMb !== undefined &&
+    process.platform === "linux" &&
+    !process.env.MATRA_CGROUP_ROOT
+  )
     throw makeError(
       "UNSUPPORTED_MEMORY_LIMIT",
       "Set MATRA_CGROUP_ROOT to a writable delegated cgroup v2 directory",
@@ -110,13 +114,16 @@ export async function runInProcess(index, options, makeError) {
   }
   let memoryCgroup
   if (limits.memoryMb !== undefined) {
-    try {
-      memoryCgroup = createMemoryCgroup(limits.memoryMb)
-    } catch (error) {
-      if (error.code === "UNSUPPORTED_MEMORY_LIMIT") throw makeError(error.code, error.message)
-      throw error
+    if (process.platform === "linux") {
+      try {
+        memoryCgroup = createMemoryCgroup(limits.memoryMb)
+      } catch (error) {
+        if (error.code === "UNSUPPORTED_MEMORY_LIMIT") throw makeError(error.code, error.message)
+        throw error
+      }
     }
   }
+  const windowsMemoryLimit = limits.memoryMb !== undefined && process.platform === "win32"
   const processLimits = {
     ...limits,
     rssMb: limits.rssMb ?? (limits.memoryMb === undefined ? 512 : undefined),
@@ -125,7 +132,13 @@ export async function runInProcess(index, options, makeError) {
   const env = {
     NODE_OPTIONS: "",
     ...(process.platform === "win32"
-      ? { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR }
+      ? {
+          SystemRoot: process.env.SystemRoot ?? "C:\\Windows",
+          WINDIR: process.env.WINDIR ?? process.env.SystemRoot ?? "C:\\Windows",
+          PATH: process.env.PATH,
+          TEMP: process.env.TEMP,
+          TMP: process.env.TMP,
+        }
       : {}),
   }
   const started = performance.now()
@@ -138,17 +151,42 @@ export async function runInProcess(index, options, makeError) {
   let child
   try {
     child = spawn(
-      memoryCgroup ? "/bin/sh" : process.execPath,
-      memoryCgroup
+      windowsMemoryLimit
+        ? join(
+            process.env.SystemRoot ?? "C:\\Windows",
+            "System32",
+            "WindowsPowerShell",
+            "v1.0",
+            "powershell.exe",
+          )
+        : memoryCgroup
+          ? "/bin/sh"
+          : process.execPath,
+      windowsMemoryLimit
         ? [
-            "-c",
-            'printf "%s\\n" "$$" > "$1" || { printf "%s\\n" "MATRA_CGROUP_JOIN_FAILED" >&2; exit 125; }; shift; exec "$@"',
-            "matra-cgroup-launcher",
-            memoryCgroup.procsPath,
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            fileURLToPath(new URL("./literate-windows-job.ps1", import.meta.url)),
+            "-MemoryBytes",
+            String(limits.memoryMb * 1024 * 1024),
+            "-Executable",
             process.execPath,
-            ...nodeArgs,
+            "-ArgumentsJson",
+            JSON.stringify(nodeArgs),
           ]
-        : nodeArgs,
+        : memoryCgroup
+          ? [
+              "-c",
+              'printf "%s\\n" "$$" > "$1" || { printf "%s\\n" "MATRA_CGROUP_JOIN_FAILED" >&2; exit 125; }; shift; exec "$@"',
+              "matra-cgroup-launcher",
+              memoryCgroup.procsPath,
+              process.execPath,
+              ...nodeArgs,
+            ]
+          : nodeArgs,
       {
         cwd: tmpdir(),
         env,
@@ -195,8 +233,43 @@ export async function runInProcess(index, options, makeError) {
       abort = () => finish(makeError("CANCELLED", "Execution was cancelled", progress))
       signal?.addEventListener("abort", abort, { once: true })
       if (signal?.aborted) abort()
-      child.once("error", error => finish(makeError("PROCESS_FAILURE", error.message, progress)))
+      child.once("error", error =>
+        finish(
+          makeError(
+            windowsMemoryLimit ? "UNSUPPORTED_MEMORY_LIMIT" : "PROCESS_FAILURE",
+            error.message,
+            progress,
+          ),
+        ),
+      )
+      let pendingExecutionError
       child.once("exit", (code, signal) => {
+        if (windowsMemoryLimit && code === 125 && stderr.includes("MATRA_JOB_MEMORY_LIMIT")) {
+          finish(
+            makeError(
+              "LIMIT_MEMORY",
+              `Process exceeded the ${limits.memoryMb} MiB hard memory limit`,
+              progress,
+            ),
+          )
+          return
+        }
+        if (windowsMemoryLimit && code === 124 && stderr.includes("MATRA_JOB_SETUP_FAILED")) {
+          finish(
+            makeError(
+              "UNSUPPORTED_MEMORY_LIMIT",
+              stderr
+                .slice(stderr.indexOf("MATRA_JOB_SETUP_FAILED:") + "MATRA_JOB_SETUP_FAILED:".length)
+                .trim(),
+              progress,
+            ),
+          )
+          return
+        }
+        if (pendingExecutionError) {
+          finish(pendingExecutionError)
+          return
+        }
         if (code === 125 && stderr.includes("MATRA_CGROUP_JOIN_FAILED")) {
           finish(
             makeError(
@@ -252,8 +325,13 @@ export async function runInProcess(index, options, makeError) {
               }),
           )
         } else if (message.type === "result") finish(undefined, message.result)
-        else if (message.type === "error")
-          finish(makeError(message.code, message.message, progress, message.diagnostics))
+        else if (message.type === "error") {
+          const error = makeError(message.code, message.message, progress, message.diagnostics)
+          if (windowsMemoryLimit) {
+            pendingExecutionError = error
+            send({ type: "stop" })
+          } else finish(error)
+        }
       })
       send({
         type: "start",

@@ -10,8 +10,9 @@ This implements stages 1–4 and execution budgets from stage 5 of the [work pla
 Ordinary Markdown conversion, FrontMatter execution, Matra Program and compiler source grammar,
 and the Wasm ABI remain compatible. Use trusted documents only. JavaScript VM and Pyodide are not
 OS sandboxes. The optional capability API, Node permissions and RSS monitoring profile is defined below.
-Linux can use a configured cgroup v2 hard memory limit; other operating systems provide sampled RSS
-monitoring only. External expansion and package imports are outside this prototype's guarantees.
+Linux can use a configured cgroup v2 hard memory limit and Windows a Job Object process commit limit.
+macOS provides sampled RSS monitoring only. External expansion and package imports are outside this
+prototype's guarantees.
 Execution in the current thread has no time or call-depth limit;
 optional Worker execution budgets are defined below. Stages 5–6 remain pending. No automatic fetch or install is added.
 
@@ -160,10 +161,12 @@ The child supervisor samples process-wide RSS every 20 ms and before returning r
 Wasm memory and runtime overhead as well as V8 heap. Temporary overshoot between samples and nonresident
 virtual memory are not bounded; this is not an OS allocation limit. On timeout, cancellation, completion
 or failure, the parent waits for child termination and aborts pending network requests.
-On Linux with cgroup v2, `limits.memoryMb` applies `memory.max` to the execution process before Node
-starts. Set `MATRA_CGROUP_ROOT` to a writable delegated cgroup directory with the memory controller
-enabled. If cgroup v2 is unavailable or cannot be configured, execution fails with
-`UNSUPPORTED_MEMORY_LIMIT`. When `memoryMb` is set without `rssMb`, sampled RSS monitoring is disabled
-so it cannot preempt the OS limit; set both to request both safeguards. This does not make execution
-safe for untrusted documents.
+On Linux with cgroup v2, `limits.memoryMb` applies `memory.max` before Node starts. Set
+`MATRA_CGROUP_ROOT` to a writable delegated cgroup directory with the memory controller enabled. On
+Windows, it applies the Job Object process commit limit before resuming the suspended Node process and
+requires the system `powershell.exe`; the PowerShell launcher itself is outside the Job Object. If the
+required mechanism is unavailable, execution fails with `UNSUPPORTED_MEMORY_LIMIT`. macOS does not
+support `memoryMb`; use sampled `rssMb` monitoring instead.
+When `memoryMb` is set without `rssMb`, sampled RSS monitoring is disabled so it cannot preempt the OS
+limit; set both to request both safeguards. This does not make execution safe for untrusted documents.
 Untrusted inputs and dependency release decisions remain pending.

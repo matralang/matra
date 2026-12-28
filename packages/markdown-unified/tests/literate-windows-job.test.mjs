@@ -1,0 +1,45 @@
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { test } from "node:test"
+import { fileURLToPath } from "node:url"
+
+const windows = process.platform === "win32"
+const launcher = fileURLToPath(new URL("../src/literate-windows-job.ps1", import.meta.url))
+const run = (memoryMb, source) =>
+  spawnSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      launcher,
+      "-MemoryBytes",
+      String(memoryMb * 1024 * 1024),
+      "-Executable",
+      process.execPath,
+      "-ArgumentsJson",
+      JSON.stringify(["-e", source]),
+    ],
+    { encoding: "utf8", timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true },
+  )
+
+test("Windows Job Object launcher runs a Node process", { skip: !windows }, () => {
+  const result = run(512, 'process.stdout.write("job-ready")')
+  assert.equal(result.error, undefined, result.error?.message)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout, "job-ready")
+})
+
+test("Windows Job Object terminates a process at its committed-memory limit", {
+  skip: !windows,
+}, () => {
+  const result = run(
+    128,
+    "const blocks=[]; for(;;) { const block=Buffer.alloc(8*1024*1024); block.fill(1); blocks.push(block) }",
+  )
+  assert.equal(result.error, undefined, result.error?.message)
+  assert.equal(result.status, 125, result.stderr)
+  assert.match(result.stderr, /MATRA_JOB_MEMORY_LIMIT/)
+})

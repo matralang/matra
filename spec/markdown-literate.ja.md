@@ -10,7 +10,8 @@
 通常のMarkdown変換、FrontMatter方式、Matra Program、compiler source、Wasm ABIは変更しない。
 文書は信頼済み入力に限る。JavaScript VMとPyodideはOS sandboxではない。
 能力API・Nodeのpermission・RSS監視を使うprofileの範囲は後節で定める。
-Linuxでは設定済みのcgroup v2によるhard memory上限を利用できる。その他のOSではRSS監視のみである。
+Linuxでは設定済みのcgroup v2、WindowsではJob Objectによるhard memory上限を利用できる。
+macOSはRSS監視のみである。
 外部展開とpackage importはこの試作の保証範囲外である。
 同一threadでの実行には時間・再帰深度上限を設けない。別Worker実行の上限は後節で定める。
 非信頼入力の実行は未対応であり、段階5・6は未完了である。通信や依存の自動取得・installは実装しない。
@@ -159,9 +160,13 @@ V8 heapに加え、常駐したArrayBuffer・Wasm memory・実行基盤も対象
 標本間の一時的な超過や未常駐の仮想memoryは制限できず、OSの割り当て上限ではない。
 時間超過・中止・終了・失敗の全経路で親が子processの終了を待ち、未完の通信を中止する。
 
-Linuxでは`limits.memoryMb`がOSのcgroup v2 `memory.max`を使い、Node起動前に実行processへ上限を適用する。
+Linuxでは`limits.memoryMb`がcgroup v2 `memory.max`を使い、Node起動前に実行processへ上限を適用する。
 ホストは`MATRA_CGROUP_ROOT`にmemory controllerが有効な、書き込み可能な委譲済みcgroup directoryを設定する。
-Linux以外、cgroup v2不在、委譲不足、設定失敗は`UNSUPPORTED_MEMORY_LIMIT`で拒否し、RSS監視へfallbackしない。
+WindowsではJob ObjectのNode process private commit上限を、Nodeをsuspend状態で作成してから適用し、再開する。
+PowerShell launcher自体はJob Objectの上限対象外である。
+system `powershell.exe`、cgroup v2、委譲、controller、設定など必要な機構が使えない場合は
+`UNSUPPORTED_MEMORY_LIMIT`で拒否し、RSS監視へfallbackしない。macOSで`memoryMb`は利用できず、
+`rssMb`によるRSS監視を使う。
 `memoryMb`のみを指定した場合はRSS監視を無効にし、OS上限が先に作用するようにする。
 `memoryMb`と`rssMb`を両方指定した場合は両方を適用する。OS上限があっても、非信頼入力には使用しない。
 非信頼入力と依存packageの公開判断は引き続き未完了である。

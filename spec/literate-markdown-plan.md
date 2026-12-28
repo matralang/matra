@@ -3,9 +3,9 @@
 [English](./literate-markdown-plan.md) | [日本語](./literate-markdown-plan.ja.md)
 
 Status: A trusted-input prototype of stages 1–4 is implemented; see the [prototype contract](./markdown-literate.md).
-Stage 5 includes Worker budgets, brokered capabilities and RSS monitoring, plus a hard memory limit
-through configured Linux cgroup v2. Untrusted inputs, hard memory limits on other operating systems,
-stage 6 dependencies and release decisions remain pending. [Specification index](./README.md)
+Stage 5 includes Worker budgets, brokered capabilities and RSS monitoring, plus hard memory limits
+through Linux cgroup v2 and Windows Job Objects. macOS RSS monitoring, untrusted inputs, stage 6
+dependencies and release decisions remain pending. [Specification index](./README.md)
 
 ## Goals and compatibility
 
@@ -143,7 +143,7 @@ Check how links and alternative text appear as well.
 | 2. Document index | Review existing Markdown parsing. Collect headings, definitions, and locations from the AST before rendering and resolve URIs. | Tests cover forward references, Japanese names, nesting, duplicates, ambiguity, and out-of-range positions without executing code. |
 | 3. Minimal execution path | Connect `Bind`, inline expressions, value caching, and output. Start with Matra expressions, then support the Python addition example. | The example performs no addition when unused, one addition for two references, and a fresh calculation on a new run. |
 | 4. Math integration | Extend the existing Compute Engine adapter with scopes, multiple definitions, dependency resolution, and TeX output. | Tests verify the exact golden ratio, independent functions sharing a name, acyclic references, and diagnostics for cycles and conditionals. |
-| 5. Multilingual execution and limits | Verify independent fences, explicit dependencies, module initialization, capabilities, and resource limits for each language. Apply a hard memory limit through delegated cgroup v2 on Linux. | Unauthorized operations, value cycles, and exceeded limits stop execution. Authorized operations and terminating mutual recursion work. Fail closed when cgroup v2 is unavailable or not delegated. |
+| 5. Multilingual execution and limits | Verify independent fences, explicit dependencies, module initialization, capabilities, and resource limits for each language. Apply hard memory limits through cgroup v2 on Linux and Job Objects on Windows. | Unauthorized operations, value cycles, and exceeded limits stop execution. Authorized operations and terminating mutual recursion work. Fail closed when an OS memory limit cannot be configured. |
 | 6. Integration and release decision | Test external expansion and dependency management separately. Check existing APIs and CLI for regressions, rendering compatibility, and migration steps. | Document supported environments and guarantees. Existing documents trigger no additional implicit execution or network requests. |
 
 Stages 3 and 4 form the first prototype milestone. Neither networking nor package management is a prerequisite.

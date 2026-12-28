@@ -165,7 +165,9 @@ test("invalid limits and adapters without Worker descriptors fail before executi
   await assert.rejects(run(custom), failure("UNSUPPORTED_ADAPTER"))
 })
 
-test("hard memory limits fail closed without a supported delegated cgroup", async () => {
+test("hard memory limits fail closed without an OS memory-limit backend", {
+  skip: process.platform === "win32",
+}, async () => {
   const configuredRoot = process.env.MATRA_CGROUP_ROOT
   delete process.env.MATRA_CGROUP_ROOT
   try {
