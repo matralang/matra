@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 
 const windows = process.platform === "win32"
 const launcher = fileURLToPath(new URL("../src/literate-windows-job.ps1", import.meta.url))
-const run = (memoryMb, source, args = [], input) => {
+const run = (memoryMb, source, args = [], input, permissionFlags = false) => {
   const directory = mkdtempSync(join(tmpdir(), "matra-job-"))
   const script = join(directory, "program.cjs")
   writeFileSync(script, source)
@@ -27,7 +27,15 @@ const run = (memoryMb, source, args = [], input) => {
         "-Executable",
         process.execPath,
         "-ArgumentsBase64",
-        Buffer.from([script, ...args].join("\0")).toString("base64"),
+        Buffer.from(
+          [
+            ...(permissionFlags
+              ? ["--permission", "--allow-worker", `--allow-fs-read=${directory}`]
+              : []),
+            script,
+            ...args,
+          ].join("\0"),
+        ).toString("base64"),
       ],
       {
         encoding: "utf8",
@@ -45,13 +53,14 @@ const run = (memoryMb, source, args = [], input) => {
 test("Windows Job Object launcher runs a Node script", { skip: !windows }, () => {
   const result = run(
     512,
-    'process.stdin.once("data", input => process.stdout.write(process.argv[2] + ":" + input))',
-    ["job-ready"],
+    'process.stdin.once("data", input => process.stdout.write(JSON.stringify(process.argv.slice(2)) + ":" + input))',
+    ["--matra-ipc-stdio-v1", "job-ready"],
     "stdin-ready",
+    true,
   )
   assert.equal(result.error, undefined, result.error?.message)
   assert.equal(result.status, 0, result.stderr)
-  assert.equal(result.stdout, "job-ready:stdin-ready")
+  assert.equal(result.stdout, '["--matra-ipc-stdio-v1","job-ready"]:stdin-ready')
 })
 
 test("Windows Job Object terminates a process at its committed-memory limit", {
